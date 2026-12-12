@@ -14,8 +14,9 @@ const SESSION_DAYS = 30;
 const MAX_BODY_BYTES = 900_000;
 const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"]);
 const SESSION_COOKIE = "floxgram_session";
+const databaseUrl = process.env.DATABASE_URI || process.env.DATABASE_URL;
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: databaseUrl,
   ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false
 });
 const activeSockets = new Map();
@@ -441,7 +442,7 @@ server.on("upgrade", async (request, socket, head) => {
 });
 
 async function start() {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL must be configured");
+  if (!databaseUrl) throw new Error("DATABASE_URI or DATABASE_URL must be configured");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id BIGSERIAL PRIMARY KEY,

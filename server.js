@@ -62,6 +62,23 @@ function hashToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+function normalizeSupabaseUrl(value) {
+  const cleaned = value
+    .trim()
+    .replace(/^SUPABASE_URL\s*=\s*/i, "")
+    .replace(/^(['"])(.*)\1$/s, "$2");
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`);
+  } catch {
+    throw new Error("SUPABASE_URL must be a project URL such as https://<project-ref>.supabase.co");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("SUPABASE_URL must use HTTP or HTTPS");
+  }
+  return url.origin;
+}
+
 async function getAuthenticatedUser(request) {
   const token = getCookie(request, SESSION_COOKIE);
   if (!token) throw new HttpError(401, "Войдите в аккаунт");
@@ -530,11 +547,12 @@ server.on("upgrade", async (request, socket, head) => {
 
 async function start() {
   const databaseUrl = process.env.DATABASE_URL;
-  const supabaseUrl = process.env.SUPABASE_URL;
+  const rawSupabaseUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!databaseUrl || !supabaseUrl || !serviceRoleKey) {
+  if (!databaseUrl || !rawSupabaseUrl || !serviceRoleKey) {
     throw new Error("DATABASE_URL, SUPABASE_URL, and SUPABASE_SERVICE_ROLE_KEY must be configured");
   }
+  const supabaseUrl = normalizeSupabaseUrl(rawSupabaseUrl);
 
   const database = new Client({
     connectionString: databaseUrl,

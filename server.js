@@ -5,7 +5,8 @@ const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const { promisify } = require("node:util");
-const { Pool } = require("pg");
+const { Client } = require("pg");
+const { createClient } = require("@supabase/supabase-js");
 const { WebSocketServer, WebSocket } = require("ws");
 
 const scrypt = promisify(crypto.scrypt);
@@ -14,12 +15,8 @@ const SESSION_DAYS = 30;
 const MAX_BODY_BYTES = 900_000;
 const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"]);
 const SESSION_COOKIE = "floxgram_session";
-const databaseUrl = process.env.DATABASE_URI || process.env.DATABASE_URL;
-const pool = new Pool({
-  connectionString: databaseUrl,
-  ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false
-});
 const activeSockets = new Map();
+let supabase;
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -68,14 +65,23 @@ function hashToken(token) {
 async function getAuthenticatedUser(request) {
   const token = getCookie(request, SESSION_COOKIE);
   if (!token) throw new HttpError(401, "Войдите в аккаунт");
-  const result = await pool.query(
-    `SELECT u.id, u.username, u.first_name, u.last_name, u.avatar
-     FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
-    [hashToken(token)]
-  );
-  if (!result.rowCount) throw new HttpError(401, "Сессия истекла, войдите снова");
-  return publicUser(result.rows[0]);
+  const { data: session, error: sessionError } = await supabase
+    .from("sessions")
+    .select("user_id")
+    .eq("token_hash", hashToken(token))
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  if (sessionError) throw sessionError;
+  if (!session) throw new HttpError(401, "Сессия истекла, войдите снова");
+
+  const { data: user, error: userError } = await supabase
+    .from("users")
+    .select("id, username, first_name, last_name, avatar")
+    .eq("id", session.user_id)
+    .maybeSingle();
+  if (userError) throw userError;
+  if (!user) throw new HttpError(401, "Сессия истекла, войдите снова");
+  return publicUser(user);
 }
 
 async function readJson(request) {
@@ -127,10 +133,12 @@ function validateProfile(input, includePassword = false) {
 async function createSession(response, userId) {
   const token = crypto.randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400_000);
-  await pool.query(
-    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)",
-    [hashToken(token), userId, expiresAt]
-  );
+  const { error } = await supabase.from("sessions").insert({
+    token_hash: hashToken(token),
+    user_id: userId,
+    expires_at: expiresAt.toISOString()
+  });
+  if (error) throw error;
   setSessionCookie(response, token);
 }
 
@@ -145,7 +153,7 @@ function sendJson(response, status, value) {
 
 function safeUserQuery(row) {
   return {
-    id: String(row.user_id),
+    id: String(row.user_id ?? row.id),
     username: row.username,
     firstName: row.first_name,
     lastName: row.last_name,
@@ -166,16 +174,21 @@ async function getOrCreateConversation(userId, peerId) {
     throw new HttpError(400, "Некорректный пользователь");
   }
   if (String(userId) === normalizedPeerId) throw new HttpError(400, "Выберите другого пользователя");
-  const peer = await pool.query("SELECT id FROM users WHERE id = $1", [normalizedPeerId]);
-  if (!peer.rowCount) throw new HttpError(404, "Пользователь не найден");
+  const { data: peer, error: peerError } = await supabase
+    .from("users")
+    .select("id")
+    .eq("id", normalizedPeerId)
+    .maybeSingle();
+  if (peerError) throw peerError;
+  if (!peer) throw new HttpError(404, "Пользователь не найден");
   const [memberA, memberB] = BigInt(userId) < BigInt(normalizedPeerId) ? [userId, normalizedPeerId] : [normalizedPeerId, userId];
-  const result = await pool.query(
-    `INSERT INTO conversations (member_a, member_b) VALUES ($1, $2)
-     ON CONFLICT (member_a, member_b) DO UPDATE SET member_a = EXCLUDED.member_a
-     RETURNING id`,
-    [memberA, memberB]
-  );
-  return String(result.rows[0].id);
+  const { data, error } = await supabase
+    .from("conversations")
+    .upsert({ member_a: memberA, member_b: memberB }, { onConflict: "member_a,member_b" })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return String(data.id);
 }
 
 async function handleApi(request, response, url) {
@@ -187,20 +200,28 @@ async function handleApi(request, response, url) {
     const profile = validateProfile(input, true);
     const salt = crypto.randomBytes(16).toString("hex");
     const passwordHash = await scrypt(input.password, salt, 64);
-    let result;
+    let data;
     try {
-      result = await pool.query(
-        `INSERT INTO users (username, first_name, last_name, avatar, password_salt, password_hash)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id, username, first_name, last_name, avatar`,
-        [profile.username, profile.firstName, profile.lastName, profile.avatar, salt, passwordHash.toString("hex")]
-      );
+      const result = await supabase
+        .from("users")
+        .insert({
+          username: profile.username,
+          first_name: profile.firstName,
+          last_name: profile.lastName,
+          avatar: profile.avatar,
+          password_salt: salt,
+          password_hash: passwordHash.toString("hex")
+        })
+        .select("id, username, first_name, last_name, avatar")
+        .single();
+      if (result.error) throw result.error;
+      data = result.data;
     } catch (error) {
       if (error.code === "23505") throw new HttpError(409, "Это имя пользователя уже занято");
       throw error;
     }
-    await createSession(response, result.rows[0].id);
-    return sendJson(response, 201, { user: publicUser(result.rows[0]) });
+    await createSession(response, data.id);
+    return sendJson(response, 201, { user: publicUser(data) });
   }
 
   if (method === "POST" && route === "/api/auth/login") {
@@ -209,12 +230,12 @@ async function handleApi(request, response, url) {
     if (!/^[a-z0-9_]{3,24}$/.test(username) || typeof input.password !== "string") {
       throw new HttpError(400, "Введите username и пароль");
     }
-    const result = await pool.query(
-      `SELECT id, username, first_name, last_name, avatar, password_salt, password_hash
-       FROM users WHERE username = $1`,
-      [username]
-    );
-    const row = result.rows[0];
+    const { data: row, error } = await supabase
+      .from("users")
+      .select("id, username, first_name, last_name, avatar, password_salt, password_hash")
+      .eq("username", username)
+      .maybeSingle();
+    if (error) throw error;
     if (!row) throw new HttpError(401, "Неверный username или пароль");
     const candidate = await scrypt(input.password, row.password_salt, 64);
     const expected = Buffer.from(row.password_hash, "hex");
@@ -227,7 +248,10 @@ async function handleApi(request, response, url) {
 
   if (method === "POST" && route === "/api/auth/logout") {
     const token = getCookie(request, SESSION_COOKIE);
-    if (token) await pool.query("DELETE FROM sessions WHERE token_hash = $1", [hashToken(token)]);
+    if (token) {
+      const { error } = await supabase.from("sessions").delete().eq("token_hash", hashToken(token));
+      if (error) throw error;
+    }
     clearSessionCookie(response);
     return sendJson(response, 200, { ok: true });
   }
@@ -238,13 +262,19 @@ async function handleApi(request, response, url) {
   if (method === "PUT" && route === "/api/me") {
     const profile = validateProfile(await readJson(request));
     try {
-      const result = await pool.query(
-        `UPDATE users SET username = $1, first_name = $2, last_name = $3, avatar = $4
-         WHERE id = $5
-         RETURNING id, username, first_name, last_name, avatar`,
-        [profile.username, profile.firstName, profile.lastName, profile.avatar, user.id]
-      );
-      return sendJson(response, 200, { user: publicUser(result.rows[0]) });
+      const { data, error } = await supabase
+        .from("users")
+        .update({
+          username: profile.username,
+          first_name: profile.firstName,
+          last_name: profile.lastName,
+          avatar: profile.avatar
+        })
+        .eq("id", user.id)
+        .select("id, username, first_name, last_name, avatar")
+        .single();
+      if (error) throw error;
+      return sendJson(response, 200, { user: publicUser(data) });
     } catch (error) {
       if (error.code === "23505") throw new HttpError(409, "Это имя пользователя уже занято");
       throw error;
@@ -254,32 +284,76 @@ async function handleApi(request, response, url) {
   if (method === "GET" && route === "/api/users") {
     const query = normalizeUsername(url.searchParams.get("q") || "");
     if (!/^[a-z0-9_]{2,24}$/.test(query)) return sendJson(response, 200, { users: [] });
-    const result = await pool.query(
-      `SELECT id AS user_id, username, first_name, last_name, avatar
-       FROM users
-       WHERE STRPOS(username, $1) > 0 AND id <> $2
-       ORDER BY CASE WHEN username = $1 THEN 0 ELSE 1 END, username
-       LIMIT 15`,
-      [query, user.id]
-    );
-    return sendJson(response, 200, { users: result.rows.map(safeUserQuery) });
+    const [exactResult, matchesResult] = await Promise.all([
+      supabase
+        .from("users")
+        .select("id, username, first_name, last_name, avatar")
+        .eq("username", query)
+        .neq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("users")
+        .select("id, username, first_name, last_name, avatar")
+        .ilike("username", `%${query.replace(/[\\%_]/g, "\\$&")}%`)
+        .neq("id", user.id)
+        .neq("username", query)
+        .order("username")
+        .limit(15)
+    ]);
+    if (exactResult.error) throw exactResult.error;
+    if (matchesResult.error) throw matchesResult.error;
+    const data = [
+      ...(exactResult.data ? [exactResult.data] : []),
+      ...matchesResult.data.slice(0, exactResult.data ? 14 : 15)
+    ];
+    return sendJson(response, 200, { users: data.map(safeUserQuery) });
   }
 
   if (method === "GET" && route === "/api/chats") {
-    const result = await pool.query(
-      `SELECT c.id AS conversation_id, u.id AS user_id, u.username, u.first_name, u.last_name, u.avatar,
-              m.body AS last_message, m.kind AS last_message_kind, m.created_at AS last_message_at
-       FROM conversations c
-       JOIN users u ON u.id = CASE WHEN c.member_a = $1 THEN c.member_b ELSE c.member_a END
-       LEFT JOIN LATERAL (
-         SELECT body, kind, created_at FROM messages
-         WHERE conversation_id = c.id ORDER BY id DESC LIMIT 1
-       ) m ON TRUE
-       WHERE c.member_a = $1 OR c.member_b = $1
-       ORDER BY m.created_at DESC NULLS LAST, c.id DESC`,
-      [user.id]
+    const { data: conversations, error: conversationsError } = await supabase
+      .from("conversations")
+      .select("id, member_a, member_b")
+      .or(`member_a.eq.${user.id},member_b.eq.${user.id}`);
+    if (conversationsError) throw conversationsError;
+    if (conversations.length === 0) return sendJson(response, 200, { chats: [] });
+
+    const conversationIds = conversations.map(conversation => conversation.id);
+    const peerIds = conversations.map(conversation =>
+      String(conversation.member_a) === user.id ? conversation.member_b : conversation.member_a
     );
-    return sendJson(response, 200, { chats: result.rows.map(safeUserQuery) });
+    const [usersResult, messagesResult] = await Promise.all([
+      supabase.from("users").select("id, username, first_name, last_name, avatar").in("id", peerIds),
+      supabase.from("conversation_last_messages").select("conversation_id, body, kind, created_at").in("conversation_id", conversationIds)
+    ]);
+    if (usersResult.error) throw usersResult.error;
+    if (messagesResult.error) throw messagesResult.error;
+    const usersById = new Map(usersResult.data.map(peer => [String(peer.id), peer]));
+    const messagesByConversation = new Map(messagesResult.data.map(message => [String(message.conversation_id), message]));
+    const chats = conversations.map(conversation => {
+      const peerId = String(conversation.member_a) === user.id ? conversation.member_b : conversation.member_a;
+      const peer = usersById.get(String(peerId));
+      const message = messagesByConversation.get(String(conversation.id));
+      if (!peer) throw new Error(`Conversation ${conversation.id} references a missing user`);
+      return safeUserQuery({
+        ...peer,
+        conversation_id: conversation.id,
+        user_id: peerId,
+        last_message: message?.body,
+        last_message_kind: message?.kind,
+        last_message_at: message?.created_at
+      });
+    }).sort((a, b) => {
+      if (a.lastMessageAt && b.lastMessageAt) {
+        const byMessageDate = Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt);
+        if (byMessageDate !== 0) return byMessageDate;
+      } else if (a.lastMessageAt || b.lastMessageAt) {
+        return a.lastMessageAt ? -1 : 1;
+      }
+      const aId = BigInt(a.conversationId);
+      const bId = BigInt(b.conversationId);
+      return bId > aId ? 1 : bId < aId ? -1 : 0;
+    });
+    return sendJson(response, 200, { chats });
   }
 
   if (method === "POST" && route === "/api/chats") {
@@ -290,15 +364,23 @@ async function handleApi(request, response, url) {
 
   const messageRoute = route.match(/^\/api\/chats\/(\d+)\/messages$/);
   if (method === "GET" && messageRoute) {
-    const result = await pool.query(
-      `SELECT m.id, m.sender_id, m.kind, m.body, m.created_at
-       FROM messages m JOIN conversations c ON c.id = m.conversation_id
-       WHERE c.id = $1 AND (c.member_a = $2 OR c.member_b = $2)
-       ORDER BY m.id DESC LIMIT 100`,
-      [messageRoute[1], user.id]
-    );
+    const { data: conversation, error: conversationError } = await supabase
+      .from("conversations")
+      .select("id")
+      .eq("id", messageRoute[1])
+      .or(`member_a.eq.${user.id},member_b.eq.${user.id}`)
+      .maybeSingle();
+    if (conversationError) throw conversationError;
+    if (!conversation) return sendJson(response, 200, { messages: [] });
+    const { data: messages, error } = await supabase
+      .from("messages")
+      .select("id, sender_id, kind, body, created_at")
+      .eq("conversation_id", conversation.id)
+      .order("id", { ascending: false })
+      .limit(100);
+    if (error) throw error;
     return sendJson(response, 200, {
-      messages: result.rows.reverse().map(row => ({
+      messages: messages.reverse().map(row => ({
         id: String(row.id),
         senderId: String(row.sender_id),
         kind: row.kind,
@@ -323,13 +405,17 @@ async function persistAndSendMessage(sender, payload) {
   if (payload.kind === "sticker" && !ALLOWED_STICKERS.has(body)) throw new HttpError(400, "Неизвестный стикер");
 
   const conversationId = await getOrCreateConversation(sender.id, to);
-  const result = await pool.query(
-    `INSERT INTO messages (conversation_id, sender_id, kind, body)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, sender_id, kind, body, created_at`,
-    [conversationId, sender.id, payload.kind, body]
-  );
-  const row = result.rows[0];
+  const { data: row, error } = await supabase
+    .from("messages")
+    .insert({
+      conversation_id: conversationId,
+      sender_id: sender.id,
+      kind: payload.kind,
+      body
+    })
+    .select("id, sender_id, kind, body, created_at")
+    .single();
+  if (error) throw error;
   const message = {
     type: "message",
     conversationId,
@@ -394,7 +480,8 @@ const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   try {
     if (url.pathname === "/healthz" && request.method === "GET") {
-      await pool.query("SELECT 1");
+      const { error } = await supabase.from("users").select("id").limit(1);
+      if (error) throw error;
       return sendJson(response, 200, { ok: true });
     }
     if (url.pathname.startsWith("/api/")) return await handleApi(request, response, url);
@@ -442,43 +529,46 @@ server.on("upgrade", async (request, socket, head) => {
 });
 
 async function start() {
-  if (!databaseUrl) throw new Error("DATABASE_URI or DATABASE_URL must be configured");
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS users (
-      id BIGSERIAL PRIMARY KEY,
-      username VARCHAR(24) NOT NULL UNIQUE,
-      first_name VARCHAR(40) NOT NULL,
-      last_name VARCHAR(40) NOT NULL DEFAULT '',
-      avatar TEXT,
-      password_salt VARCHAR(32) NOT NULL,
-      password_hash VARCHAR(128) NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  const databaseUrl = process.env.DATABASE_URL;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!databaseUrl || !supabaseUrl || !serviceRoleKey) {
+    throw new Error("DATABASE_URL, SUPABASE_URL, and SUPABASE_SERVICE_ROLE_KEY must be configured");
+  }
+
+  const database = new Client({
+    connectionString: databaseUrl,
+    ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false
+  });
+  await database.connect();
+  try {
+    await database.query(fs.readFileSync(path.join(__dirname, "supabase/schema.sql"), "utf8"));
+  } finally {
+    await database.end();
+  }
+
+  supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false }
+  });
+  let schemaError;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const schemaResults = await Promise.all(
+      ["users", "sessions", "conversations", "messages", "conversation_last_messages"]
+        .map(table => supabase.from(table).select("*").limit(0))
     );
-    CREATE TABLE IF NOT EXISTS sessions (
-      token_hash CHAR(64) PRIMARY KEY,
-      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      expires_at TIMESTAMPTZ NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions (expires_at);
-    CREATE TABLE IF NOT EXISTS conversations (
-      id BIGSERIAL PRIMARY KEY,
-      member_a BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      member_b BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      CHECK (member_a < member_b),
-      UNIQUE (member_a, member_b)
-    );
-    CREATE TABLE IF NOT EXISTS messages (
-      id BIGSERIAL PRIMARY KEY,
-      conversation_id BIGINT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
-      sender_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      kind VARCHAR(10) NOT NULL CHECK (kind IN ('text', 'sticker')),
-      body TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    CREATE INDEX IF NOT EXISTS messages_conversation_idx ON messages (conversation_id, id DESC);
-    DELETE FROM sessions WHERE expires_at <= NOW();
-  `);
+    schemaError = schemaResults.find(result => result.error)?.error;
+    if (!schemaError || schemaError.code !== "PGRST205") break;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  if (schemaError) {
+    if (schemaError.code === "PGRST205") throw new Error("Supabase schema cache did not refresh after schema setup", { cause: schemaError });
+    throw schemaError;
+  }
+  const { error: cleanupError } = await supabase
+    .from("sessions")
+    .delete()
+    .lte("expires_at", new Date().toISOString());
+  if (cleanupError) throw cleanupError;
   server.listen(PORT, "0.0.0.0", () => console.log(`Floxgram server listening on ${PORT}`));
 }
 
@@ -488,12 +578,5 @@ start().catch(error => {
 });
 
 for (const signal of ["SIGTERM", "SIGINT"]) {
-  process.on(signal, () => {
-    server.close(() => {
-      pool.end().then(() => process.exit(0)).catch(error => {
-        console.error("Database shutdown failed:", error);
-        process.exit(1);
-      });
-    });
-  });
+  process.on(signal, () => server.close(() => process.exit(0)));
 }

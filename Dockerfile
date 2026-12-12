@@ -1,7 +1,10 @@
-FROM busybox:1.36
+FROM node:22-alpine
 
-WORKDIR /www
-COPY index.html /www/index.html
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY server.js app.js index.html ./
 
+ENV NODE_ENV=production
 EXPOSE 10000
-CMD ["httpd", "-f", "-p", "10000", "-h", "/www"]
+CMD ["npm", "start"]

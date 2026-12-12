@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10172b">
-  <meta name="description" content="Floxgram — уютный новогодний демо-мессенджер.">
-  <title>Floxgram — зимний демо-мессенджер</title>
+  <meta name="description" content="Floxgram — уютный новогодний мессенджер.">
+  <title>Floxgram — зимний мессенджер</title>
   <style>
     :root {
       color-scheme: dark;
@@ -115,6 +115,39 @@
     }
     .icon-button:hover { background: rgb(255 255 255 / 10%); color: white; }
     .search-wrap { position: relative; }
+    .search-results {
+      position: absolute;
+      z-index: 8;
+      top: calc(100% + 8px);
+      right: 0;
+      left: 0;
+      display: none;
+      max-height: 340px;
+      overflow: auto;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: #19243a;
+      box-shadow: 0 16px 35px rgb(0 0 0 / 35%);
+    }
+    .search-results.open { display: block; }
+    .search-result {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      gap: 10px;
+      padding: 9px;
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+    }
+    .search-result:hover { background: rgb(255 255 255 / 7%); }
+    .search-result .avatar { width: 38px; height: 38px; border-radius: 13px; font-size: 17px; }
+    .search-result-copy { min-width: 0; }
+    .search-result-name { font-size: 12px; font-weight: 700; }
+    .search-result-handle { margin-top: 3px; color: var(--muted); font-size: 10px; }
     .search-icon { position: absolute; top: 50%; left: 13px; color: #8593b0; transform: translateY(-50%); }
     .search {
       width: 100%;
@@ -260,6 +293,34 @@
       border-top: 1px solid var(--line);
       background: rgb(16 24 41 / 88%);
     }
+    .sticker-panel {
+      position: absolute;
+      z-index: 4;
+      right: 22px;
+      bottom: 76px;
+      display: none;
+      grid-template-columns: repeat(4, 48px);
+      gap: 5px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #1b2740;
+      box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+    }
+    .sticker-panel.open { display: grid; }
+    .sticker-option {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      font-size: 25px;
+      cursor: pointer;
+    }
+    .sticker-option:hover { background: rgb(255 255 255 / 9%); transform: scale(1.05); }
+    .sticker-bubble { background: transparent !important; border: 0 !important; box-shadow: none !important; font-size: 42px !important; line-height: 1 !important; padding: 2px !important; }
     .composer-input {
       min-width: 0;
       height: 45px;
@@ -331,6 +392,8 @@
     .setup-card {
       position: relative;
       width: min(440px, 100%);
+      max-height: calc(100dvh - 40px);
+      overflow-y: auto;
       padding: 31px;
       border: 1px solid rgb(255 255 255 / 11%);
       border-radius: 24px;
@@ -404,20 +467,32 @@
     .setup-submit:hover { filter: brightness(1.05); }
     .privacy-note { margin: 13px 0 0; color: #8290a9; font-size: 10px; line-height: 1.55; text-align: center; }
     .privacy-note strong { color: #b7c8da; font-weight: 600; }
+    .auth-switch {
+      display: block;
+      margin: 14px auto 0;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .auth-switch:hover { text-decoration: underline; }
 
     @media (max-width: 700px) {
       body { overflow: auto; }
       .app-shell { width: 100%; height: 100dvh; min-height: 440px; margin: 0; border: 0; border-radius: 0; grid-template-columns: 78px minmax(0, 1fr); }
       .side-top { padding: 16px 10px 10px; }
       .brand-row { justify-content: center; margin-bottom: 16px; }
-      .brand-copy, .brand-row > .icon-button, .search-wrap, .list-heading, .chat-copy, .profile-copy, .profile-strip > .icon-button { display: none; }
+      .brand-copy, .brand-row > .icon-button, .list-heading, .chat-copy, .profile-copy { display: none; }
       .chat-list { padding: 0 8px; }
       .chat-item { justify-content: center; padding: 10px 3px; }
       .chat-item .avatar { width: 46px; height: 46px; }
       .profile-strip { justify-content: center; padding: 12px 8px; }
       .profile-strip .avatar { width: 42px; height: 42px; }
       .topbar { height: 69px; padding: 0 13px; }
-      .top-actions .icon-button:first-child { display: none; }
+      .search-wrap { position: fixed; z-index: 7; top: 74px; left: 88px; width: min(250px, calc(100vw - 106px)); }
+      .search-wrap .search { height: 38px; }
+      .search-results { top: calc(100% + 4px); }
       .messages { padding-right: 15px; padding-left: 15px; }
       .composer { min-height: 68px; gap: 8px; padding: 10px; }
       .composer-input { height: 42px; padding: 0 11px; }
@@ -433,6 +508,7 @@
       .top-actions .icon-button { width: 34px; height: 34px; }
       .contact { gap: 8px; }
       .contact .avatar { width: 38px; height: 38px; }
+      .search-wrap { left: 73px; width: min(230px, calc(100vw - 88px)); }
     }
   </style>
 </head>
@@ -455,10 +531,11 @@
         </div>
         <div class="search-wrap">
           <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-          <input class="search" id="search" type="search" placeholder="Поиск чатов" aria-label="Поиск чатов">
+          <input class="search" id="search" type="search" placeholder="Найти по @username" aria-label="Найти пользователя по username" autocomplete="off">
+          <div class="search-results" id="searchResults" role="listbox" aria-label="Найденные пользователи"></div>
         </div>
       </div>
-      <div class="list-heading"><span>Сообщения</span><span id="chatCount">4 чата</span></div>
+      <div class="list-heading"><span>Сообщения</span><span id="chatCount">0 чатов</span></div>
       <div class="chat-list" id="chatList" aria-label="Список чатов"></div>
       <div class="profile-strip">
         <div class="avatar mint" id="smallAvatar">☃️</div>
@@ -478,7 +555,7 @@
           <div class="avatar" id="contactAvatar">🏔️</div>
           <div>
             <div class="contact-name" id="contactName">Зимняя почта</div>
-            <div class="contact-status"><span class="online-dot"></span><span id="contactStatus">онлайн для хороших новостей</span></div>
+            <div class="contact-status"><span class="online-dot"></span><span id="contactStatus">найдите пользователя по username</span></div>
           </div>
         </div>
         <div class="top-actions">
@@ -488,12 +565,26 @@
           <button class="icon-button" id="profileButton" type="button" aria-label="Мой профиль" title="Мой профиль">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
           </button>
+          <button class="icon-button" id="logoutButton" type="button" aria-label="Выйти из аккаунта" title="Выйти">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+          </button>
         </div>
       </header>
       <section class="chat-area">
         <div class="winter-note">❄️ &nbsp; Новогоднее настроение уже в чате &nbsp; ❄️</div>
-        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="messages" id="messages" aria-live="polite">
+          <div class="welcome-card">
+            <div class="welcome-emoji">💌</div>
+            <h2>Найдите собеседника</h2>
+            <p>Введите уникальный username в строке поиска слева, чтобы начать личный чат.</p>
+            <div class="welcome-badge">❄️ &nbsp; сообщения приходят в реальном времени</div>
+          </div>
+        </div>
+        <div class="sticker-panel" id="stickerPanel" aria-label="Панель стикеров"></div>
         <form class="composer" id="messageForm">
+          <button class="icon-button" id="stickerButton" type="button" aria-label="Открыть стикеры" title="Стикеры">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7"/><path d="M14 20v-4a2 2 0 0 1 2-2h4"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14c1.5 2 4.5 2 6 0"/></svg>
+          </button>
           <input class="composer-input" id="messageInput" maxlength="500" placeholder="Написать сообщение..." autocomplete="off" aria-label="Текст сообщения">
           <button class="send-button" type="submit" aria-label="Отправить сообщение">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
@@ -510,9 +601,9 @@
         <div class="brand-name">Floxgram</div>
       </div>
       <div class="setup-label">Ваш уютный уголок</div>
-      <h1 id="setupTitle">Знакомимся?</h1>
-      <p class="setup-description">Придумайте имя для демо-профиля и отправляйтесь за новогодним настроением.</p>
-      <div class="avatar-picker">
+      <h1 id="setupTitle">Создать аккаунт</h1>
+      <p class="setup-description" id="setupDescription">Создайте аккаунт, чтобы найти друзей и общаться в реальном времени.</p>
+      <div class="avatar-picker registration-only">
         <div class="profile-avatar" id="largeAvatar">☃️</div>
         <div>
           <label class="upload-button" for="avatarFile">
@@ -520,10 +611,10 @@
             Выбрать фото
           </label>
           <input id="avatarFile" type="file" accept="image/*" hidden>
-          <div class="avatar-hint">Фото останется только в этом браузере</div>
+          <div class="avatar-hint">Фото будет видно собеседникам</div>
         </div>
       </div>
-      <div class="field-row">
+      <div class="field-row registration-only">
         <label class="field">
           <span class="field-label">Имя</span>
           <input id="firstName" maxlength="40" autocomplete="given-name" placeholder="Например, Саша" required>
@@ -537,212 +628,16 @@
         <span class="field-label">Имя пользователя</span>
         <input id="username" maxlength="24" autocomplete="username" placeholder="например, winter_friend" pattern="[A-Za-z0-9_]{3,24}" required>
       </label>
-      <button class="setup-submit" id="setupSubmit" type="submit">Войти в демо</button>
-      <p class="privacy-note"><strong>Это локальный макет.</strong> Здесь нет входа в Telegram, телефонных номеров, кодов подтверждения или отправки данных на сервер.</p>
+      <label class="field auth-password">
+        <span class="field-label">Пароль</span>
+        <input id="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Не менее 8 символов" required>
+      </label>
+      <button class="setup-submit" id="setupSubmit" type="submit">Создать аккаунт</button>
+      <button class="auth-switch" id="authSwitch" type="button">Уже есть аккаунт? Войти</button>
+      <p class="privacy-note"><strong>Общение между аккаунтами.</strong> Пароль хранится в виде криптографического хеша; переписка передаётся по защищённому соединению.</p>
     </form>
   </div>
   <div class="toast" id="toast" role="status"></div>
-
-  <script>
-    (() => {
-      const demoChats = [
-        { id: "post", name: "Зимняя почта", emoji: "🏔️", color: "", status: "онлайн для хороших новостей", preview: "Пусть в новом году будет больше чудес ✨", time: "сейчас", unread: 2, messages: [
-          { text: "Привет! Добро пожаловать в наш маленький зимний уголок ❄️", time: "09:41", mine: false },
-          { text: "Здесь можно писать сообщения и настраивать свой профиль — всё только в демо.", time: "09:41", mine: false },
-          { text: "Пусть в новом году будет больше чудес ✨", time: "09:42", mine: false }
-        ] },
-        { id: "friends", name: "Друзья у ёлки", emoji: "🎄", color: "mint", status: "3 участника", preview: "Маша: гирлянды уже горят!", time: "08:56", unread: 3, messages: [
-          { text: "Маша: гирлянды уже горят! 🎄", time: "08:56", mine: false },
-          { text: "И какао почти готово ☕", time: "08:57", mine: false }
-        ] },
-        { id: "masha", name: "Маша", emoji: "🧣", color: "rose", status: "была недавно", preview: "До встречи под снегопадом ☃️", time: "Вчера", unread: 0, messages: [
-          { text: "До встречи под снегопадом ☃️", time: "Вчера", mine: false },
-          { text: "Обязательно! Возьму термос с какао", time: "Вчера", mine: true }
-        ] },
-        { id: "ideas", name: "Идеи для праздника", emoji: "✨", color: "amber", status: "уютная компания", preview: "Добавила плейлист для вечера", time: "Пн", unread: 0, messages: [
-          { text: "Добавила плейлист для вечера ✨", time: "Пн", mine: false }
-        ] }
-      ];
-      const storageKey = "floxgram-demo-profile-v1";
-      const chatList = document.getElementById("chatList");
-      const messages = document.getElementById("messages");
-      const overlay = document.getElementById("setupOverlay");
-      const setupForm = document.getElementById("setupForm");
-      const fileInput = document.getElementById("avatarFile");
-      const search = document.getElementById("search");
-      const toast = document.getElementById("toast");
-      let profile = null;
-      let avatarData = "";
-      let selectedChat = demoChats[0].id;
-      let toastTimer;
-
-      function escapeHTML(value) {
-        return value.replace(/[&<>"']/g, char => ({
-          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-        })[char]);
-      }
-
-      function showToast(message) {
-        toast.textContent = message;
-        toast.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
-      }
-
-      function currentChat() {
-        return demoChats.find(chat => chat.id === selectedChat);
-      }
-
-      function avatarMarkup(emoji, color, isMine = false) {
-        if (isMine && profile?.photo) return `<img src="${profile.photo}" alt="">`;
-        return `<span>${emoji}</span>`;
-      }
-
-      function renderProfile() {
-        if (!profile) return;
-        const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ");
-        document.getElementById("myName").textContent = fullName;
-        document.getElementById("myHandle").textContent = "@" + profile.username;
-        document.getElementById("smallAvatar").innerHTML = avatarMarkup("☃️", "mint", true);
-        document.getElementById("largeAvatar").innerHTML = avatarMarkup("☃️", "mint", true);
-        document.getElementById("firstName").value = profile.firstName;
-        document.getElementById("lastName").value = profile.lastName || "";
-        document.getElementById("username").value = profile.username;
-        avatarData = profile.photo || "";
-      }
-
-      function renderChats(filter = "") {
-        const term = filter.trim().toLocaleLowerCase("ru");
-        const filtered = demoChats.filter(chat => `${chat.name} ${chat.preview}`.toLocaleLowerCase("ru").includes(term));
-        chatList.innerHTML = filtered.map(chat => `
-          <button type="button" class="chat-item${chat.id === selectedChat ? " active" : ""}" data-chat="${chat.id}">
-            <div class="avatar ${chat.color}">${avatarMarkup(chat.emoji, chat.color)}</div>
-            <div class="chat-copy">
-              <div class="chat-title-row"><span class="chat-name">${escapeHTML(chat.name)}</span><span class="chat-time">${escapeHTML(chat.time)}</span></div>
-              <div class="chat-preview-row"><span class="chat-preview">${escapeHTML(chat.preview)}</span>${chat.unread ? `<span class="unread">${chat.unread}</span>` : ""}</div>
-            </div>
-          </button>`).join("");
-        document.getElementById("chatCount").textContent = `${filtered.length} ${filtered.length === 1 ? "чат" : "чата"}`;
-        chatList.querySelectorAll("[data-chat]").forEach(button => button.addEventListener("click", () => {
-          selectedChat = button.dataset.chat;
-          currentChat().unread = 0;
-          renderChats(search.value);
-          renderMessages();
-        }));
-      }
-
-      function renderMessages() {
-        const chat = currentChat();
-        document.getElementById("contactName").textContent = chat.name;
-        document.getElementById("contactStatus").textContent = chat.status;
-        document.getElementById("contactAvatar").className = `avatar ${chat.color}`;
-        document.getElementById("contactAvatar").innerHTML = avatarMarkup(chat.emoji, chat.color);
-        messages.innerHTML = chat.messages.map(message => `
-          <div class="message${message.mine ? " mine" : ""}">
-            <div class="bubble">${escapeHTML(message.text)}</div>
-            <div class="message-meta"><span>${escapeHTML(message.time)}</span>${message.mine ? "<span>✓✓</span>" : ""}</div>
-          </div>`).join("");
-        messages.scrollTop = messages.scrollHeight;
-      }
-
-      function openSetup(editing = false) {
-        document.getElementById("setupTitle").textContent = editing ? "Ваш профиль" : "Знакомимся?";
-        document.getElementById("setupSubmit").textContent = editing ? "Сохранить профиль" : "Войти в демо";
-        if (editing) renderProfile();
-        overlay.hidden = false;
-        setTimeout(() => document.getElementById("firstName").focus(), 0);
-      }
-
-      function saveProfile(event) {
-        event.preventDefault();
-        const firstName = document.getElementById("firstName").value.trim();
-        const lastName = document.getElementById("lastName").value.trim();
-        const username = document.getElementById("username").value.trim().replace(/^@/, "");
-        if (!firstName || !/^[A-Za-z0-9_]{3,24}$/.test(username)) {
-          showToast("Проверьте имя и username (3–24 символа)");
-          return;
-        }
-        profile = { firstName, lastName, username, photo: avatarData };
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(profile));
-        } catch {
-          showToast("Не удалось сохранить профиль в браузере");
-          return;
-        }
-        renderProfile();
-        overlay.hidden = true;
-        if (!selectedChat) selectedChat = demoChats[0].id;
-        renderChats(search.value);
-        renderMessages();
-        showToast("Демо-профиль сохранён");
-      }
-
-      fileInput.addEventListener("change", () => {
-        const file = fileInput.files?.[0];
-        if (!file) return;
-        if (!file.type.startsWith("image/")) {
-          showToast("Выберите файл изображения");
-          fileInput.value = "";
-          return;
-        }
-        if (file.size > 5 * 1024 * 1024) {
-          showToast("Изображение должно быть меньше 5 МБ");
-          fileInput.value = "";
-          return;
-        }
-        const reader = new FileReader();
-        reader.addEventListener("load", () => {
-          avatarData = String(reader.result);
-          document.getElementById("largeAvatar").innerHTML = `<img src="${avatarData}" alt="Предпросмотр фото профиля">`;
-        });
-        reader.addEventListener("error", () => showToast("Не удалось прочитать изображение"));
-        reader.readAsDataURL(file);
-      });
-
-      setupForm.addEventListener("submit", saveProfile);
-      document.getElementById("editProfile").addEventListener("click", () => openSetup(true));
-      document.getElementById("profileButton").addEventListener("click", () => openSetup(true));
-      document.getElementById("searchFocus").addEventListener("click", () => {
-        search.focus();
-        document.querySelector(".sidebar").scrollIntoView({ behavior: "smooth", block: "nearest" });
-      });
-      search.addEventListener("input", () => renderChats(search.value));
-      document.getElementById("newChat").addEventListener("click", () => showToast("Выберите демо-чат из списка"));
-
-      document.getElementById("messageForm").addEventListener("submit", event => {
-        event.preventDefault();
-        const input = document.getElementById("messageInput");
-        const text = input.value.trim();
-        if (!text) return;
-        const chat = currentChat();
-        chat.messages.push({
-          text,
-          time: new Intl.DateTimeFormat("ru", { hour: "2-digit", minute: "2-digit" }).format(new Date()),
-          mine: true
-        });
-        chat.preview = text;
-        chat.time = "сейчас";
-        input.value = "";
-        renderChats(search.value);
-        renderMessages();
-      });
-
-      try {
-        const saved = localStorage.getItem(storageKey);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed.firstName === "string" && typeof parsed.username === "string") {
-            profile = parsed;
-          }
-        }
-      } catch {
-        showToast("Не удалось прочитать сохранённый профиль");
-      }
-      renderChats();
-      renderMessages();
-      if (profile) renderProfile();
-      else openSetup();
-    })();
-  </script>
+  <script src="/app.js" defer></script>
 </body>
 </html>

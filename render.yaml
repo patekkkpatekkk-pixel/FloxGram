@@ -1,11 +1,11 @@
 services:
   - type: web
     name: floxgram-chat
-    runtime: node
+    runtime: docker
     plan: free
     branch: main
-    buildCommand: npm ci
-    startCommand: npm start
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV

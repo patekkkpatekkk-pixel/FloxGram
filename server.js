@@ -31,13 +31,24 @@ function normalizeUsername(value) {
   return value.trim().replace(/^@/, "").toLowerCase();
 }
 
+function normalizeCollectibleUsernames(value) {
+  const names = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [];
+  const seen = new Set();
+  return names.map(normalizeUsername).filter(name => {
+    if (!/^[a-z0-9_]{3,24}$/.test(name) || seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  });
+}
+
 function publicUser(row) {
   return {
     id: String(row.id),
     username: row.username,
     firstName: row.first_name,
     lastName: row.last_name,
-    avatar: row.avatar
+    avatar: row.avatar,
+    collectibleUsernames: normalizeCollectibleUsernames(row.collectible_usernames)
   };
 }
 
@@ -81,6 +92,19 @@ function normalizeSupabaseUrl(value) {
   return url.origin;
 }
 
+function validateDatabaseUrl(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("DATABASE_URL must be a PostgreSQL connection string using the Supabase session pooler on port 6543");
+  }
+  if ((url.protocol !== "postgres:" && url.protocol !== "postgresql:") || url.port !== "6543") {
+    throw new Error("DATABASE_URL must be a PostgreSQL connection string using the Supabase session pooler on port 6543");
+  }
+  return value;
+}
+
 async function getAuthenticatedUser(request) {
   const token = getCookie(request, SESSION_COOKIE);
   if (!token) throw new HttpError(401, "Войдите в аккаунт");
@@ -95,7 +119,7 @@ async function getAuthenticatedUser(request) {
 
   const { data: user, error: userError } = await supabase
     .from("users")
-    .select("id, username, first_name, last_name, avatar")
+    .select("id, username, first_name, last_name, avatar, collectible_usernames")
     .eq("id", session.user_id)
     .maybeSingle();
   if (userError) throw userError;
@@ -127,6 +151,9 @@ function validateProfile(input, includePassword = false) {
   const firstName = typeof input.firstName === "string" ? input.firstName.trim() : "";
   const lastName = typeof input.lastName === "string" ? input.lastName.trim() : "";
   const username = normalizeUsername(typeof input.username === "string" ? input.username : "");
+  const collectibleUsernames = normalizeCollectibleUsernames(
+    input.collectibleUsernames ?? input.collectible_usernames
+  );
   const avatar = input.avatar === "" || input.avatar == null ? null : input.avatar;
   if (!firstName || firstName.length > 40 || lastName.length > 40) {
     throw new HttpError(400, "Имя обязательно, максимум 40 символов");
@@ -146,7 +173,7 @@ function validateProfile(input, includePassword = false) {
       throw new HttpError(400, "Пароль должен содержать от 8 до 128 байт");
     }
   }
-  return { firstName, lastName, username, avatar };
+  return { firstName, lastName, username, avatar, collectibleUsernames };
 }
 
 async function createSession(response, userId) {
@@ -177,6 +204,7 @@ function safeUserQuery(row) {
     firstName: row.first_name,
     lastName: row.last_name,
     avatar: row.avatar,
+    collectibleUsernames: normalizeCollectibleUsernames(row.collectible_usernames),
     conversationId: row.conversation_id ? String(row.conversation_id) : null,
     lastMessage: row.last_message || "",
     lastMessageKind: row.last_message_kind || "text",
@@ -228,10 +256,11 @@ async function handleApi(request, response, url) {
           first_name: profile.firstName,
           last_name: profile.lastName,
           avatar: profile.avatar,
+          collectible_usernames: profile.collectibleUsernames,
           password_salt: salt,
           password_hash: passwordHash.toString("hex")
         })
-        .select("id, username, first_name, last_name, avatar")
+        .select("id, username, first_name, last_name, avatar, collectible_usernames")
         .single();
       if (result.error) throw result.error;
       data = result.data;
@@ -251,7 +280,7 @@ async function handleApi(request, response, url) {
     }
     const { data: row, error } = await supabase
       .from("users")
-      .select("id, username, first_name, last_name, avatar, password_salt, password_hash")
+      .select("id, username, first_name, last_name, avatar, collectible_usernames, password_salt, password_hash")
       .eq("username", username)
       .maybeSingle();
     if (error) throw error;
@@ -279,7 +308,8 @@ async function handleApi(request, response, url) {
   if (method === "GET" && route === "/api/me") return sendJson(response, 200, { user });
 
   if (method === "PUT" && route === "/api/me") {
-    const profile = validateProfile(await readJson(request));
+    const input = await readJson(request);
+    const profile = validateProfile(input);
     try {
       const { data, error } = await supabase
         .from("users")
@@ -287,10 +317,14 @@ async function handleApi(request, response, url) {
           username: profile.username,
           first_name: profile.firstName,
           last_name: profile.lastName,
-          avatar: profile.avatar
+          avatar: profile.avatar,
+          ...(Object.prototype.hasOwnProperty.call(input, "collectibleUsernames") ||
+            Object.prototype.hasOwnProperty.call(input, "collectible_usernames")
+            ? { collectible_usernames: profile.collectibleUsernames }
+            : {})
         })
         .eq("id", user.id)
-        .select("id, username, first_name, last_name, avatar")
+        .select("id, username, first_name, last_name, avatar, collectible_usernames")
         .single();
       if (error) throw error;
       return sendJson(response, 200, { user: publicUser(data) });
@@ -306,13 +340,13 @@ async function handleApi(request, response, url) {
     const [exactResult, matchesResult] = await Promise.all([
       supabase
         .from("users")
-        .select("id, username, first_name, last_name, avatar")
+        .select("id, username, first_name, last_name, avatar, collectible_usernames")
         .eq("username", query)
         .neq("id", user.id)
         .maybeSingle(),
       supabase
         .from("users")
-        .select("id, username, first_name, last_name, avatar")
+        .select("id, username, first_name, last_name, avatar, collectible_usernames")
         .ilike("username", `%${query.replace(/[\\%_]/g, "\\$&")}%`)
         .neq("id", user.id)
         .neq("username", query)
@@ -341,7 +375,7 @@ async function handleApi(request, response, url) {
       String(conversation.member_a) === user.id ? conversation.member_b : conversation.member_a
     );
     const [usersResult, messagesResult] = await Promise.all([
-      supabase.from("users").select("id, username, first_name, last_name, avatar").in("id", peerIds),
+      supabase.from("users").select("id, username, first_name, last_name, avatar, collectible_usernames").in("id", peerIds),
       supabase.from("conversation_last_messages").select("conversation_id, body, kind, created_at").in("conversation_id", conversationIds)
     ]);
     if (usersResult.error) throw usersResult.error;
@@ -558,6 +592,7 @@ async function start() {
   if (!databaseUrl || !rawSupabaseUrl || !serviceRoleKey) {
     throw new Error("DATABASE_URL, SUPABASE_URL, and SUPABASE_SERVICE_ROLE_KEY must be configured");
   }
+  validateDatabaseUrl(databaseUrl);
   const supabaseUrl = normalizeSupabaseUrl(rawSupabaseUrl);
 
   const database = new Client({

@@ -78,6 +78,15 @@
       : "";
   }
 
+  function collectibleUsernames(person) {
+    const value = person?.collectibleUsernames ?? person?.collectible_usernames;
+    const names = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [];
+    return names
+      .map(name => String(name).trim().replace(/^@/, "").toLowerCase())
+      .filter(name => /^[a-z0-9_]{3,24}$/.test(name))
+      .filter((name, index, all) => all.indexOf(name) === index);
+  }
+
   function avatarMarkup(person, fallback = "❄️") {
     const photo = safeAvatar(person?.avatar);
     if (photo) return `<img src="${photo}" alt="">`;
@@ -220,6 +229,14 @@
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
     document.getElementById("myName").textContent = fullName;
     document.getElementById("myHandle").textContent = "@" + user.username;
+    const collectibleNames = collectibleUsernames(user);
+    const collectibleLine = document.getElementById("collectibleUsernames");
+    collectibleLine.hidden = collectibleNames.length === 0;
+    if (collectibleNames.length) {
+      collectibleLine.textContent = `а также ${collectibleNames.map(name => "@" + name).join(", ")}`;
+    } else {
+      collectibleLine.textContent = "";
+    }
     document.getElementById("smallAvatar").innerHTML = avatarMarkup(user, "☃️");
     document.getElementById("largeAvatar").innerHTML = avatarMarkup(user, "☃️");
     document.getElementById("firstName").value = user.firstName;

@@ -227,6 +227,16 @@
     .my-name { overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
     .profile-strip .my-name { color: var(--name-color, inherit); }
     .my-handle { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .collectible-usernames {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .collectible-usernames[hidden] { display: none; }
     .profile-strip .icon-button { margin-left: auto; width: 34px; height: 34px; }
 
     .main { display: flex; min-width: 0; flex-direction: column; }
@@ -712,6 +722,7 @@
         <div class="profile-copy">
           <div class="my-name" id="myName">Мой профиль</div>
           <div class="my-handle" id="myHandle">@зимний_друг</div>
+          <div class="collectible-usernames" id="collectibleUsernames" hidden></div>
         </div>
         <button class="icon-button" id="editProfile" type="button" aria-label="Изменить профиль" title="Изменить профиль">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>

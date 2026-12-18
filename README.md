@@ -7,14 +7,14 @@
 Нужны Node.js 20+ и проект Supabase. Задайте переменные окружения и запустите сервер:
 
 ```sh
-export DATABASE_URL=postgresql://...
+export DATABASE_URL=postgresql://postgres.<project-ref>:<password>@<session-pooler-host>:6543/postgres
 export SUPABASE_URL=https://<project-ref>.supabase.co
 export SUPABASE_SERVICE_ROLE_KEY=<service-role-key>
 npm ci
 npm start
 ```
 
-`DATABASE_URL` — PostgreSQL URI из **Supabase → Connect → Session pooler**. При запуске сервер автоматически применяет [supabase/schema.sql](./supabase/schema.sql), создавая таблицы и индексы. Откройте `http://localhost:10000`. Для переписки зарегистрируйте два аккаунта в разных браузерах или профилях браузера.
+`DATABASE_URL` — PostgreSQL URI из **Supabase → Connect → Session pooler** (порт `6543`). `SUPABASE_SERVICE_ROLE_KEY` используется только для Supabase API-клиента, не для PostgreSQL-подключения. При запуске сервер автоматически применяет [supabase/schema.sql](./supabase/schema.sql), создавая таблицы и индексы. Откройте `http://localhost:10000`. Для переписки зарегистрируйте два аккаунта в разных браузерах или профилях браузера.
 
 ## Публикация на Render
 

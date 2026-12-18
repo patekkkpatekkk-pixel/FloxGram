@@ -97,10 +97,10 @@ function validateDatabaseUrl(value) {
   try {
     url = new URL(value);
   } catch {
-    throw new Error("DATABASE_URL must be a PostgreSQL connection string using the Supabase session pooler on port 6543");
+    throw new Error("DATABASE_URL must be a PostgreSQL connection string using Supabase pooler port 5432 or 6543");
   }
-  if ((url.protocol !== "postgres:" && url.protocol !== "postgresql:") || url.port !== "6543") {
-    throw new Error("DATABASE_URL must be a PostgreSQL connection string using the Supabase session pooler on port 6543");
+  if ((url.protocol !== "postgres:" && url.protocol !== "postgresql:") || !["5432", "6543"].includes(url.port)) {
+    throw new Error("DATABASE_URL must be a PostgreSQL connection string using Supabase pooler port 5432 or 6543");
   }
   return value;
 }

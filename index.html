@@ -321,6 +321,8 @@
     }
     .sticker-option:hover { background: rgb(255 255 255 / 9%); transform: scale(1.05); }
     .sticker-bubble { background: transparent !important; border: 0 !important; box-shadow: none !important; font-size: 42px !important; line-height: 1 !important; padding: 2px !important; }
+    .image-bubble { padding: 4px !important; overflow: hidden; }
+    .image-bubble img { display: block; width: min(100%, 360px); max-height: 360px; border-radius: 12px; object-fit: contain; }
     .composer-input {
       min-width: 0;
       height: 45px;
@@ -582,6 +584,10 @@
         </div>
         <div class="sticker-panel" id="stickerPanel" aria-label="Панель стикеров"></div>
         <form class="composer" id="messageForm">
+          <input id="imageInput" type="file" accept="image/*" hidden>
+          <button class="icon-button" id="imageButton" type="button" aria-label="Отправить фото" title="Отправить фото" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+          </button>
           <button class="icon-button" id="stickerButton" type="button" aria-label="Открыть стикеры" title="Стикеры">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7"/><path d="M14 20v-4a2 2 0 0 1 2-2h4"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14c1.5 2 4.5 2 6 0"/></svg>
           </button>

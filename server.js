@@ -13,6 +13,8 @@ const scrypt = promisify(crypto.scrypt);
 const PORT = Number(process.env.PORT || 10000);
 const SESSION_DAYS = 30;
 const MAX_BODY_BYTES = 900_000;
+const MAX_IMAGE_DATA_LENGTH = 800_000;
+const MAX_MESSAGE_BYTES = 900_000;
 const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"]);
 const SESSION_COOKIE = "floxgram_session";
 const activeSockets = new Map();
@@ -415,11 +417,15 @@ function sendSocketJson(socket, payload) {
 }
 
 async function persistAndSendMessage(sender, payload) {
-  if (!payload || !["text", "sticker"].includes(payload.kind)) throw new HttpError(400, "Некорректный тип сообщения");
+  if (!payload || !["text", "sticker", "image"].includes(payload.kind)) throw new HttpError(400, "Некорректный тип сообщения");
   const to = String(payload.to || "");
-  const body = typeof payload.body === "string" ? payload.body.trim() : "";
+  const body = typeof payload.body === "string" ? (payload.kind === "image" ? payload.body : payload.body.trim()) : "";
   if (payload.kind === "text" && (!body || body.length > 2000)) throw new HttpError(400, "Сообщение должно быть от 1 до 2000 символов");
   if (payload.kind === "sticker" && !ALLOWED_STICKERS.has(body)) throw new HttpError(400, "Неизвестный стикер");
+  if (payload.kind === "image" && (
+    body.length > MAX_IMAGE_DATA_LENGTH ||
+    !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(body)
+  )) throw new HttpError(400, "Фото должно быть JPEG и не превышать 600 КБ после сжатия");
 
   const conversationId = await getOrCreateConversation(sender.id, to);
   const { data: row, error } = await supabase
@@ -451,7 +457,7 @@ async function persistAndSendMessage(sender, payload) {
 }
 
 async function handleSocketMessage(user, socket, data) {
-  if (data.length > 16_384) throw new HttpError(413, "Сообщение слишком большое");
+  if (data.length > MAX_MESSAGE_BYTES) throw new HttpError(413, "Сообщение слишком большое");
   let payload;
   try {
     payload = JSON.parse(data.toString());
@@ -526,7 +532,7 @@ const server = http.createServer(async (request, response) => {
   }
 });
 
-const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: 16_384 });
+const webSocketServer = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES });
 server.on("upgrade", async (request, socket, head) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   const origin = request.headers.origin;

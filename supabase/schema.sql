@@ -29,10 +29,13 @@ CREATE TABLE IF NOT EXISTS public.messages (
   id BIGSERIAL PRIMARY KEY,
   conversation_id BIGINT NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
   sender_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  kind VARCHAR(10) NOT NULL CHECK (kind IN ('text', 'sticker')),
+  kind VARCHAR(10) NOT NULL CHECK (kind IN ('text', 'sticker', 'image')),
   body TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE public.messages DROP CONSTRAINT IF EXISTS messages_kind_check;
+ALTER TABLE public.messages
+  ADD CONSTRAINT messages_kind_check CHECK (kind IN ('text', 'sticker', 'image'));
 CREATE INDEX IF NOT EXISTS messages_conversation_idx ON public.messages (conversation_id, id DESC);
 
 CREATE OR REPLACE VIEW public.conversation_last_messages WITH (security_invoker = true) AS

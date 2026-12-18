@@ -12,6 +12,8 @@
     searchResults: document.getElementById("searchResults"),
     toast: document.getElementById("toast"),
     fileInput: document.getElementById("avatarFile"),
+    imageInput: document.getElementById("imageInput"),
+    imageButton: document.getElementById("imageButton"),
     stickerPanel: document.getElementById("stickerPanel"),
     messageInput: document.getElementById("messageInput")
   };
@@ -37,6 +39,14 @@
 
   function safeAvatar(value) {
     return typeof value === "string" && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
+      ? value
+      : "";
+  }
+
+  function safeMessageImage(value) {
+    return typeof value === "string" &&
+      value.length <= 800_000 &&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
       ? value
       : "";
   }
@@ -83,6 +93,7 @@
     elements.messageInput.disabled = !enabled;
     document.querySelector("#messageForm [type=submit]").disabled = !enabled;
     document.getElementById("stickerButton").disabled = !enabled;
+    elements.imageButton.disabled = !enabled;
     elements.messageInput.placeholder = enabled ? "Написать сообщение..." : "Сначала выберите собеседника";
   }
 
@@ -101,6 +112,7 @@
 
   function chatPreview(chat) {
     if (!chat.lastMessage) return "Начните переписку";
+    if (chat.lastMessageKind === "image") return "📷 Фото";
     return chat.lastMessageKind === "sticker" ? `${chat.lastMessage} Стикер` : chat.lastMessage;
   }
 
@@ -159,9 +171,14 @@
     }
     elements.messages.innerHTML = items.map(message => {
       const mine = String(message.senderId) === String(user.id);
+      const image = message.kind === "image" ? safeMessageImage(message.body) : "";
       const content = message.kind === "sticker"
         ? `<div class="bubble sticker-bubble">${escapeHTML(message.body)}</div>`
-        : `<div class="bubble">${escapeHTML(message.body)}</div>`;
+        : message.kind === "image"
+          ? image
+            ? `<div class="bubble image-bubble"><img src="${image}" alt="Фото" loading="lazy"></div>`
+            : `<div class="bubble">Фото недоступно</div>`
+          : `<div class="bubble">${escapeHTML(message.body)}</div>`;
       return `
         <div class="message${mine ? " mine" : ""}" data-message="${escapeHTML(message.id)}">
           ${content}
@@ -457,6 +474,81 @@
     }
     socket.send(JSON.stringify({ type: "send", to: selectedPeer.id, kind: "text", body }));
     elements.messageInput.value = "";
+  });
+
+  elements.imageButton.addEventListener("click", () => elements.imageInput.click());
+  elements.imageInput.addEventListener("change", async () => {
+    const file = elements.imageInput.files?.[0];
+    if (!file) return;
+    const peer = selectedPeer;
+    if (!peer || !socket || socket.readyState !== WebSocket.OPEN) {
+      showToast("Сначала выберите собеседника и дождитесь подключения");
+      elements.imageInput.value = "";
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      showToast("Выберите файл изображения");
+      elements.imageInput.value = "";
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      showToast("Размер исходного фото не должен превышать 20 МБ");
+      elements.imageInput.value = "";
+      return;
+    }
+
+    elements.imageButton.disabled = true;
+    try {
+      const bitmap = await createImageBitmap(file);
+      try {
+        const scale = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Не удалось обработать фото");
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        let photo;
+        for (const quality of [0.78, 0.62, 0.45]) {
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+          if (!blob) throw new Error("Не удалось обработать фото");
+          photo = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error("Не удалось прочитать фото"));
+            reader.readAsDataURL(blob);
+          });
+          if (photo.length <= 800_000) break;
+        }
+        while (photo.length > 800_000 && Math.max(canvas.width, canvas.height) > 200) {
+          canvas.width = Math.max(1, Math.round(canvas.width * 0.75));
+          canvas.height = Math.max(1, Math.round(canvas.height * 0.75));
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.65));
+          if (!blob) throw new Error("Не удалось обработать фото");
+          photo = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error("Не удалось прочитать фото"));
+            reader.readAsDataURL(blob);
+          });
+        }
+        if (typeof photo !== "string" || photo.length > 800_000) {
+          throw new Error("Фото слишком большое даже после сжатия");
+        }
+        if (!socket || socket.readyState !== WebSocket.OPEN) {
+          throw new Error("Нет соединения. Переподключаемся…");
+        }
+        socket.send(JSON.stringify({ type: "send", to: peer.id, kind: "image", body: photo }));
+      } finally {
+        bitmap.close();
+      }
+    } catch (error) {
+      showToast(error.message || "Не удалось обработать фото");
+    } finally {
+      elements.imageButton.disabled = !selectedPeer;
+      elements.imageInput.value = "";
+    }
   });
 
   document.getElementById("stickerButton").addEventListener("click", () => {

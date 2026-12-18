@@ -10,7 +10,7 @@ const { createClient } = require("@supabase/supabase-js");
 const { WebSocketServer, WebSocket } = require("ws");
 
 const scrypt = promisify(crypto.scrypt);
-const PORT = Number(process.env.PORT || 10000);
+const PORT = Number(process.env.PORT || 3000);
 const SESSION_DAYS = 30;
 const MAX_BODY_BYTES = 900_000;
 const MAX_IMAGE_DATA_LENGTH = 800_000;

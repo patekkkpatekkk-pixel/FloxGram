@@ -7,5 +7,5 @@ COPY server.js app.js index.html ./
 COPY supabase ./supabase
 
 ENV NODE_ENV=production
-EXPOSE 10000
+EXPOSE 3000
 CMD ["npm", "start"]

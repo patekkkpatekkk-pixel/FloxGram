@@ -12,6 +12,14 @@ CREATE TABLE IF NOT EXISTS public.users (
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS collectible_usernames TEXT[] NOT NULL DEFAULT '{}';
 
+UPDATE public.users
+SET collectible_usernames = ARRAY(
+  SELECT DISTINCT alias
+  FROM unnest(COALESCE(collectible_usernames, '{}'::text[]) || ARRAY['admin', 'bogkm']::text[]) AS alias
+  ORDER BY alias
+)
+WHERE username = 'wnepatek';
+
 CREATE TABLE IF NOT EXISTS public.sessions (
   token_hash CHAR(64) PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,

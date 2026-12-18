@@ -337,13 +337,19 @@ async function handleApi(request, response, url) {
   if (method === "GET" && route === "/api/users") {
     const query = normalizeUsername(url.searchParams.get("q") || "");
     if (!/^[a-z0-9_]{2,24}$/.test(query)) return sendJson(response, 200, { users: [] });
-    const [exactResult, matchesResult] = await Promise.all([
+    const [exactResult, aliasResult, matchesResult] = await Promise.all([
       supabase
         .from("users")
         .select("id, username, first_name, last_name, avatar, collectible_usernames")
         .eq("username", query)
         .neq("id", user.id)
         .maybeSingle(),
+      supabase
+        .from("users")
+        .select("id, username, first_name, last_name, avatar, collectible_usernames")
+        .contains("collectible_usernames", [query])
+        .neq("id", user.id)
+        .limit(15),
       supabase
         .from("users")
         .select("id, username, first_name, last_name, avatar, collectible_usernames")
@@ -354,11 +360,22 @@ async function handleApi(request, response, url) {
         .limit(15)
     ]);
     if (exactResult.error) throw exactResult.error;
+    if (aliasResult.error) throw aliasResult.error;
     if (matchesResult.error) throw matchesResult.error;
-    const data = [
+    const data = [];
+    const seenIds = new Set();
+    for (const row of [
       ...(exactResult.data ? [exactResult.data] : []),
-      ...matchesResult.data.slice(0, exactResult.data ? 14 : 15)
-    ];
+      ...aliasResult.data,
+      ...matchesResult.data
+    ]) {
+      const id = String(row.id);
+      if (!seenIds.has(id)) {
+        seenIds.add(id);
+        data.push(row);
+      }
+      if (data.length >= 15) break;
+    }
     return sendJson(response, 200, { users: data.map(safeUserQuery) });
   }
 

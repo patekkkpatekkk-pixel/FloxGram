@@ -230,7 +230,7 @@
     document.getElementById("myName").textContent = fullName;
     document.getElementById("myHandle").textContent = "@" + user.username;
     const collectibleNames = collectibleUsernames(user);
-    const collectibleLine = document.getElementById("collectibleUsernames");
+    const collectibleLine = document.getElementById("collectibleUsernamesProfile");
     collectibleLine.hidden = collectibleNames.length === 0;
     if (collectibleNames.length) {
       collectibleLine.textContent = `а также ${collectibleNames.map(name => "@" + name).join(", ")}`;
@@ -242,6 +242,7 @@
     document.getElementById("firstName").value = user.firstName;
     document.getElementById("lastName").value = user.lastName || "";
     document.getElementById("username").value = user.username;
+    document.getElementById("collectibleUsernames").value = collectibleNames.map(name => "@" + name).join(", ");
     avatarData = user.avatar || "";
   }
 
@@ -329,7 +330,10 @@
     selectedConversationId = String(conversationId);
     selectedPeer = chat;
     document.getElementById("contactName").textContent = [chat.firstName, chat.lastName].filter(Boolean).join(" ");
-    document.getElementById("contactStatus").textContent = `@${chat.username}`;
+    const aliasNames = collectibleUsernames(chat);
+    document.getElementById("contactStatus").textContent = aliasNames.length
+      ? `@${chat.username} · а также ${aliasNames.map(name => "@" + name).join(", ")}`
+      : `@${chat.username}`;
     document.getElementById("contactAvatar").className = "avatar mint";
     document.getElementById("contactAvatar").innerHTML = avatarMarkup(chat);
     elements.stickerPanel.classList.remove("open");
@@ -416,14 +420,20 @@
     if (message) {
       elements.searchResults.innerHTML = `<div class="chat-preview" style="padding:10px">${escapeHTML(message)}</div>`;
     } else {
-      elements.searchResults.innerHTML = foundUsers.map(person => `
+      elements.searchResults.innerHTML = foundUsers.map(person => {
+        const aliasNames = collectibleUsernames(person);
+        return `
         <button type="button" class="search-result" data-user="${escapeHTML(person.id)}">
           <div class="avatar mint">${avatarMarkup(person)}</div>
           <div class="search-result-copy">
             <div class="search-result-name">${escapeHTML([person.firstName, person.lastName].filter(Boolean).join(" "))}</div>
             <div class="search-result-handle">@${escapeHTML(person.username)}</div>
+            ${aliasNames.length
+              ? `<div class="search-result-usernames">а также ${aliasNames.map(name => "@" + escapeHTML(name)).join(", ")}</div>`
+              : ""}
           </div>
-        </button>`).join("") || `<div class="chat-preview" style="padding:10px">Пользователи не найдены</div>`;
+        </button>`;
+      }).join("") || `<div class="chat-preview" style="padding:10px">Пользователи не найдены</div>`;
       elements.searchResults.querySelectorAll("[data-user]").forEach(button => {
         button.addEventListener("click", () => {
           const selected = foundUsers.find(person => person.id === button.dataset.user);
@@ -473,6 +483,7 @@
     document.querySelector(".auth-password").hidden = false;
     document.getElementById("firstName").required = !isLogin;
     document.getElementById("username").value = "";
+    document.getElementById("collectibleUsernames").value = "";
     document.getElementById("password").value = "";
     avatarData = "";
     document.getElementById("largeAvatar").innerHTML = "<span>☃️</span>";
@@ -523,6 +534,7 @@
       payload.firstName = document.getElementById("firstName").value.trim();
       payload.lastName = document.getElementById("lastName").value.trim();
       payload.avatar = avatarData;
+      payload.collectibleUsernames = document.getElementById("collectibleUsernames").value;
     }
     const endpoint = editingProfile ? "/api/me" : authMode === "login" ? "/api/auth/login" : "/api/auth/register";
     try {

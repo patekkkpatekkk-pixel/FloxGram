@@ -87,6 +87,23 @@
       .filter((name, index, all) => all.indexOf(name) === index);
   }
 
+  function isDeveloperAccount(person) {
+    return person?.isVerified === true;
+  }
+
+  function verifiedBadgeMarkup(person, interactive = false) {
+    if (!isDeveloperAccount(person)) return "";
+    const tag = interactive ? "button" : "span";
+    const type = interactive ? ' type="button"' : "";
+    return `<${tag} class="verified-badge"${type} data-verified="true" aria-label="Официальный аккаунт разработчика" title="Официальный аккаунт разработчика"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.2 2.5 2.5L12 5.4"/></svg></${tag}>`;
+  }
+
+  function collectibleUsernamesMarkup(person) {
+    return collectibleUsernames(person)
+      .map(name => `<span class="collectible-username">@${escapeHTML(name)}</span>`)
+      .join(", ");
+  }
+
   function avatarMarkup(person, fallback = "❄️") {
     const photo = safeAvatar(person?.avatar);
     if (photo) return `<img src="${photo}" alt="">`;
@@ -227,16 +244,14 @@
   function renderProfile() {
     if (!user) return;
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
-    document.getElementById("myName").textContent = fullName;
+    document.getElementById("myName").innerHTML = `${escapeHTML(fullName)}${verifiedBadgeMarkup(user, true)}`;
     document.getElementById("myHandle").textContent = "@" + user.username;
     const collectibleNames = collectibleUsernames(user);
     const collectibleLine = document.getElementById("collectibleUsernamesProfile");
     collectibleLine.hidden = collectibleNames.length === 0;
-    if (collectibleNames.length) {
-      collectibleLine.textContent = `а также ${collectibleNames.map(name => "@" + name).join(", ")}`;
-    } else {
-      collectibleLine.textContent = "";
-    }
+    collectibleLine.innerHTML = collectibleNames.length
+      ? `а также ${collectibleUsernamesMarkup(user)}`
+      : "";
     document.getElementById("smallAvatar").innerHTML = avatarMarkup(user, "☃️");
     document.getElementById("largeAvatar").innerHTML = avatarMarkup(user, "☃️");
     document.getElementById("firstName").value = user.firstName;
@@ -265,7 +280,7 @@
       <button type="button" class="chat-item${String(chat.conversationId) === selectedConversationId ? " active" : ""}" data-conversation="${escapeHTML(chat.conversationId)}">
         <div class="avatar mint">${avatarMarkup(chat)}</div>
         <div class="chat-copy">
-          <div class="chat-title-row"><span class="chat-name">${escapeHTML([chat.firstName, chat.lastName].filter(Boolean).join(" "))}</span><span class="chat-time">${escapeHTML(timeLabel(chat.lastMessageAt))}</span></div>
+          <div class="chat-title-row"><span class="chat-name">${escapeHTML([chat.firstName, chat.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(chat)}</span><span class="chat-time">${escapeHTML(timeLabel(chat.lastMessageAt))}</span></div>
           <div class="chat-preview-row"><span class="chat-preview">${escapeHTML(chatPreview(chat))}</span></div>
         </div>
       </button>`).join("");
@@ -281,10 +296,15 @@
   }
 
   function renderWelcome() {
+    selectedPeer = null;
     document.getElementById("contactName").textContent = "Новый диалог";
     document.getElementById("contactStatus").textContent = "найдите пользователя по username";
-    document.getElementById("contactAvatar").className = "avatar";
+    document.getElementById("contactAliases").hidden = true;
+    document.getElementById("contactVerifiedBadge").innerHTML = "";
+    document.getElementById("contactAvatar").className = "avatar contact-avatar-button";
     document.getElementById("contactAvatar").innerHTML = "<span>💌</span>";
+    document.getElementById("contactAvatar").disabled = true;
+    document.getElementById("contactProfileButton").disabled = true;
     elements.messages.innerHTML = `
       <div class="welcome-card">
         <div class="welcome-emoji">💌</div>
@@ -330,12 +350,16 @@
     selectedConversationId = String(conversationId);
     selectedPeer = chat;
     document.getElementById("contactName").textContent = [chat.firstName, chat.lastName].filter(Boolean).join(" ");
-    const aliasNames = collectibleUsernames(chat);
-    document.getElementById("contactStatus").textContent = aliasNames.length
-      ? `@${chat.username} · а также ${aliasNames.map(name => "@" + name).join(", ")}`
-      : `@${chat.username}`;
-    document.getElementById("contactAvatar").className = "avatar mint";
+    document.getElementById("contactStatus").textContent = `@${chat.username}`;
+    const aliases = collectibleUsernames(chat);
+    const contactAliases = document.getElementById("contactAliases");
+    contactAliases.hidden = aliases.length === 0;
+    contactAliases.innerHTML = aliases.length ? `а также ${collectibleUsernamesMarkup(chat)}` : "";
+    document.getElementById("contactVerifiedBadge").innerHTML = verifiedBadgeMarkup(chat, true);
+    document.getElementById("contactAvatar").className = "avatar mint contact-avatar-button";
     document.getElementById("contactAvatar").innerHTML = avatarMarkup(chat);
+    document.getElementById("contactAvatar").disabled = false;
+    document.getElementById("contactProfileButton").disabled = false;
     elements.stickerPanel.classList.remove("open");
     setComposerEnabled(true);
     renderChats();
@@ -426,10 +450,10 @@
         <button type="button" class="search-result" data-user="${escapeHTML(person.id)}">
           <div class="avatar mint">${avatarMarkup(person)}</div>
           <div class="search-result-copy">
-            <div class="search-result-name">${escapeHTML([person.firstName, person.lastName].filter(Boolean).join(" "))}</div>
+            <div class="search-result-name">${escapeHTML([person.firstName, person.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(person)}</div>
             <div class="search-result-handle">@${escapeHTML(person.username)}</div>
             ${aliasNames.length
-              ? `<div class="search-result-usernames">а также ${aliasNames.map(name => "@" + escapeHTML(name)).join(", ")}</div>`
+              ? `<div class="search-result-usernames">а также ${collectibleUsernamesMarkup(person)}</div>`
               : ""}
           </div>
         </button>`;
@@ -700,10 +724,19 @@
     showToast("Настройки чатов сброшены");
   });
   document.addEventListener("keydown", event => {
+    const verifiedBadge = event.target.closest?.("[data-verified]");
+    if (verifiedBadge && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      event.stopPropagation();
+      showToast("Это официальный аккаунт разработчика");
+      return;
+    }
     if (event.key !== "Escape") return;
     const wallpaperOverlay = document.getElementById("wallpaperOverlay");
     const settingsOverlay = document.getElementById("settingsOverlay");
-    if (!wallpaperOverlay.hidden) wallpaperOverlay.hidden = true;
+    const peerProfileOverlay = document.getElementById("peerProfileOverlay");
+    if (!peerProfileOverlay.hidden) peerProfileOverlay.hidden = true;
+    else if (!wallpaperOverlay.hidden) wallpaperOverlay.hidden = true;
     else if (!settingsOverlay.hidden) settingsOverlay.hidden = true;
   });
 
@@ -711,6 +744,37 @@
   document.getElementById("authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
   document.getElementById("editProfile").addEventListener("click", openProfileEditor);
   document.getElementById("profileButton").addEventListener("click", openProfileEditor);
+  const openPeerProfile = () => {
+    if (!selectedPeer) return;
+    const fullName = [selectedPeer.firstName, selectedPeer.lastName].filter(Boolean).join(" ");
+    document.getElementById("peerProfileAvatar").innerHTML = avatarMarkup(selectedPeer);
+    document.getElementById("peerProfileName").textContent = fullName;
+    document.getElementById("peerProfileVerified").innerHTML = verifiedBadgeMarkup(selectedPeer, true);
+    document.getElementById("peerProfileUsername").textContent = `@${selectedPeer.username}`;
+    const aliases = collectibleUsernames(selectedPeer);
+    const peerAliases = document.getElementById("peerProfileAliases");
+    peerAliases.hidden = aliases.length === 0;
+    peerAliases.innerHTML = aliases.length
+      ? `Коллекционные юзернеймы: ${collectibleUsernamesMarkup(selectedPeer)}`
+      : "";
+    document.getElementById("peerProfileOverlay").hidden = false;
+    document.getElementById("closePeerProfile").focus();
+  };
+  document.getElementById("contactAvatar").addEventListener("click", openPeerProfile);
+  document.getElementById("contactProfileButton").addEventListener("click", openPeerProfile);
+  const closePeerProfile = () => {
+    document.getElementById("peerProfileOverlay").hidden = true;
+  };
+  document.getElementById("closePeerProfile").addEventListener("click", closePeerProfile);
+  document.getElementById("peerProfileOverlay").addEventListener("click", event => {
+    if (event.target.id === "peerProfileOverlay") closePeerProfile();
+  });
+  document.addEventListener("click", event => {
+    if (!event.target.closest?.("[data-verified]")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    showToast("Это официальный аккаунт разработчика");
+  }, true);
   document.getElementById("searchFocus").addEventListener("click", () => elements.search.focus());
   document.getElementById("newChat").addEventListener("click", () => elements.search.focus());
 

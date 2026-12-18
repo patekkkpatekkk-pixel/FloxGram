@@ -146,7 +146,7 @@
     .search-result:hover { background: rgb(255 255 255 / 7%); }
     .search-result .avatar { width: 38px; height: 38px; border-radius: 13px; font-size: 17px; }
     .search-result-copy { min-width: 0; }
-    .search-result-name { font-size: 12px; font-weight: 700; }
+    .search-result-name { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
     .search-result-handle { margin-top: 3px; color: var(--muted); font-size: 10px; }
     .search-icon { position: absolute; top: 50%; left: 13px; color: #8593b0; transform: translateY(-50%); }
     .search {
@@ -210,7 +210,7 @@
     .avatar img, .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .chat-copy { min-width: 0; flex: 1; }
     .chat-title-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-    .chat-name { overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-name { display: inline-flex; min-width: 0; align-items: center; gap: 5px; overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
     .chat-time { flex: 0 0 auto; color: #8491ab; font-size: 10px; }
     .chat-preview-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 5px; }
     .chat-preview { overflow: hidden; color: #9ba8c0; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
@@ -224,9 +224,26 @@
       background: rgb(255 255 255 / 2%);
     }
     .profile-strip .avatar { width: 38px; height: 38px; border-radius: 13px; font-size: 17px; }
-    .my-name { overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .my-name { display: flex; align-items: center; gap: 5px; overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
     .profile-strip .my-name { color: var(--name-color, inherit); }
     .my-handle { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .verified-badge {
+      display: inline-grid;
+      width: 15px;
+      height: 15px;
+      flex: 0 0 auto;
+      padding: 2px;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: #2388e8;
+      color: white;
+      vertical-align: middle;
+      cursor: pointer;
+    }
+    .verified-badge svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; }
+    .verified-badge:hover { background: #1176d6; }
+    .collectible-username { color: #55b8ff; }
     .collectible-usernames {
       margin-top: 2px;
       color: var(--muted);
@@ -260,10 +277,17 @@
       border-bottom: 1px solid var(--line);
       background: rgb(255 255 255 / 1.5%);
     }
-    .contact { display: flex; align-items: center; gap: 13px; }
-    .contact .avatar { width: 43px; height: 43px; border-radius: 15px; }
-    .contact-name { font-size: 14px; font-weight: 750; }
+    .contact { display: flex; min-width: 0; align-items: center; gap: 13px; }
+    .contact-avatar-button { width: 43px; height: 43px; flex: 0 0 auto; border-radius: 15px; cursor: pointer; }
+    .contact-avatar-button:disabled { cursor: default; }
+    .contact-copy { min-width: 0; }
+    .contact-title-row { display: flex; align-items: center; gap: 6px; }
+    .contact-name-button { min-width: 0; padding: 0; overflow: hidden; border: 0; background: transparent; text-align: left; cursor: pointer; }
+    .contact-name-button:disabled { cursor: default; }
+    .contact-name { display: block; overflow: hidden; font-size: 14px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
     .contact-status { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: #93a2bb; font-size: 11px; }
+    .contact-aliases { margin-top: 3px; color: #93a2bb; font-size: 10px; }
+    .contact-aliases[hidden] { display: none; }
     .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #7de1bd; box-shadow: 0 0 10px #7de1bd; }
     .top-actions { display: flex; gap: 9px; }
     .chat-area {
@@ -512,6 +536,34 @@
       backdrop-filter: blur(12px);
     }
     .settings-overlay[hidden] { display: none; }
+    .peer-profile-overlay {
+      position: fixed;
+      z-index: 11;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgb(7 11 22 / 78%);
+      backdrop-filter: blur(12px);
+    }
+    .peer-profile-overlay[hidden] { display: none; }
+    .peer-profile-card {
+      position: relative;
+      width: min(390px, 100%);
+      padding: 28px;
+      border: 1px solid rgb(255 255 255 / 11%);
+      border-radius: 23px;
+      background: radial-gradient(ellipse at 100% 0%, rgb(103 180 170 / 12%), transparent 38%), #151e32;
+      box-shadow: 0 30px 90px rgb(0 0 0 / 45%);
+      text-align: center;
+    }
+    .peer-profile-close { position: absolute; top: 14px; right: 14px; }
+    .peer-profile-avatar { width: 78px; height: 78px; margin: 8px auto 15px; border-radius: 25px; }
+    .peer-profile-name-row { display: flex; justify-content: center; align-items: center; gap: 7px; }
+    .peer-profile-name { margin: 0; overflow-wrap: anywhere; font-size: 21px; }
+    .peer-profile-username { margin-top: 7px; color: var(--muted); font-size: 12px; }
+    .peer-profile-aliases { margin-top: 12px; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+    .peer-profile-aliases[hidden] { display: none; }
     .settings-card {
       width: min(660px, 100%);
       max-height: min(850px, calc(100dvh - 40px));
@@ -743,10 +795,14 @@
     <main class="main">
       <header class="topbar">
         <div class="contact">
-          <div class="avatar" id="contactAvatar">🏔️</div>
-          <div>
-            <div class="contact-name" id="contactName">Зимняя почта</div>
+          <button type="button" class="avatar mint contact-avatar-button" id="contactAvatar" aria-label="Открыть профиль собеседника" disabled>🏔️</button>
+          <div class="contact-copy">
+            <div class="contact-title-row">
+              <button type="button" class="contact-name-button" id="contactProfileButton" disabled><span class="contact-name" id="contactName">Зимняя почта</span></button>
+              <span id="contactVerifiedBadge"></span>
+            </div>
             <div class="contact-status"><span class="online-dot"></span><span id="contactStatus">найдите пользователя по username</span></div>
+            <div class="contact-aliases" id="contactAliases" hidden></div>
           </div>
         </div>
         <div class="top-actions">
@@ -838,6 +894,20 @@
       <button class="auth-switch" id="authSwitch" type="button">Уже есть аккаунт? Войти</button>
       <p class="privacy-note"><strong>Общение между аккаунтами.</strong> Пароль хранится в виде криптографического хеша; переписка передаётся по защищённому соединению.</p>
     </form>
+  </div>
+  <div class="peer-profile-overlay" id="peerProfileOverlay" hidden>
+    <section class="peer-profile-card" role="dialog" aria-modal="true" aria-labelledby="peerProfileName">
+      <button class="icon-button peer-profile-close" id="closePeerProfile" type="button" aria-label="Закрыть профиль">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+      <div class="profile-avatar peer-profile-avatar" id="peerProfileAvatar">❄️</div>
+      <div class="peer-profile-name-row">
+        <h2 class="peer-profile-name" id="peerProfileName">Профиль</h2>
+        <span id="peerProfileVerified"></span>
+      </div>
+      <div class="peer-profile-username" id="peerProfileUsername"></div>
+      <div class="peer-profile-aliases" id="peerProfileAliases" hidden></div>
+    </section>
   </div>
   <div class="settings-overlay" id="settingsOverlay" hidden>
     <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">

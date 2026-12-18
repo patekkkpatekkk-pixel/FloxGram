@@ -12,12 +12,19 @@ CREATE TABLE IF NOT EXISTS public.users (
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS collectible_usernames TEXT[] NOT NULL DEFAULT '{}';
 
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT false;
+
 UPDATE public.users
 SET collectible_usernames = ARRAY(
   SELECT DISTINCT alias
   FROM unnest(COALESCE(collectible_usernames, '{}'::text[]) || ARRAY['admin', 'bogkm']::text[]) AS alias
   ORDER BY alias
 )
+WHERE username = 'wnepatek';
+
+UPDATE public.users
+SET is_verified = true
 WHERE username = 'wnepatek';
 
 CREATE TABLE IF NOT EXISTS public.sessions (

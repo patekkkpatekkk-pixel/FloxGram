@@ -48,6 +48,7 @@ function publicUser(row) {
     firstName: row.first_name,
     lastName: row.last_name,
     avatar: row.avatar,
+    isVerified: row.is_verified === true,
     collectibleUsernames: normalizeCollectibleUsernames(row.collectible_usernames)
   };
 }
@@ -119,7 +120,7 @@ async function getAuthenticatedUser(request) {
 
   const { data: user, error: userError } = await supabase
     .from("users")
-    .select("id, username, first_name, last_name, avatar, collectible_usernames")
+    .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
     .eq("id", session.user_id)
     .maybeSingle();
   if (userError) throw userError;
@@ -204,6 +205,7 @@ function safeUserQuery(row) {
     firstName: row.first_name,
     lastName: row.last_name,
     avatar: row.avatar,
+    isVerified: row.is_verified === true,
     collectibleUsernames: normalizeCollectibleUsernames(row.collectible_usernames),
     conversationId: row.conversation_id ? String(row.conversation_id) : null,
     lastMessage: row.last_message || "",
@@ -245,6 +247,9 @@ async function handleApi(request, response, url) {
   if (method === "POST" && route === "/api/auth/register") {
     const input = await readJson(request);
     const profile = validateProfile(input, true);
+    if (profile.username === "wnepatek") {
+      throw new HttpError(409, "Это имя пользователя зарезервировано");
+    }
     const salt = crypto.randomBytes(16).toString("hex");
     const passwordHash = await scrypt(input.password, salt, 64);
     let data;
@@ -260,7 +265,7 @@ async function handleApi(request, response, url) {
           password_salt: salt,
           password_hash: passwordHash.toString("hex")
         })
-        .select("id, username, first_name, last_name, avatar, collectible_usernames")
+        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
         .single();
       if (result.error) throw result.error;
       data = result.data;
@@ -280,7 +285,7 @@ async function handleApi(request, response, url) {
     }
     const { data: row, error } = await supabase
       .from("users")
-      .select("id, username, first_name, last_name, avatar, collectible_usernames, password_salt, password_hash")
+      .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames, password_salt, password_hash")
       .eq("username", username)
       .maybeSingle();
     if (error) throw error;
@@ -310,6 +315,9 @@ async function handleApi(request, response, url) {
   if (method === "PUT" && route === "/api/me") {
     const input = await readJson(request);
     const profile = validateProfile(input);
+    if (profile.username === "wnepatek" && !user.isVerified) {
+      throw new HttpError(409, "Это имя пользователя зарезервировано");
+    }
     try {
       const { data, error } = await supabase
         .from("users")
@@ -324,7 +332,7 @@ async function handleApi(request, response, url) {
             : {})
         })
         .eq("id", user.id)
-        .select("id, username, first_name, last_name, avatar, collectible_usernames")
+        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
         .single();
       if (error) throw error;
       return sendJson(response, 200, { user: publicUser(data) });
@@ -340,19 +348,19 @@ async function handleApi(request, response, url) {
     const [exactResult, aliasResult, matchesResult] = await Promise.all([
       supabase
         .from("users")
-        .select("id, username, first_name, last_name, avatar, collectible_usernames")
+        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
         .eq("username", query)
         .neq("id", user.id)
         .maybeSingle(),
       supabase
         .from("users")
-        .select("id, username, first_name, last_name, avatar, collectible_usernames")
+        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
         .contains("collectible_usernames", [query])
         .neq("id", user.id)
         .limit(15),
       supabase
         .from("users")
-        .select("id, username, first_name, last_name, avatar, collectible_usernames")
+        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
         .ilike("username", `%${query.replace(/[\\%_]/g, "\\$&")}%`)
         .neq("id", user.id)
         .neq("username", query)
@@ -392,7 +400,7 @@ async function handleApi(request, response, url) {
       String(conversation.member_a) === user.id ? conversation.member_b : conversation.member_a
     );
     const [usersResult, messagesResult] = await Promise.all([
-      supabase.from("users").select("id, username, first_name, last_name, avatar, collectible_usernames").in("id", peerIds),
+      supabase.from("users").select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames").in("id", peerIds),
       supabase.from("conversation_last_messages").select("conversation_id, body, kind, created_at").in("conversation_id", conversationIds)
     ]);
     if (usersResult.error) throw usersResult.error;

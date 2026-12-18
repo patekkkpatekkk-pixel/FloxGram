@@ -30,6 +30,33 @@
   let authMode = "register";
   let editingProfile = false;
   let currentMessages = [];
+  const defaultSettings = {
+    messageTextSize: 16,
+    wallpaper: "mint",
+    nameColor: "#88e0d0",
+    theme: "dark",
+    autoCleanup: true,
+    cleanupFrequency: "weekly",
+    mediaRetention: "month",
+    cacheSize: 214
+  };
+  const wallpaperPresets = [
+    { id: "aurora", name: "Северное сияние", background: "linear-gradient(135deg, #173b53, #446b84 48%, #9acbb9)" },
+    { id: "blush", name: "Розовый закат", background: "linear-gradient(135deg, #a77189, #dfa89b 52%, #f0d7b4)" },
+    { id: "ocean", name: "Океан", background: "linear-gradient(135deg, #123f5a, #207f8c 56%, #72c6c1)" },
+    { id: "lavender", name: "Лаванда", background: "linear-gradient(135deg, #49496f, #8273a8 55%, #c3a9c5)" },
+    { id: "night", name: "Полночь", background: "linear-gradient(135deg, #111827, #202a42 55%, #26384a)" },
+    { id: "graphite", name: "Графит", background: "linear-gradient(135deg, #202329, #393d45 55%, #5b6065)" },
+    { id: "forest", name: "Тёмный лес", background: "linear-gradient(135deg, #152f2b, #285449 55%, #4f7962)" },
+    { id: "plum", name: "Слива", background: "linear-gradient(135deg, #30213e, #533657 55%, #86516c)" },
+    { id: "cloud", name: "Облака", background: "linear-gradient(135deg, #e3eff4, #d5e2f0 55%, #b8d5d5)" },
+    { id: "sand", name: "Песок", background: "linear-gradient(135deg, #f3e8d6, #e9d3b4 55%, #d8c6b0)" },
+    { id: "mint", name: "Мята", background: "linear-gradient(135deg, #e4f3ed, #cce9df 55%, #b3d9d4)" },
+    { id: "lilac", name: "Сирень", background: "linear-gradient(135deg, #eee9f6, #dfd6ed 55%, #d0c6e4)" }
+  ];
+  let wallpaperImageUrl = "";
+  let activeWallpaper = "mint";
+  let systemThemeQuery = null;
 
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -63,6 +90,97 @@
     elements.toast.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => elements.toast.classList.remove("show"), 2800);
+  }
+
+  function readSettings() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("floxgram-settings") || "{}");
+      const saved = parsed && typeof parsed === "object" ? parsed : {};
+      return {
+        ...defaultSettings,
+        ...saved,
+        messageTextSize: Number.isInteger(saved.messageTextSize) && saved.messageTextSize >= 12 && saved.messageTextSize <= 24
+          ? saved.messageTextSize : defaultSettings.messageTextSize,
+        wallpaper: wallpaperPresets.some(item => item.id === saved.wallpaper) ? saved.wallpaper : defaultSettings.wallpaper,
+        nameColor: /^#[0-9a-f]{6}$/i.test(saved.nameColor || "") ? saved.nameColor : defaultSettings.nameColor,
+        theme: ["light", "dark", "system"].includes(saved.theme) ? saved.theme : defaultSettings.theme,
+        autoCleanup: typeof saved.autoCleanup === "boolean" ? saved.autoCleanup : defaultSettings.autoCleanup,
+        cleanupFrequency: ["daily", "weekly"].includes(saved.cleanupFrequency) ? saved.cleanupFrequency : defaultSettings.cleanupFrequency,
+        mediaRetention: ["week", "month", "always"].includes(saved.mediaRetention) ? saved.mediaRetention : defaultSettings.mediaRetention,
+        cacheSize: Number.isFinite(saved.cacheSize) && saved.cacheSize >= 0 ? saved.cacheSize : defaultSettings.cacheSize
+      };
+    } catch (error) {
+      console.error("Не удалось загрузить настройки Floxgram:", error);
+      showToast("Не удалось загрузить настройки. Используются значения по умолчанию.");
+      return { ...defaultSettings };
+    }
+  }
+
+  let appSettings = readSettings();
+
+  function saveSettings() {
+    try {
+      localStorage.setItem("floxgram-settings", JSON.stringify(appSettings));
+    } catch (error) {
+      console.error("Не удалось сохранить настройки Floxgram:", error);
+      showToast("Не удалось сохранить настройки на этом устройстве");
+    }
+  }
+
+  function applyTheme() {
+    const isLight = appSettings.theme === "light" ||
+      (appSettings.theme === "system" && Boolean(systemThemeQuery?.matches));
+    document.body.classList.toggle("light-theme", isLight);
+    document.querySelectorAll("[data-theme-choice]").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.themeChoice === appSettings.theme));
+    });
+  }
+
+  function applyWallpaper(id = appSettings.wallpaper) {
+    const preset = wallpaperPresets.find(item => item.id === id);
+    activeWallpaper = preset ? id : "mint";
+    const background = wallpaperImageUrl && id === "gallery"
+      ? `linear-gradient(rgb(11 19 32 / 48%), rgb(11 19 32 / 48%)), url("${wallpaperImageUrl}") center / cover`
+      : (preset || wallpaperPresets.find(item => item.id === "mint")).background;
+    document.querySelector(".chat-area").style.setProperty("--chat-wallpaper", background);
+    document.querySelectorAll("[data-wallpaper]").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.wallpaper === activeWallpaper));
+    });
+  }
+
+  function renderWallpaperChoices() {
+    document.getElementById("wallpaperGrid").innerHTML = wallpaperPresets.map(item => `
+      <button class="wallpaper-choice" type="button" data-wallpaper="${item.id}" aria-label="${escapeHTML(item.name)}" aria-pressed="false" style="--wallpaper:${item.background}">
+        <span>${escapeHTML(item.name)}</span>
+      </button>`).join("");
+    document.querySelectorAll("[data-wallpaper]").forEach(button => {
+      button.addEventListener("click", () => {
+        if (wallpaperImageUrl) {
+          URL.revokeObjectURL(wallpaperImageUrl);
+          wallpaperImageUrl = "";
+        }
+        applyWallpaper(button.dataset.wallpaper);
+        appSettings.wallpaper = button.dataset.wallpaper;
+        saveSettings();
+      });
+    });
+  }
+
+  function applySettings() {
+    document.documentElement.style.setProperty("--message-font-size", `${appSettings.messageTextSize}px`);
+    document.documentElement.style.setProperty("--name-color", appSettings.nameColor);
+    document.getElementById("messageTextSize").value = String(appSettings.messageTextSize);
+    document.getElementById("messageTextSizeValue").value = `${appSettings.messageTextSize}px`;
+    document.querySelectorAll("[data-name-color]").forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.nameColor === appSettings.nameColor));
+    });
+    document.getElementById("cacheSize").textContent = `${appSettings.cacheSize} МБ`;
+    document.getElementById("cacheCleanupToggle").setAttribute("aria-checked", String(appSettings.autoCleanup));
+    document.getElementById("cacheCleanupFrequency").value = appSettings.cleanupFrequency;
+    document.getElementById("cacheCleanupFrequency").disabled = !appSettings.autoCleanup;
+    document.getElementById("mediaRetention").value = appSettings.mediaRetention;
+    applyTheme();
+    applyWallpaper();
   }
 
   async function api(path, options = {}) {
@@ -445,6 +563,120 @@
       image.src = objectUrl;
     });
   }
+
+  systemThemeQuery = window.matchMedia("(prefers-color-scheme: light)");
+  systemThemeQuery.addEventListener("change", () => {
+    if (appSettings.theme === "system") applyTheme();
+  });
+  renderWallpaperChoices();
+  applySettings();
+
+  document.getElementById("settingsButton").addEventListener("click", () => {
+    document.getElementById("settingsOverlay").hidden = false;
+    document.getElementById("closeSettings").focus();
+  });
+  document.getElementById("closeSettings").addEventListener("click", () => {
+    document.getElementById("settingsOverlay").hidden = true;
+    document.getElementById("settingsButton").focus();
+  });
+  document.getElementById("settingsOverlay").addEventListener("click", event => {
+    if (event.target.id === "settingsOverlay") document.getElementById("settingsOverlay").hidden = true;
+  });
+  document.getElementById("openWallpapers").addEventListener("click", () => {
+    document.getElementById("wallpaperOverlay").hidden = false;
+    document.getElementById("closeWallpapers").focus();
+  });
+  document.getElementById("closeWallpapers").addEventListener("click", () => {
+    document.getElementById("wallpaperOverlay").hidden = true;
+    document.getElementById("openWallpapers").focus();
+  });
+  document.getElementById("wallpaperOverlay").addEventListener("click", event => {
+    if (event.target.id === "wallpaperOverlay") document.getElementById("wallpaperOverlay").hidden = true;
+  });
+  document.getElementById("wallpaperGrid").addEventListener("click", event => {
+    if (event.target.closest("[data-wallpaper]")) document.getElementById("wallpaperOverlay").hidden = true;
+  });
+  document.getElementById("chooseWallpaperPhoto").addEventListener("click", () => {
+    document.getElementById("wallpaperFile").click();
+  });
+  document.getElementById("wallpaperFile").addEventListener("change", () => {
+    const file = document.getElementById("wallpaperFile").files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 8 * 1024 * 1024) {
+      showToast("Выберите изображение размером до 8 МБ");
+      document.getElementById("wallpaperFile").value = "";
+      return;
+    }
+    if (wallpaperImageUrl) URL.revokeObjectURL(wallpaperImageUrl);
+    wallpaperImageUrl = URL.createObjectURL(file);
+    applyWallpaper("gallery");
+    document.getElementById("wallpaperOverlay").hidden = true;
+    document.getElementById("wallpaperFile").value = "";
+    showToast("Обои чата обновлены");
+  });
+  document.getElementById("messageTextSize").addEventListener("input", event => {
+    appSettings.messageTextSize = Number(event.target.value);
+    document.getElementById("messageTextSizeValue").value = `${appSettings.messageTextSize}px`;
+    document.documentElement.style.setProperty("--message-font-size", `${appSettings.messageTextSize}px`);
+    saveSettings();
+  });
+  document.getElementById("nameColorPalette").addEventListener("click", event => {
+    const button = event.target.closest("[data-name-color]");
+    if (!button) return;
+    appSettings.nameColor = button.dataset.nameColor;
+    document.documentElement.style.setProperty("--name-color", appSettings.nameColor);
+    document.querySelectorAll("[data-name-color]").forEach(choice => {
+      choice.setAttribute("aria-pressed", String(choice === button));
+    });
+    saveSettings();
+  });
+  document.getElementById("themePicker").addEventListener("click", event => {
+    const button = event.target.closest("[data-theme-choice]");
+    if (!button) return;
+    appSettings.theme = button.dataset.themeChoice;
+    applyTheme();
+    saveSettings();
+  });
+  document.getElementById("cacheCleanupToggle").addEventListener("click", event => {
+    appSettings.autoCleanup = event.currentTarget.getAttribute("aria-checked") !== "true";
+    applySettings();
+    saveSettings();
+  });
+  document.getElementById("cacheCleanupFrequency").addEventListener("change", event => {
+    appSettings.cleanupFrequency = event.target.value;
+    saveSettings();
+  });
+  document.getElementById("mediaRetention").addEventListener("change", event => {
+    appSettings.mediaRetention = event.target.value;
+    saveSettings();
+  });
+  document.getElementById("clearCache").addEventListener("click", () => {
+    appSettings.cacheSize = 0;
+    document.getElementById("cacheSize").textContent = "0 МБ";
+    saveSettings();
+    showToast("Кэш Floxgram очищен");
+  });
+  document.getElementById("resetChatSettings").addEventListener("click", () => {
+    if (!window.confirm("Сбросить настройки чатов?")) return;
+    appSettings.messageTextSize = defaultSettings.messageTextSize;
+    appSettings.wallpaper = defaultSettings.wallpaper;
+    appSettings.nameColor = defaultSettings.nameColor;
+    appSettings.theme = defaultSettings.theme;
+    if (wallpaperImageUrl) {
+      URL.revokeObjectURL(wallpaperImageUrl);
+      wallpaperImageUrl = "";
+    }
+    applySettings();
+    saveSettings();
+    showToast("Настройки чатов сброшены");
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    const wallpaperOverlay = document.getElementById("wallpaperOverlay");
+    const settingsOverlay = document.getElementById("settingsOverlay");
+    if (!wallpaperOverlay.hidden) wallpaperOverlay.hidden = true;
+    else if (!settingsOverlay.hidden) settingsOverlay.hidden = true;
+  });
 
   elements.setupForm.addEventListener("submit", submitAuth);
   document.getElementById("authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));

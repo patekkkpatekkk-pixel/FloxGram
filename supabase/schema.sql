@@ -105,6 +105,11 @@ SET collectible_usernames = ARRAY(
 WHERE username = 'wnepatek';
 
 UPDATE public.users
+SET collectible_usernames = '{}'
+WHERE username <> 'wnepatek'
+  AND cardinality(collectible_usernames) > 0;
+
+UPDATE public.users
 SET is_verified = true
 WHERE username = 'wnepatek';
 

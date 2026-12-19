@@ -332,7 +332,6 @@
     document.getElementById("firstName").value = user.firstName;
     document.getElementById("lastName").value = user.lastName || "";
     document.getElementById("username").value = user.username;
-    document.getElementById("collectibleUsernames").value = collectibleNames.map(name => "@" + name).join(", ");
     avatarData = user.avatar || "";
     renderFloxProStatus();
   }
@@ -612,7 +611,6 @@
     document.querySelector(".auth-password").hidden = false;
     document.getElementById("firstName").required = !isLogin;
     document.getElementById("username").value = "";
-    document.getElementById("collectibleUsernames").value = "";
     document.getElementById("password").value = "";
     avatarData = "";
     document.getElementById("largeAvatar").innerHTML = "<span>☃️</span>";
@@ -668,7 +666,6 @@
       payload.firstName = document.getElementById("firstName").value.trim();
       payload.lastName = document.getElementById("lastName").value.trim();
       payload.avatar = avatarData;
-      payload.collectibleUsernames = document.getElementById("collectibleUsernames").value;
     }
     const endpoint = editingProfile ? "/api/me" : authMode === "login" ? "/api/auth/login" : "/api/auth/register";
     try {

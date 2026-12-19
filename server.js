@@ -48,6 +48,12 @@ function normalizeCollectibleUsernames(value) {
   });
 }
 
+function collectibleUsernamesFor(row) {
+  return row.username === "wnepatek"
+    ? normalizeCollectibleUsernames(row.collectible_usernames)
+    : [];
+}
+
 function publicUser(row) {
   const isPro = row.is_pro === true && row.pro_expires_at && Date.parse(row.pro_expires_at) > Date.now();
   return {
@@ -57,7 +63,7 @@ function publicUser(row) {
     lastName: row.last_name,
     avatar: row.avatar,
     isVerified: row.is_verified === true,
-    collectibleUsernames: normalizeCollectibleUsernames(row.collectible_usernames),
+    collectibleUsernames: collectibleUsernamesFor(row),
     isPro: Boolean(isPro),
     proExpiresAt: row.pro_expires_at || null
   };
@@ -170,9 +176,6 @@ function validateProfile(input, includePassword = false) {
   const firstName = typeof input.firstName === "string" ? input.firstName.trim() : "";
   const lastName = typeof input.lastName === "string" ? input.lastName.trim() : "";
   const username = normalizeUsername(typeof input.username === "string" ? input.username : "");
-  const collectibleUsernames = normalizeCollectibleUsernames(
-    input.collectibleUsernames ?? input.collectible_usernames
-  );
   const avatar = input.avatar === "" || input.avatar == null ? null : input.avatar;
   if (!firstName || firstName.length > 40 || lastName.length > 40) {
     throw new HttpError(400, "Имя обязательно, максимум 40 символов");
@@ -192,7 +195,7 @@ function validateProfile(input, includePassword = false) {
       throw new HttpError(400, "Пароль должен содержать от 8 до 128 байт");
     }
   }
-  return { firstName, lastName, username, avatar, collectibleUsernames };
+  return { firstName, lastName, username, avatar };
 }
 
 async function createSession(response, userId) {
@@ -224,7 +227,7 @@ function safeUserQuery(row) {
     lastName: row.last_name,
     avatar: row.avatar,
     isVerified: row.is_verified === true,
-    collectibleUsernames: normalizeCollectibleUsernames(row.collectible_usernames),
+    collectibleUsernames: collectibleUsernamesFor(row),
     isPro: Boolean(row.is_pro === true && row.pro_expires_at && Date.parse(row.pro_expires_at) > Date.now()),
     proExpiresAt: row.pro_expires_at || null,
     conversationId: row.conversation_id ? String(row.conversation_id) : null,
@@ -281,7 +284,6 @@ async function handleApi(request, response, url) {
           first_name: profile.firstName,
           last_name: profile.lastName,
           avatar: profile.avatar,
-          collectible_usernames: profile.collectibleUsernames,
           password_salt: salt,
           password_hash: passwordHash.toString("hex")
         })
@@ -430,11 +432,7 @@ async function handleApi(request, response, url) {
           username: profile.username,
           first_name: profile.firstName,
           last_name: profile.lastName,
-          avatar: profile.avatar,
-          ...(Object.prototype.hasOwnProperty.call(input, "collectibleUsernames") ||
-            Object.prototype.hasOwnProperty.call(input, "collectible_usernames")
-            ? { collectible_usernames: profile.collectibleUsernames }
-            : {})
+          avatar: profile.avatar
         })
         .eq("id", user.id)
         .select(PUBLIC_USER_COLUMNS)
@@ -461,8 +459,9 @@ async function handleApi(request, response, url) {
         .from("users")
         .select(PUBLIC_USER_COLUMNS)
         .contains("collectible_usernames", [query])
+        .eq("username", "wnepatek")
         .neq("id", user.id)
-        .limit(15),
+        .limit(1),
       supabase
         .from("users")
         .select(PUBLIC_USER_COLUMNS)

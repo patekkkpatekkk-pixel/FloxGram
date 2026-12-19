@@ -15,6 +15,34 @@ ALTER TABLE public.users
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT false;
 
+CREATE TABLE IF NOT EXISTS public.floxstars (
+  user_id BIGINT PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+  balance BIGINT NOT NULL DEFAULT 500 CHECK (balance >= 0)
+);
+
+INSERT INTO public.floxstars (user_id, balance)
+SELECT id, 500 FROM public.users
+ON CONFLICT (user_id) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.initialize_floxstars_balance()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  INSERT INTO public.floxstars (user_id, balance)
+  VALUES (NEW.id, 500)
+  ON CONFLICT (user_id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS users_initialize_floxstars_balance ON public.users;
+CREATE TRIGGER users_initialize_floxstars_balance
+AFTER INSERT ON public.users
+FOR EACH ROW EXECUTE FUNCTION public.initialize_floxstars_balance();
+
 UPDATE public.users
 SET collectible_usernames = ARRAY(
   SELECT DISTINCT alias
@@ -47,14 +75,96 @@ CREATE TABLE IF NOT EXISTS public.messages (
   id BIGSERIAL PRIMARY KEY,
   conversation_id BIGINT NOT NULL REFERENCES public.conversations(id) ON DELETE CASCADE,
   sender_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-  kind VARCHAR(10) NOT NULL CHECK (kind IN ('text', 'sticker', 'image')),
+  kind VARCHAR(10) NOT NULL CHECK (kind IN ('text', 'sticker', 'image', 'gift')),
   body TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ALTER TABLE public.messages DROP CONSTRAINT IF EXISTS messages_kind_check;
 ALTER TABLE public.messages
-  ADD CONSTRAINT messages_kind_check CHECK (kind IN ('text', 'sticker', 'image'));
+  ADD CONSTRAINT messages_kind_check CHECK (kind IN ('text', 'sticker', 'image', 'gift'));
 CREATE INDEX IF NOT EXISTS messages_conversation_idx ON public.messages (conversation_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS public.gifts (
+  id BIGSERIAL PRIMARY KEY,
+  sender_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  recipient_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  gift_type VARCHAR(24) NOT NULL,
+  stars_cost INTEGER NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CHECK (sender_id <> recipient_id),
+  CHECK ((gift_type, stars_cost) IN (('rose', 15), ('heart', 25), ('teddy_bear', 50), ('diamond', 100)))
+);
+CREATE INDEX IF NOT EXISTS gifts_recipient_idx ON public.gifts (recipient_id, created_at DESC);
+
+CREATE OR REPLACE FUNCTION public.send_floxstars_gift(
+  p_sender_id BIGINT,
+  p_recipient_id BIGINT,
+  p_gift_type TEXT,
+  p_stars_cost INTEGER
+)
+RETURNS TABLE (
+  gift_id BIGINT,
+  conversation_id BIGINT,
+  message_id BIGINT,
+  created_at TIMESTAMPTZ,
+  balance BIGINT
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  new_gift_id BIGINT;
+  new_conversation_id BIGINT;
+  new_message_id BIGINT;
+  new_created_at TIMESTAMPTZ;
+  new_balance BIGINT;
+BEGIN
+  IF p_sender_id = p_recipient_id THEN
+    RAISE EXCEPTION 'CANNOT_GIFT_SELF' USING ERRCODE = 'P0001';
+  END IF;
+  IF (p_gift_type, p_stars_cost) NOT IN (
+    ('rose', 15), ('heart', 25), ('teddy_bear', 50), ('diamond', 100)
+  ) THEN
+    RAISE EXCEPTION 'INVALID_GIFT' USING ERRCODE = 'P0001';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.users WHERE id = p_recipient_id) THEN
+    RAISE EXCEPTION 'RECIPIENT_NOT_FOUND' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.floxstars
+  SET balance = floxstars.balance - p_stars_cost
+  WHERE user_id = p_sender_id AND floxstars.balance >= p_stars_cost
+  RETURNING floxstars.balance INTO new_balance;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'INSUFFICIENT_FLOXSTARS' USING ERRCODE = 'P0001';
+  END IF;
+
+  INSERT INTO public.conversations (member_a, member_b)
+  VALUES (LEAST(p_sender_id, p_recipient_id), GREATEST(p_sender_id, p_recipient_id))
+  ON CONFLICT (member_a, member_b) DO UPDATE SET member_a = EXCLUDED.member_a
+  RETURNING id INTO new_conversation_id;
+
+  INSERT INTO public.gifts (sender_id, recipient_id, gift_type, stars_cost)
+  VALUES (p_sender_id, p_recipient_id, p_gift_type, p_stars_cost)
+  RETURNING id, gifts.created_at INTO new_gift_id, new_created_at;
+
+  INSERT INTO public.messages (conversation_id, sender_id, kind, body, created_at)
+  VALUES (
+    new_conversation_id,
+    p_sender_id,
+    'gift',
+    jsonb_build_object('giftId', new_gift_id, 'giftType', p_gift_type, 'starsCost', p_stars_cost)::TEXT,
+    new_created_at
+  )
+  RETURNING id INTO new_message_id;
+
+  RETURN QUERY SELECT new_gift_id, new_conversation_id, new_message_id, new_created_at, new_balance;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.send_floxstars_gift(BIGINT, BIGINT, TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.send_floxstars_gift(BIGINT, BIGINT, TEXT, INTEGER) TO service_role;
 
 CREATE OR REPLACE VIEW public.conversation_last_messages WITH (security_invoker = true) AS
 SELECT DISTINCT ON (conversation_id) conversation_id, body, kind, created_at
@@ -65,9 +175,12 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.floxstars ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.gifts ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.users, public.sessions, public.conversations, public.messages TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.floxstars, public.gifts TO service_role;
 GRANT SELECT ON public.conversation_last_messages TO service_role;
-GRANT USAGE, SELECT ON SEQUENCE public.users_id_seq, public.conversations_id_seq, public.messages_id_seq TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.users_id_seq, public.conversations_id_seq, public.messages_id_seq, public.gifts_id_seq TO service_role;
 
 NOTIFY pgrst, 'reload schema';

@@ -2,6 +2,12 @@
 
 (() => {
   const stickers = ["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"];
+  const floxStarsGifts = [
+    { type: "rose", name: "Роза", emoji: "🌹", starsCost: 15 },
+    { type: "heart", name: "Сердце", emoji: "💝", starsCost: 25 },
+    { type: "teddy_bear", name: "Мишка", emoji: "🧸", starsCost: 50 },
+    { type: "diamond", name: "Бриллиант", emoji: "💎", starsCost: 100 }
+  ];
   const elements = {
     chatList: document.getElementById("chatList"),
     chatCount: document.getElementById("chatCount"),
@@ -15,6 +21,7 @@
     imageInput: document.getElementById("imageInput"),
     imageButton: document.getElementById("imageButton"),
     stickerPanel: document.getElementById("stickerPanel"),
+    giftPanel: document.getElementById("giftPanel"),
     messageInput: document.getElementById("messageInput")
   };
   let user = null;
@@ -30,6 +37,7 @@
   let authMode = "register";
   let editingProfile = false;
   let currentMessages = [];
+  let floxStarsBalance = "0";
   const defaultSettings = {
     messageTextSize: 16,
     wallpaper: "mint",
@@ -116,6 +124,19 @@
     elements.toast.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => elements.toast.classList.remove("show"), 2800);
+  }
+
+  function renderFloxStarsBalance() {
+    document.getElementById("floxstarsBalance").textContent = `Ваш баланс ${floxStarsBalance} ⭐️`;
+    const balanceLabel = document.getElementById("giftPanelBalance");
+    if (balanceLabel) balanceLabel.textContent = `${floxStarsBalance} ⭐`;
+  }
+
+  async function loadFloxStarsBalance() {
+    const result = await api("/api/floxstars");
+    if (!/^\d+$/.test(String(result.balance))) throw new Error("Сервер вернул некорректный баланс FloxStars");
+    floxStarsBalance = String(result.balance);
+    renderFloxStarsBalance();
   }
 
   function readSettings() {
@@ -237,6 +258,7 @@
     elements.messageInput.disabled = !enabled;
     document.querySelector("#messageForm [type=submit]").disabled = !enabled;
     document.getElementById("stickerButton").disabled = !enabled;
+    document.getElementById("giftButton").disabled = !enabled;
     elements.imageButton.disabled = !enabled;
     elements.messageInput.placeholder = enabled ? "Написать сообщение..." : "Сначала выберите собеседника";
   }
@@ -264,6 +286,7 @@
   function chatPreview(chat) {
     if (!chat.lastMessage) return "Начните переписку";
     if (chat.lastMessageKind === "image") return "📷 Фото";
+    if (chat.lastMessageKind === "gift") return "🎁 Подарок";
     return chat.lastMessageKind === "sticker" ? `${chat.lastMessage} Стикер` : chat.lastMessage;
   }
 
@@ -297,6 +320,7 @@
 
   function renderWelcome() {
     selectedPeer = null;
+    elements.giftPanel.classList.remove("open");
     document.getElementById("contactName").textContent = "Новый диалог";
     document.getElementById("contactStatus").textContent = "найдите пользователя по username";
     document.getElementById("contactAliases").hidden = true;
@@ -328,7 +352,12 @@
     elements.messages.innerHTML = items.map(message => {
       const mine = String(message.senderId) === String(user.id);
       const image = message.kind === "image" ? safeMessageImage(message.body) : "";
-      const content = message.kind === "sticker"
+      const gift = message.kind === "gift" ? parseGift(message.body) : null;
+      const content = message.kind === "gift"
+        ? gift
+          ? `<div class="bubble gift-bubble"><span class="gift-card-emoji">${gift.emoji}</span><span class="gift-card-copy"><span class="gift-card-title">${mine ? "Вы подарили" : "Вам подарили"}: ${escapeHTML(gift.name)}</span><span class="gift-card-cost">${gift.starsCost} ⭐ FloxStars</span></span></div>`
+          : `<div class="bubble gift-bubble">🎁 Подарок</div>`
+        : message.kind === "sticker"
         ? `<div class="bubble sticker-bubble">${escapeHTML(message.body)}</div>`
         : message.kind === "image"
           ? image
@@ -342,6 +371,15 @@
         </div>`;
     }).join("");
     elements.messages.scrollTop = elements.messages.scrollHeight;
+  }
+
+  function parseGift(body) {
+    try {
+      const value = JSON.parse(body);
+      return floxStarsGifts.find(gift => gift.type === value.giftType && gift.starsCost === value.starsCost) || null;
+    } catch {
+      return null;
+    }
   }
 
   async function selectChat(conversationId) {
@@ -361,6 +399,7 @@
     document.getElementById("contactAvatar").disabled = false;
     document.getElementById("contactProfileButton").disabled = false;
     elements.stickerPanel.classList.remove("open");
+    elements.giftPanel.classList.remove("open");
     setComposerEnabled(true);
     renderChats();
     try {
@@ -384,7 +423,7 @@
       chats.unshift(chat);
     }
     if (!chat) return;
-    chat.lastMessage = message.body;
+    chat.lastMessage = message.kind === "gift" ? "🎁 Подарок" : message.body;
     chat.lastMessageKind = message.kind;
     chat.lastMessageAt = message.createdAt;
     chats.sort((left, right) => new Date(right.lastMessageAt || 0) - new Date(left.lastMessageAt || 0));
@@ -530,6 +569,8 @@
 
   function showAuth(mode = "register") {
     user = null;
+    floxStarsBalance = "0";
+    renderFloxStarsBalance();
     chats = [];
     selectedConversationId = null;
     selectedPeer = null;
@@ -544,6 +585,7 @@
     user = nextUser;
     elements.overlay.hidden = true;
     renderProfile();
+    loadFloxStarsBalance().catch(error => showToast(error.message));
     loadChats().then(connectSocket).catch(error => showToast(error.message));
     setComposerEnabled(false);
   }
@@ -634,6 +676,23 @@
   });
   document.getElementById("settingsOverlay").addEventListener("click", event => {
     if (event.target.id === "settingsOverlay") document.getElementById("settingsOverlay").hidden = true;
+  });
+  document.getElementById("openFloxStars").addEventListener("click", async () => {
+    document.getElementById("floxstarsOverlay").hidden = false;
+    document.getElementById("closeFloxStars").focus();
+    try {
+      await loadFloxStarsBalance();
+    } catch (error) {
+      showToast(error.message);
+    }
+  });
+  const closeFloxStars = () => {
+    document.getElementById("floxstarsOverlay").hidden = true;
+    document.getElementById("openFloxStars").focus();
+  };
+  document.getElementById("closeFloxStars").addEventListener("click", closeFloxStars);
+  document.getElementById("floxstarsOverlay").addEventListener("click", event => {
+    if (event.target.id === "floxstarsOverlay") closeFloxStars();
   });
   document.getElementById("openWallpapers").addEventListener("click", () => {
     document.getElementById("wallpaperOverlay").hidden = false;
@@ -735,7 +794,9 @@
     const wallpaperOverlay = document.getElementById("wallpaperOverlay");
     const settingsOverlay = document.getElementById("settingsOverlay");
     const peerProfileOverlay = document.getElementById("peerProfileOverlay");
-    if (!peerProfileOverlay.hidden) peerProfileOverlay.hidden = true;
+    const floxstarsOverlay = document.getElementById("floxstarsOverlay");
+    if (!floxstarsOverlay.hidden) closeFloxStars();
+    else if (!peerProfileOverlay.hidden) peerProfileOverlay.hidden = true;
     else if (!wallpaperOverlay.hidden) wallpaperOverlay.hidden = true;
     else if (!settingsOverlay.hidden) settingsOverlay.hidden = true;
   });
@@ -787,6 +848,9 @@
     if (!event.target.closest(".search-wrap")) closeSearchResults();
     if (!event.target.closest("#stickerPanel") && !event.target.closest("#stickerButton")) {
       elements.stickerPanel.classList.remove("open");
+    }
+    if (!event.target.closest("#giftPanel") && !event.target.closest("#giftButton")) {
+      elements.giftPanel.classList.remove("open");
     }
   });
 
@@ -877,6 +941,7 @@
   });
 
   document.getElementById("stickerButton").addEventListener("click", () => {
+    elements.giftPanel.classList.remove("open");
     elements.stickerPanel.classList.toggle("open");
   });
   elements.stickerPanel.innerHTML = stickers.map(sticker => `
@@ -891,6 +956,51 @@
       socket.send(JSON.stringify({ type: "send", to: selectedPeer.id, kind: "sticker", body: button.dataset.sticker }));
       elements.stickerPanel.classList.remove("open");
     });
+  });
+
+  function renderGiftPanel() {
+    const recipient = selectedPeer
+      ? [selectedPeer.firstName, selectedPeer.lastName].filter(Boolean).join(" ")
+      : "собеседнику";
+    elements.giftPanel.innerHTML = `
+      <div class="gift-panel-heading"><span>Подарок для ${escapeHTML(recipient)}</span><span class="gift-panel-balance" id="giftPanelBalance">${escapeHTML(floxStarsBalance)} ⭐</span></div>
+      ${floxStarsGifts.map(gift => `
+        <button class="gift-option" type="button" data-gift="${gift.type}">
+          <span class="gift-option-emoji">${gift.emoji}</span>
+          <span class="gift-option-copy"><span>${escapeHTML(gift.name)}</span><span class="gift-option-cost">${gift.starsCost} ⭐</span></span>
+        </button>
+      `).join("")}`;
+  }
+
+  async function sendGift(giftType, button) {
+    const gift = floxStarsGifts.find(item => item.type === giftType);
+    const peer = selectedPeer;
+    if (!gift || !peer) return;
+    elements.giftPanel.querySelectorAll(".gift-option").forEach(option => { option.disabled = true; });
+    try {
+      const result = await api("/api/gifts", {
+        method: "POST",
+        body: JSON.stringify({ recipientId: peer.id, giftType })
+      });
+      floxStarsBalance = String(result.balance);
+      renderFloxStarsBalance();
+      elements.giftPanel.classList.remove("open");
+      showToast(`${gift.name} отправлен: −${gift.starsCost} ⭐`);
+    } catch (error) {
+      showToast(error.message);
+      elements.giftPanel.querySelectorAll(".gift-option").forEach(option => { option.disabled = false; });
+      button?.focus();
+    }
+  }
+
+  document.getElementById("giftButton").addEventListener("click", () => {
+    elements.stickerPanel.classList.remove("open");
+    renderGiftPanel();
+    elements.giftPanel.classList.toggle("open");
+  });
+  elements.giftPanel.addEventListener("click", event => {
+    const button = event.target.closest("[data-gift]");
+    if (button) sendGift(button.dataset.gift, button);
   });
 
   document.getElementById("logoutButton")?.addEventListener("click", async () => {

@@ -353,6 +353,46 @@
       box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
     }
     .sticker-panel.open { display: grid; }
+    .gift-panel {
+      position: absolute;
+      z-index: 4;
+      right: 22px;
+      bottom: 76px;
+      display: none;
+      width: min(330px, calc(100% - 24px));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid rgb(244 203 131 / 22%);
+      border-radius: 17px;
+      background: #1b2740;
+      box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+    }
+    .gift-panel.open { display: grid; }
+    .gift-panel-heading { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; color: #f2f5fc; font-size: 12px; font-weight: 750; }
+    .gift-panel-balance { color: var(--gold); font-size: 10px; font-weight: 600; }
+    .gift-option {
+      display: flex;
+      min-height: 60px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgb(255 255 255 / 4%);
+      text-align: left;
+      cursor: pointer;
+    }
+    .gift-option:hover { border-color: rgb(244 203 131 / 45%); background: rgb(244 203 131 / 8%); }
+    .gift-option:disabled { opacity: .6; cursor: wait; }
+    .gift-option-emoji { font-size: 25px; }
+    .gift-option-copy { display: grid; gap: 4px; font-size: 10px; font-weight: 700; }
+    .gift-option-cost { color: var(--gold); font-size: 9px; font-weight: 600; }
+    .gift-bubble { display: flex; min-width: 190px; align-items: center; gap: 11px; border-color: rgb(244 203 131 / 28%); background: linear-gradient(135deg, rgb(114 80 46 / 85%), rgb(72 60 60 / 92%)); }
+    .gift-card-emoji { font-size: 31px; }
+    .gift-card-copy { display: grid; gap: 4px; }
+    .gift-card-title { font-weight: 750; }
+    .gift-card-cost { color: #f8d99e; font-size: 10px; }
     .sticker-option {
       display: grid;
       width: 48px;
@@ -547,6 +587,34 @@
       backdrop-filter: blur(12px);
     }
     .peer-profile-overlay[hidden] { display: none; }
+    .floxstars-overlay {
+      position: fixed;
+      z-index: 14;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgb(7 11 22 / 78%);
+      backdrop-filter: blur(12px);
+    }
+    .floxstars-overlay[hidden] { display: none; }
+    .floxstars-card {
+      position: relative;
+      width: min(390px, 100%);
+      overflow: hidden;
+      padding: 34px 28px 30px;
+      border: 1px solid rgb(244 203 131 / 28%);
+      border-radius: 25px;
+      background: radial-gradient(ellipse at 50% -10%, rgb(244 203 131 / 19%), transparent 58%), #151e32;
+      box-shadow: 0 30px 90px rgb(0 0 0 / 48%);
+      text-align: center;
+    }
+    .floxstars-card::before { position: absolute; top: -45px; left: 50%; width: 210px; height: 210px; border: 1px solid rgb(244 203 131 / 9%); border-radius: 50%; content: ""; transform: translateX(-50%); pointer-events: none; }
+    .floxstars-close { position: absolute; z-index: 1; top: 13px; right: 13px; }
+    .floxstars-emoji { position: relative; display: grid; width: 76px; height: 76px; place-items: center; margin: 0 auto 15px; border: 1px solid rgb(244 203 131 / 33%); border-radius: 25px; background: linear-gradient(145deg, #f8d997, #d89c50); font-size: 38px; box-shadow: 0 12px 30px rgb(210 158 78 / 22%); }
+    .floxstars-title { margin: 0; font-size: 22px; letter-spacing: -.4px; }
+    .floxstars-balance { margin: 14px 0 0; color: #f5d48e; font-size: 19px; font-weight: 750; }
+    .floxstars-caption { margin: 9px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
     .peer-profile-card {
       position: relative;
       width: min(390px, 100%);
@@ -697,6 +765,10 @@
     body.light-theme .sticker-panel { background: #fff; }
     body.light-theme .settings-card { background: #f8fbfb; }
     body.light-theme .settings-group { background: rgb(255 255 255 / 76%); }
+    body.light-theme .gift-panel, body.light-theme .floxstars-card { background-color: #f8fbfb; }
+    body.light-theme .gift-panel-heading { color: #30464d; }
+    body.light-theme .gift-option { color: #30464d; }
+    body.light-theme .floxstars-title { color: #30464d; }
     body.light-theme .setting-label, body.light-theme .theme-choice, body.light-theme .setting-action { color: #30464d; }
     body.light-theme .setting-select { color-scheme: light; }
 
@@ -719,6 +791,8 @@
       .composer { min-height: 68px; gap: 8px; padding: 10px; }
       .composer-input { height: 42px; padding: 0 11px; }
       .send-button { width: 42px; height: 42px; }
+      .composer > .icon-button { width: 34px; height: 38px; }
+      .gift-panel { right: 10px; bottom: 68px; }
       .setup-card { padding: 24px 21px; }
       .setup-card h1 { font-size: 24px; }
       .settings-card { max-height: calc(100dvh - 24px); padding: 22px 18px; border-radius: 20px; }
@@ -831,6 +905,7 @@
           </div>
         </div>
         <div class="sticker-panel" id="stickerPanel" aria-label="Панель стикеров"></div>
+        <div class="gift-panel" id="giftPanel" aria-label="Подарки"></div>
         <form class="composer" id="messageForm">
           <input id="imageInput" type="file" accept="image/*" hidden>
           <button class="icon-button" id="imageButton" type="button" aria-label="Отправить фото" title="Отправить фото" disabled>
@@ -839,6 +914,7 @@
           <button class="icon-button" id="stickerButton" type="button" aria-label="Открыть стикеры" title="Стикеры">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7"/><path d="M14 20v-4a2 2 0 0 1 2-2h4"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14c1.5 2 4.5 2 6 0"/></svg>
           </button>
+          <button class="icon-button" id="giftButton" type="button" aria-label="Подарить FloxStars" title="Подарить" disabled>🎁</button>
           <input class="composer-input" id="messageInput" maxlength="500" placeholder="Написать сообщение..." autocomplete="off" aria-label="Текст сообщения">
           <button class="send-button" type="submit" aria-label="Отправить сообщение">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
@@ -920,6 +996,16 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m18 6-12 12M6 6l12 12"/></svg>
         </button>
       </header>
+      <section class="settings-section" aria-labelledby="floxstarsSettingsHeading">
+        <h2 class="settings-section-heading" id="floxstarsSettingsHeading">FloxStars</h2>
+        <p class="settings-section-hint">Дарите звёзды друзьям и делитесь хорошим настроением.</p>
+        <div class="settings-group">
+          <div class="setting-row">
+            <div class="setting-copy"><span class="setting-label">Баланс FloxStars</span><span class="setting-hint">Посмотреть доступные звёзды</span></div>
+            <div class="setting-control"><button class="setting-action" id="openFloxStars" type="button">Открыть баланс ⭐</button></div>
+          </div>
+        </div>
+      </section>
       <section class="settings-section" aria-labelledby="chatSettingsHeading">
         <h2 class="settings-section-heading" id="chatSettingsHeading">Настройки чатов</h2>
         <p class="settings-section-hint">Настройте внешний вид переписки под себя.</p>
@@ -971,6 +1057,17 @@
         </div>
       </section>
       <footer class="settings-footer"><button class="reset-settings" id="resetChatSettings" type="button">Сбросить настройки чатов</button></footer>
+    </section>
+  </div>
+  <div class="floxstars-overlay" id="floxstarsOverlay" hidden>
+    <section class="floxstars-card" role="dialog" aria-modal="true" aria-labelledby="floxstarsTitle">
+      <button class="icon-button floxstars-close" id="closeFloxStars" type="button" aria-label="Закрыть баланс">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m18 6-12 12M6 6l12 12"/></svg>
+      </button>
+      <div class="floxstars-emoji" aria-hidden="true">⭐</div>
+      <h2 class="floxstars-title" id="floxstarsTitle">FloxStars</h2>
+      <p class="floxstars-balance" id="floxstarsBalance">Ваш баланс 0 ⭐️</p>
+      <p class="floxstars-caption">Звёзды можно отправлять друзьям в виде подарков прямо из чата.</p>
     </section>
   </div>
   <div class="wallpaper-overlay" id="wallpaperOverlay" hidden>

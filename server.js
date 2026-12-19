@@ -16,6 +16,12 @@ const MAX_BODY_BYTES = 900_000;
 const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
 const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"]);
+const FLOXSTARS_GIFTS = new Map([
+  ["rose", { starsCost: 15 }],
+  ["heart", { starsCost: 25 }],
+  ["teddy_bear", { starsCost: 50 }],
+  ["diamond", { starsCost: 100 }]
+]);
 const SESSION_COOKIE = "floxgram_session";
 const activeSockets = new Map();
 let supabase;
@@ -311,6 +317,71 @@ async function handleApi(request, response, url) {
 
   const user = await getAuthenticatedUser(request);
   if (method === "GET" && route === "/api/me") return sendJson(response, 200, { user });
+
+  if (method === "GET" && route === "/api/floxstars") {
+    const { data, error } = await supabase
+      .from("floxstars")
+      .select("balance")
+      .eq("user_id", user.id)
+      .single();
+    if (error) throw error;
+    return sendJson(response, 200, { balance: String(data.balance) });
+  }
+
+  if (method === "POST" && route === "/api/gifts") {
+    const input = await readJson(request);
+    const recipientInput = String(input.recipientId || "");
+    const giftType = String(input.giftType || "");
+    const gift = FLOXSTARS_GIFTS.get(giftType);
+    if (!/^\d{1,19}$/.test(recipientInput) || BigInt(recipientInput) > 9_223_372_036_854_775_807n) {
+      throw new HttpError(400, "Выберите получателя подарка");
+    }
+    const recipientId = BigInt(recipientInput).toString();
+    if (!gift) throw new HttpError(400, "Неизвестный подарок");
+
+    const { data, error } = await supabase.rpc("send_floxstars_gift", {
+      p_sender_id: user.id,
+      p_recipient_id: recipientId,
+      p_gift_type: giftType,
+      p_stars_cost: gift.starsCost
+    });
+    if (error) {
+      if (error.message.includes("INSUFFICIENT_FLOXSTARS")) {
+        throw new HttpError(400, "Недостаточно FloxStars для этого подарка");
+      }
+      if (error.message.includes("CANNOT_GIFT_SELF")) {
+        throw new HttpError(400, "Нельзя отправить подарок себе");
+      }
+      if (error.message.includes("RECIPIENT_NOT_FOUND")) {
+        throw new HttpError(404, "Получатель не найден");
+      }
+      if (error.message.includes("INVALID_GIFT")) throw new HttpError(400, "Неизвестный подарок");
+      throw error;
+    }
+    const result = data?.[0];
+    if (!result) throw new Error("Gift transaction returned no result");
+    const message = {
+      id: String(result.message_id),
+      senderId: user.id,
+      sender: user,
+      kind: "gift",
+      body: JSON.stringify({
+        giftId: String(result.gift_id),
+        giftType,
+        starsCost: gift.starsCost
+      }),
+      createdAt: result.created_at
+    };
+    const notification = {
+      type: "message",
+      conversationId: String(result.conversation_id),
+      message
+    };
+    for (const userId of [user.id, recipientId]) {
+      for (const socket of activeSockets.get(userId) || []) sendSocketJson(socket, notification);
+    }
+    return sendJson(response, 201, { balance: String(result.balance), giftId: String(result.gift_id) });
+  }
 
   if (method === "PUT" && route === "/api/me") {
     const input = await readJson(request);
@@ -637,7 +708,7 @@ async function start() {
   let schemaError;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const schemaResults = await Promise.all(
-      ["users", "sessions", "conversations", "messages", "conversation_last_messages"]
+      ["users", "sessions", "conversations", "messages", "floxstars", "gifts", "conversation_last_messages"]
         .map(table => supabase.from(table).select("*").limit(0))
     );
     schemaError = schemaResults.find(result => result.error)?.error;

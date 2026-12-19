@@ -243,6 +243,7 @@
     }
     .verified-badge svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; }
     .verified-badge:hover { background: #1176d6; }
+    .flox-pro-badge { display: inline-block; flex: 0 0 auto; font-size: 13px; line-height: 1; vertical-align: middle; }
     .collectible-username { color: #55b8ff; }
     .collectible-usernames {
       margin-top: 2px;
@@ -649,6 +650,9 @@
     .settings-section { margin-top: 21px; }
     .settings-section-heading { margin: 0 0 4px; font-size: 15px; font-weight: 750; }
     .settings-section-hint { margin: 0 0 12px; color: #8f9db6; font-size: 11px; line-height: 1.5; }
+    .flox-pro-benefits { margin: 0; padding: 14px 16px 14px 34px; color: #b7c4da; font-size: 11px; line-height: 1.8; }
+    .flox-pro-benefits li::marker { color: #bba8e9; }
+    .flox-pro-status { color: #c9b8f5; font-size: 11px; font-weight: 650; }
     .settings-group { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: rgb(255 255 255 / 3%); }
     .setting-row { display: flex; min-height: 66px; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 16px; }
     .setting-row + .setting-row { border-top: 1px solid var(--line); }
@@ -676,7 +680,7 @@
     }
     .setting-action:hover { border-color: rgb(136 224 208 / 35%); background: rgb(136 224 208 / 9%); }
     .setting-action svg { flex: 0 0 auto; }
-    .color-palette { display: flex; align-items: center; gap: 9px; }
+    .color-palette { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
     .color-choice {
       width: 22px;
       height: 22px;
@@ -688,6 +692,7 @@
       box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
     }
     .color-choice[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .color-choice:disabled, .wallpaper-choice:disabled { cursor: not-allowed; opacity: .58; }
     .theme-picker { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: rgb(0 0 0 / 12%); }
     .theme-choice { padding: 7px 10px; border: 0; border-radius: 9px; background: transparent; color: #9daac5; font-size: 10px; cursor: pointer; }
     .theme-choice[aria-pressed="true"] { background: var(--panel-soft); color: var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / 16%); }
@@ -732,6 +737,7 @@
     .wallpaper-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
     .wallpaper-choice { position: relative; height: 70px; border: 2px solid transparent; border-radius: 13px; background: var(--wallpaper); cursor: pointer; }
     .wallpaper-choice[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgb(136 224 208 / 20%); }
+    .wallpaper-choice:disabled { filter: saturate(.7); }
     .wallpaper-choice span { position: absolute; right: 7px; bottom: 6px; left: 7px; overflow: hidden; color: rgb(255 255 255 / 88%); font-size: 9px; font-weight: 650; text-align: left; text-overflow: ellipsis; text-shadow: 0 1px 5px rgb(0 0 0 / 80%); white-space: nowrap; }
     .wallpaper-gallery { width: 100%; min-height: 44px; margin-top: 15px; border-color: rgb(136 224 208 / 20%); color: var(--accent); }
     .light-theme {
@@ -1006,13 +1012,30 @@
           </div>
         </div>
       </section>
+      <section class="settings-section" aria-labelledby="floxProSettingsHeading">
+        <h2 class="settings-section-heading" id="floxProSettingsHeading">Flox Pro 💎</h2>
+        <p class="settings-section-hint">Больше возможностей и персонализации для ваших чатов.</p>
+        <div class="settings-group">
+          <ul class="flox-pro-benefits">
+            <li>Значок 💎 рядом с именем</li>
+            <li>4 эксклюзивные темы обоев</li>
+            <li>Увеличенный размер текста сообщений — до 30 px</li>
+            <li>Расширенная палитра цветов имени</li>
+            <li>Подписка на 30 дней за 300 ⭐</li>
+          </ul>
+          <div class="setting-row">
+            <div class="setting-copy"><span class="setting-label">Статус подписки</span><span class="setting-hint flox-pro-status" id="floxProStatus">Подписка Flox Pro не активна</span></div>
+            <div class="setting-control"><button class="setting-action" id="purchaseFloxPro" type="button">Купить Flox Pro за 300 ⭐</button></div>
+          </div>
+        </div>
+      </section>
       <section class="settings-section" aria-labelledby="chatSettingsHeading">
         <h2 class="settings-section-heading" id="chatSettingsHeading">Настройки чатов</h2>
         <p class="settings-section-hint">Настройте внешний вид переписки под себя.</p>
         <div class="settings-group">
           <div class="setting-row">
             <div class="setting-copy"><span class="setting-label">Размер текста сообщений</span><span class="setting-hint">Удобный размер для чтения</span></div>
-            <div class="setting-control text-size-control"><input id="messageTextSize" type="range" min="12" max="24" step="1" value="16" aria-label="Размер текста сообщений"><output class="text-size-value" id="messageTextSizeValue" for="messageTextSize">16px</output></div>
+            <div class="setting-control text-size-control"><input id="messageTextSize" type="range" min="12" max="30" step="1" value="16" aria-label="Размер текста сообщений"><output class="text-size-value" id="messageTextSizeValue" for="messageTextSize">16px</output></div>
           </div>
           <div class="setting-row">
             <div class="setting-copy"><span class="setting-label">Обои чата</span><span class="setting-hint">Выберите настроение для переписки</span></div>
@@ -1026,6 +1049,13 @@
               <button class="color-choice" type="button" style="--swatch:#c4a4ff" data-name-color="#c4a4ff" aria-label="Фиолетовый" aria-pressed="false"></button>
               <button class="color-choice" type="button" style="--swatch:#ff9eae" data-name-color="#ff9eae" aria-label="Розовый" aria-pressed="false"></button>
               <button class="color-choice" type="button" style="--swatch:#ffc779" data-name-color="#ffc779" aria-label="Персиковый" aria-pressed="false"></button>
+              <button class="color-choice" type="button" style="--swatch:#7ee787" data-name-color="#7ee787" data-pro-only="true" aria-label="Зелёный, Flox Pro" aria-pressed="false"></button>
+              <button class="color-choice" type="button" style="--swatch:#ff7b72" data-name-color="#ff7b72" data-pro-only="true" aria-label="Коралловый, Flox Pro" aria-pressed="false"></button>
+              <button class="color-choice" type="button" style="--swatch:#79c0ff" data-name-color="#79c0ff" data-pro-only="true" aria-label="Небесный, Flox Pro" aria-pressed="false"></button>
+              <button class="color-choice" type="button" style="--swatch:#d2a8ff" data-name-color="#d2a8ff" data-pro-only="true" aria-label="Сиреневый, Flox Pro" aria-pressed="false"></button>
+              <button class="color-choice" type="button" style="--swatch:#ffa657" data-name-color="#ffa657" data-pro-only="true" aria-label="Янтарный, Flox Pro" aria-pressed="false"></button>
+              <button class="color-choice" type="button" style="--swatch:#f778ba" data-name-color="#f778ba" data-pro-only="true" aria-label="Малиновый, Flox Pro" aria-pressed="false"></button>
+              <button class="color-choice" type="button" style="--swatch:#a5d6ff" data-name-color="#a5d6ff" data-pro-only="true" aria-label="Ледяной, Flox Pro" aria-pressed="false"></button>
             </div>
           </div>
           <div class="setting-row">

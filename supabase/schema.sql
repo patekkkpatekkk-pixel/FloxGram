@@ -6,8 +6,16 @@ CREATE TABLE IF NOT EXISTS public.users (
   avatar TEXT,
   password_salt VARCHAR(32) NOT NULL,
   password_hash VARCHAR(128) NOT NULL,
+  is_pro BOOLEAN NOT NULL DEFAULT false,
+  pro_expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS is_pro BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS pro_expires_at TIMESTAMPTZ;
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS collectible_usernames TEXT[] NOT NULL DEFAULT '{}';
@@ -42,6 +50,51 @@ DROP TRIGGER IF EXISTS users_initialize_floxstars_balance ON public.users;
 CREATE TRIGGER users_initialize_floxstars_balance
 AFTER INSERT ON public.users
 FOR EACH ROW EXECUTE FUNCTION public.initialize_floxstars_balance();
+
+CREATE OR REPLACE FUNCTION public.purchase_flox_pro(p_user_id BIGINT)
+RETURNS TABLE (balance BIGINT, pro_expires_at TIMESTAMPTZ)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  new_balance BIGINT;
+  new_expiration TIMESTAMPTZ;
+BEGIN
+  PERFORM 1 FROM public.users AS account WHERE account.id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'USER_NOT_FOUND' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.users AS account
+    WHERE account.id = p_user_id AND account.is_pro AND account.pro_expires_at > NOW()
+  ) THEN
+    RAISE EXCEPTION 'FLOX_PRO_ALREADY_ACTIVE' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.floxstars
+  SET balance = floxstars.balance - 300
+  WHERE user_id = p_user_id AND floxstars.balance >= 300
+  RETURNING floxstars.balance INTO new_balance;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'INSUFFICIENT_FLOXSTARS' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.users AS account
+  SET is_pro = true, pro_expires_at = NOW() + INTERVAL '30 days'
+  WHERE account.id = p_user_id
+  RETURNING account.pro_expires_at INTO new_expiration;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'USER_NOT_FOUND' USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN QUERY SELECT new_balance, new_expiration;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.purchase_flox_pro(BIGINT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.purchase_flox_pro(BIGINT) TO service_role;
 
 UPDATE public.users
 SET collectible_usernames = ARRAY(

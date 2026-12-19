@@ -60,7 +60,11 @@
     { id: "cloud", name: "Облака", background: "linear-gradient(135deg, #e3eff4, #d5e2f0 55%, #b8d5d5)" },
     { id: "sand", name: "Песок", background: "linear-gradient(135deg, #f3e8d6, #e9d3b4 55%, #d8c6b0)" },
     { id: "mint", name: "Мята", background: "linear-gradient(135deg, #e4f3ed, #cce9df 55%, #b3d9d4)" },
-    { id: "lilac", name: "Сирень", background: "linear-gradient(135deg, #eee9f6, #dfd6ed 55%, #d0c6e4)" }
+    { id: "lilac", name: "Сирень", background: "linear-gradient(135deg, #eee9f6, #dfd6ed 55%, #d0c6e4)" },
+    { id: "nebula", name: "Туманность", background: "linear-gradient(135deg, #201440, #683f94 52%, #d06da0)", proOnly: true },
+    { id: "emerald-night", name: "Изумрудная ночь", background: "linear-gradient(135deg, #092b2b, #14665b 52%, #70b887)", proOnly: true },
+    { id: "stardust", name: "Звёздная пыль", background: "linear-gradient(135deg, #172644, #536a9c 52%, #d0a8c8)", proOnly: true },
+    { id: "solar", name: "Солнечный свет", background: "linear-gradient(135deg, #633c33, #c17a51 52%, #f1ce8b)", proOnly: true }
   ];
   let wallpaperImageUrl = "";
   let activeWallpaper = "mint";
@@ -97,6 +101,23 @@
 
   function isDeveloperAccount(person) {
     return person?.isVerified === true;
+  }
+
+  function isProUser(person = user) {
+    return person?.isPro === true &&
+      (!person.proExpiresAt || Date.parse(person.proExpiresAt) > Date.now());
+  }
+
+  function proBadgeMarkup(person) {
+    return isProUser(person)
+      ? '<span class="flox-pro-badge" title="Flox Pro" aria-label="Flox Pro">💎</span>'
+      : "";
+  }
+
+  function formatProExpiration(dateValue) {
+    const date = new Date(dateValue);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat("ru", { dateStyle: "long", timeStyle: "short" }).format(date);
   }
 
   function verifiedBadgeMarkup(person, interactive = false) {
@@ -146,7 +167,7 @@
       return {
         ...defaultSettings,
         ...saved,
-        messageTextSize: Number.isInteger(saved.messageTextSize) && saved.messageTextSize >= 12 && saved.messageTextSize <= 24
+        messageTextSize: Number.isInteger(saved.messageTextSize) && saved.messageTextSize >= 12 && saved.messageTextSize <= 30
           ? saved.messageTextSize : defaultSettings.messageTextSize,
         wallpaper: wallpaperPresets.some(item => item.id === saved.wallpaper) ? saved.wallpaper : defaultSettings.wallpaper,
         nameColor: /^#[0-9a-f]{6}$/i.test(saved.nameColor || "") ? saved.nameColor : defaultSettings.nameColor,
@@ -185,7 +206,7 @@
 
   function applyWallpaper(id = appSettings.wallpaper) {
     const preset = wallpaperPresets.find(item => item.id === id);
-    activeWallpaper = preset ? id : "mint";
+    activeWallpaper = preset && (!preset.proOnly || isProUser()) ? id : "mint";
     const background = wallpaperImageUrl && id === "gallery"
       ? `linear-gradient(rgb(11 19 32 / 48%), rgb(11 19 32 / 48%)), url("${wallpaperImageUrl}") center / cover`
       : (preset || wallpaperPresets.find(item => item.id === "mint")).background;
@@ -197,11 +218,16 @@
 
   function renderWallpaperChoices() {
     document.getElementById("wallpaperGrid").innerHTML = wallpaperPresets.map(item => `
-      <button class="wallpaper-choice" type="button" data-wallpaper="${item.id}" aria-label="${escapeHTML(item.name)}" aria-pressed="false" style="--wallpaper:${item.background}">
-        <span>${escapeHTML(item.name)}</span>
+      <button class="wallpaper-choice" type="button" data-wallpaper="${item.id}"${item.proOnly && !isProUser() ? " disabled" : ""} aria-label="${escapeHTML(item.name)}${item.proOnly ? ", Flox Pro" : ""}" aria-pressed="false" style="--wallpaper:${item.background}">
+        <span>${item.proOnly && !isProUser() ? "🔒 " : ""}${escapeHTML(item.name)}</span>
       </button>`).join("");
     document.querySelectorAll("[data-wallpaper]").forEach(button => {
       button.addEventListener("click", () => {
+        const preset = wallpaperPresets.find(item => item.id === button.dataset.wallpaper);
+        if (preset?.proOnly && !isProUser()) {
+          showToast("Эти обои доступны только с Flox Pro");
+          return;
+        }
         if (wallpaperImageUrl) {
           URL.revokeObjectURL(wallpaperImageUrl);
           wallpaperImageUrl = "";
@@ -214,12 +240,39 @@
   }
 
   function applySettings() {
+    const proFeaturesAvailable = !user || isProUser();
+    const allowedTextSize = proFeaturesAvailable ? 30 : 24;
+    const allowedColors = new Set([
+      "#88e0d0", "#8bb8ff", "#c4a4ff", "#ff9eae", "#ffc779",
+      ...(proFeaturesAvailable ? ["#7ee787", "#ff7b72", "#79c0ff", "#d2a8ff", "#ffa657", "#f778ba", "#a5d6ff"] : [])
+    ]);
+    let settingsChanged = false;
+    if (appSettings.messageTextSize > allowedTextSize) {
+      appSettings.messageTextSize = allowedTextSize;
+      settingsChanged = true;
+    }
+    if (!wallpaperPresets.some(item => item.id === appSettings.wallpaper && (!item.proOnly || proFeaturesAvailable))) {
+      appSettings.wallpaper = "mint";
+      settingsChanged = true;
+    }
+    if (!allowedColors.has(appSettings.nameColor)) {
+      appSettings.nameColor = defaultSettings.nameColor;
+      settingsChanged = true;
+    }
+    if (settingsChanged) saveSettings();
     document.documentElement.style.setProperty("--message-font-size", `${appSettings.messageTextSize}px`);
     document.documentElement.style.setProperty("--name-color", appSettings.nameColor);
+    document.getElementById("messageTextSize").max = String(allowedTextSize);
     document.getElementById("messageTextSize").value = String(appSettings.messageTextSize);
     document.getElementById("messageTextSizeValue").value = `${appSettings.messageTextSize}px`;
     document.querySelectorAll("[data-name-color]").forEach(button => {
+      const proOnly = button.dataset.proOnly === "true";
+      button.disabled = proOnly && !proFeaturesAvailable;
       button.setAttribute("aria-pressed", String(button.dataset.nameColor === appSettings.nameColor));
+    });
+    document.querySelectorAll("[data-wallpaper]").forEach(button => {
+      const preset = wallpaperPresets.find(item => item.id === button.dataset.wallpaper);
+      button.disabled = Boolean(preset?.proOnly && !proFeaturesAvailable);
     });
     document.getElementById("cacheSize").textContent = `${appSettings.cacheSize} МБ`;
     document.getElementById("cacheCleanupToggle").setAttribute("aria-checked", String(appSettings.autoCleanup));
@@ -266,7 +319,7 @@
   function renderProfile() {
     if (!user) return;
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
-    document.getElementById("myName").innerHTML = `${escapeHTML(fullName)}${verifiedBadgeMarkup(user, true)}`;
+    document.getElementById("myName").innerHTML = `${escapeHTML(fullName)}${verifiedBadgeMarkup(user, true)}${proBadgeMarkup(user)}`;
     document.getElementById("myHandle").textContent = "@" + user.username;
     const collectibleNames = collectibleUsernames(user);
     const collectibleLine = document.getElementById("collectibleUsernamesProfile");
@@ -281,6 +334,18 @@
     document.getElementById("username").value = user.username;
     document.getElementById("collectibleUsernames").value = collectibleNames.map(name => "@" + name).join(", ");
     avatarData = user.avatar || "";
+    renderFloxProStatus();
+  }
+
+  function renderFloxProStatus() {
+    const active = isProUser();
+    const status = document.getElementById("floxProStatus");
+    const button = document.getElementById("purchaseFloxPro");
+    status.textContent = active
+      ? `Flox Pro активен до ${formatProExpiration(user.proExpiresAt)}`
+      : "Подписка Flox Pro не активна";
+    button.disabled = active || !user;
+    button.textContent = active ? "Flox Pro уже активен" : "Купить Flox Pro за 300 ⭐";
   }
 
   function chatPreview(chat) {
@@ -303,7 +368,7 @@
       <button type="button" class="chat-item${String(chat.conversationId) === selectedConversationId ? " active" : ""}" data-conversation="${escapeHTML(chat.conversationId)}">
         <div class="avatar mint">${avatarMarkup(chat)}</div>
         <div class="chat-copy">
-          <div class="chat-title-row"><span class="chat-name">${escapeHTML([chat.firstName, chat.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(chat)}</span><span class="chat-time">${escapeHTML(timeLabel(chat.lastMessageAt))}</span></div>
+          <div class="chat-title-row"><span class="chat-name">${escapeHTML([chat.firstName, chat.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(chat)}${proBadgeMarkup(chat)}</span><span class="chat-time">${escapeHTML(timeLabel(chat.lastMessageAt))}</span></div>
           <div class="chat-preview-row"><span class="chat-preview">${escapeHTML(chatPreview(chat))}</span></div>
         </div>
       </button>`).join("");
@@ -394,6 +459,7 @@
     contactAliases.hidden = aliases.length === 0;
     contactAliases.innerHTML = aliases.length ? `а также ${collectibleUsernamesMarkup(chat)}` : "";
     document.getElementById("contactVerifiedBadge").innerHTML = verifiedBadgeMarkup(chat, true);
+    document.getElementById("contactVerifiedBadge").innerHTML += proBadgeMarkup(chat);
     document.getElementById("contactAvatar").className = "avatar mint contact-avatar-button";
     document.getElementById("contactAvatar").innerHTML = avatarMarkup(chat);
     document.getElementById("contactAvatar").disabled = false;
@@ -489,7 +555,7 @@
         <button type="button" class="search-result" data-user="${escapeHTML(person.id)}">
           <div class="avatar mint">${avatarMarkup(person)}</div>
           <div class="search-result-copy">
-            <div class="search-result-name">${escapeHTML([person.firstName, person.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(person)}</div>
+            <div class="search-result-name">${escapeHTML([person.firstName, person.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(person)}${proBadgeMarkup(person)}</div>
             <div class="search-result-handle">@${escapeHTML(person.username)}</div>
             ${aliasNames.length
               ? `<div class="search-result-usernames">а также ${collectibleUsernamesMarkup(person)}</div>`
@@ -585,6 +651,8 @@
     user = nextUser;
     elements.overlay.hidden = true;
     renderProfile();
+    renderWallpaperChoices();
+    applySettings();
     loadFloxStarsBalance().catch(error => showToast(error.message));
     loadChats().then(connectSocket).catch(error => showToast(error.message));
     setComposerEnabled(false);
@@ -669,6 +737,7 @@
   document.getElementById("settingsButton").addEventListener("click", () => {
     document.getElementById("settingsOverlay").hidden = false;
     document.getElementById("closeSettings").focus();
+    renderFloxProStatus();
   });
   document.getElementById("closeSettings").addEventListener("click", () => {
     document.getElementById("settingsOverlay").hidden = true;
@@ -708,6 +777,24 @@
   document.getElementById("wallpaperGrid").addEventListener("click", event => {
     if (event.target.closest("[data-wallpaper]")) document.getElementById("wallpaperOverlay").hidden = true;
   });
+  document.getElementById("purchaseFloxPro").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const result = await api("/api/flox-pro/purchase", { method: "POST" });
+      floxStarsBalance = String(result.balance);
+      user = result.user;
+      renderFloxStarsBalance();
+      renderProfile();
+      renderWallpaperChoices();
+      applySettings();
+      await loadChats();
+      showToast("Flox Pro активирован на 30 дней!");
+    } catch (error) {
+      showToast(error.message);
+      button.disabled = isProUser();
+    }
+  });
   document.getElementById("chooseWallpaperPhoto").addEventListener("click", () => {
     document.getElementById("wallpaperFile").click();
   });
@@ -727,7 +814,10 @@
     showToast("Обои чата обновлены");
   });
   document.getElementById("messageTextSize").addEventListener("input", event => {
-    appSettings.messageTextSize = Number(event.target.value);
+    const maxSize = user && !isProUser() ? 24 : 30;
+    appSettings.messageTextSize = Math.min(Number(event.target.value), maxSize);
+    event.target.max = String(maxSize);
+    event.target.value = String(appSettings.messageTextSize);
     document.getElementById("messageTextSizeValue").value = `${appSettings.messageTextSize}px`;
     document.documentElement.style.setProperty("--message-font-size", `${appSettings.messageTextSize}px`);
     saveSettings();
@@ -735,6 +825,10 @@
   document.getElementById("nameColorPalette").addEventListener("click", event => {
     const button = event.target.closest("[data-name-color]");
     if (!button) return;
+    if (button.dataset.proOnly === "true" && !isProUser()) {
+      showToast("Расширенная палитра доступна только с Flox Pro");
+      return;
+    }
     appSettings.nameColor = button.dataset.nameColor;
     document.documentElement.style.setProperty("--name-color", appSettings.nameColor);
     document.querySelectorAll("[data-name-color]").forEach(choice => {
@@ -782,6 +876,20 @@
     saveSettings();
     showToast("Настройки чатов сброшены");
   });
+  setInterval(async () => {
+    if (!user?.isPro || !user.proExpiresAt || Date.parse(user.proExpiresAt) > Date.now()) return;
+    try {
+      const result = await api("/api/me");
+      user = result.user;
+      renderProfile();
+      renderWallpaperChoices();
+      applySettings();
+      await loadChats();
+      showToast("Подписка Flox Pro завершилась");
+    } catch (error) {
+      console.error("Не удалось обновить статус Flox Pro:", error);
+    }
+  }, 30_000);
   document.addEventListener("keydown", event => {
     const verifiedBadge = event.target.closest?.("[data-verified]");
     if (verifiedBadge && (event.key === "Enter" || event.key === " ")) {
@@ -810,7 +918,7 @@
     const fullName = [selectedPeer.firstName, selectedPeer.lastName].filter(Boolean).join(" ");
     document.getElementById("peerProfileAvatar").innerHTML = avatarMarkup(selectedPeer);
     document.getElementById("peerProfileName").textContent = fullName;
-    document.getElementById("peerProfileVerified").innerHTML = verifiedBadgeMarkup(selectedPeer, true);
+    document.getElementById("peerProfileVerified").innerHTML = `${verifiedBadgeMarkup(selectedPeer, true)}${proBadgeMarkup(selectedPeer)}`;
     document.getElementById("peerProfileUsername").textContent = `@${selectedPeer.username}`;
     const aliases = collectibleUsernames(selectedPeer);
     const peerAliases = document.getElementById("peerProfileAliases");

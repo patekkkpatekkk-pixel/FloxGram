@@ -15,6 +15,7 @@ const SESSION_DAYS = 30;
 const MAX_BODY_BYTES = 900_000;
 const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
+const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, avatar, is_verified, collectible_usernames, is_pro, pro_expires_at";
 const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"]);
 const FLOXSTARS_GIFTS = new Map([
   ["rose", { starsCost: 15 }],
@@ -48,6 +49,7 @@ function normalizeCollectibleUsernames(value) {
 }
 
 function publicUser(row) {
+  const isPro = row.is_pro === true && row.pro_expires_at && Date.parse(row.pro_expires_at) > Date.now();
   return {
     id: String(row.id),
     username: row.username,
@@ -55,7 +57,9 @@ function publicUser(row) {
     lastName: row.last_name,
     avatar: row.avatar,
     isVerified: row.is_verified === true,
-    collectibleUsernames: normalizeCollectibleUsernames(row.collectible_usernames)
+    collectibleUsernames: normalizeCollectibleUsernames(row.collectible_usernames),
+    isPro: Boolean(isPro),
+    proExpiresAt: row.pro_expires_at || null
   };
 }
 
@@ -124,9 +128,17 @@ async function getAuthenticatedUser(request) {
   if (sessionError) throw sessionError;
   if (!session) throw new HttpError(401, "Сессия истекла, войдите снова");
 
+  const { error: expiryError } = await supabase
+    .from("users")
+    .update({ is_pro: false })
+    .eq("id", session.user_id)
+    .eq("is_pro", true)
+    .lte("pro_expires_at", new Date().toISOString());
+  if (expiryError) throw expiryError;
+
   const { data: user, error: userError } = await supabase
     .from("users")
-    .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
+    .select(PUBLIC_USER_COLUMNS)
     .eq("id", session.user_id)
     .maybeSingle();
   if (userError) throw userError;
@@ -213,6 +225,8 @@ function safeUserQuery(row) {
     avatar: row.avatar,
     isVerified: row.is_verified === true,
     collectibleUsernames: normalizeCollectibleUsernames(row.collectible_usernames),
+    isPro: Boolean(row.is_pro === true && row.pro_expires_at && Date.parse(row.pro_expires_at) > Date.now()),
+    proExpiresAt: row.pro_expires_at || null,
     conversationId: row.conversation_id ? String(row.conversation_id) : null,
     lastMessage: row.last_message || "",
     lastMessageKind: row.last_message_kind || "text",
@@ -271,7 +285,7 @@ async function handleApi(request, response, url) {
           password_salt: salt,
           password_hash: passwordHash.toString("hex")
         })
-        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
+        .select(PUBLIC_USER_COLUMNS)
         .single();
       if (result.error) throw result.error;
       data = result.data;
@@ -291,7 +305,7 @@ async function handleApi(request, response, url) {
     }
     const { data: row, error } = await supabase
       .from("users")
-      .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames, password_salt, password_hash")
+      .select(`${PUBLIC_USER_COLUMNS}, password_salt, password_hash`)
       .eq("username", username)
       .maybeSingle();
     if (error) throw error;
@@ -326,6 +340,26 @@ async function handleApi(request, response, url) {
       .single();
     if (error) throw error;
     return sendJson(response, 200, { balance: String(data.balance) });
+  }
+
+  if (method === "POST" && route === "/api/flox-pro/purchase") {
+    const { data, error } = await supabase.rpc("purchase_flox_pro", { p_user_id: user.id });
+    if (error) {
+      if (error.message.includes("INSUFFICIENT_FLOXSTARS")) {
+        throw new HttpError(400, "Недостаточно звёзд");
+      }
+      if (error.message.includes("FLOX_PRO_ALREADY_ACTIVE")) {
+        throw new HttpError(409, "Подписка Flox Pro уже активна");
+      }
+      if (error.message.includes("USER_NOT_FOUND")) throw new HttpError(404, "Пользователь не найден");
+      throw error;
+    }
+    const result = data?.[0];
+    if (!result) throw new Error("Flox Pro purchase returned no result");
+    return sendJson(response, 200, {
+      balance: String(result.balance),
+      user: { ...user, isPro: true, proExpiresAt: result.pro_expires_at }
+    });
   }
 
   if (method === "POST" && route === "/api/gifts") {
@@ -403,7 +437,7 @@ async function handleApi(request, response, url) {
             : {})
         })
         .eq("id", user.id)
-        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
+        .select(PUBLIC_USER_COLUMNS)
         .single();
       if (error) throw error;
       return sendJson(response, 200, { user: publicUser(data) });
@@ -419,19 +453,19 @@ async function handleApi(request, response, url) {
     const [exactResult, aliasResult, matchesResult] = await Promise.all([
       supabase
         .from("users")
-        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
+        .select(PUBLIC_USER_COLUMNS)
         .eq("username", query)
         .neq("id", user.id)
         .maybeSingle(),
       supabase
         .from("users")
-        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
+        .select(PUBLIC_USER_COLUMNS)
         .contains("collectible_usernames", [query])
         .neq("id", user.id)
         .limit(15),
       supabase
         .from("users")
-        .select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames")
+        .select(PUBLIC_USER_COLUMNS)
         .ilike("username", `%${query.replace(/[\\%_]/g, "\\$&")}%`)
         .neq("id", user.id)
         .neq("username", query)
@@ -471,7 +505,7 @@ async function handleApi(request, response, url) {
       String(conversation.member_a) === user.id ? conversation.member_b : conversation.member_a
     );
     const [usersResult, messagesResult] = await Promise.all([
-      supabase.from("users").select("id, username, first_name, last_name, avatar, is_verified, collectible_usernames").in("id", peerIds),
+      supabase.from("users").select(PUBLIC_USER_COLUMNS).in("id", peerIds),
       supabase.from("conversation_last_messages").select("conversation_id, body, kind, created_at").in("conversation_id", conversationIds)
     ]);
     if (usersResult.error) throw usersResult.error;
@@ -724,7 +758,21 @@ async function start() {
     .delete()
     .lte("expires_at", new Date().toISOString());
   if (cleanupError) throw cleanupError;
+  await expireFloxProSubscriptions();
+  const proExpiryTimer = setInterval(() => {
+    expireFloxProSubscriptions().catch(error => console.error("Flox Pro expiry cleanup failed:", error));
+  }, 60_000);
+  proExpiryTimer.unref();
   server.listen(PORT, "0.0.0.0", () => console.log(`Floxgram server listening on ${PORT}`));
+}
+
+async function expireFloxProSubscriptions() {
+  const { error } = await supabase
+    .from("users")
+    .update({ is_pro: false })
+    .eq("is_pro", true)
+    .lte("pro_expires_at", new Date().toISOString());
+  if (error) throw error;
 }
 
 start().catch(error => {

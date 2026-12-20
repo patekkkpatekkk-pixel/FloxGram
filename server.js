@@ -455,6 +455,81 @@ async function handleApi(request, response, url) {
     return sendJson(response, 201, { balance: String(result.balance), giftId: String(result.gift_id) });
   }
 
+  const profileGiftsMatch = route.match(/^\/api\/users\/(\d+)\/gifts$/);
+  if (method === "GET" && profileGiftsMatch) {
+    const recipientId = BigInt(profileGiftsMatch[1]).toString();
+    if (BigInt(recipientId) > 9_223_372_036_854_775_807n) {
+      throw new HttpError(400, "Некорректный пользователь");
+    }
+    const { data: recipient, error: recipientError } = await supabase
+      .from("users")
+      .select("id")
+      .eq("id", recipientId)
+      .maybeSingle();
+    if (recipientError) throw recipientError;
+    if (!recipient) throw new HttpError(404, "Пользователь не найден");
+
+    let giftsQuery = supabase
+      .from("gifts")
+      .select("id, sender_id, gift_type, stars_cost, is_visible, created_at")
+      .eq("recipient_id", recipientId)
+      .order("created_at", { ascending: false });
+    if (recipientId !== user.id) giftsQuery = giftsQuery.eq("is_visible", true);
+    const { data: gifts, error: giftsError } = await giftsQuery;
+    if (giftsError) throw giftsError;
+
+    const senderIds = [...new Set(gifts.map(gift => String(gift.sender_id)))];
+    let sendersById = new Map();
+    if (senderIds.length > 0) {
+      const { data: senders, error: sendersError } = await supabase
+        .from("users")
+        .select("id, username, first_name, last_name")
+        .in("id", senderIds);
+      if (sendersError) throw sendersError;
+      sendersById = new Map(senders.map(sender => [String(sender.id), sender]));
+    }
+    return sendJson(response, 200, {
+      gifts: gifts.map(gift => {
+        const sender = sendersById.get(String(gift.sender_id));
+        if (!sender) throw new Error("Gift sender not found");
+        return {
+          id: String(gift.id),
+          giftType: gift.gift_type,
+          starsCost: gift.stars_cost,
+          isVisible: gift.is_visible,
+          createdAt: gift.created_at,
+          sender: {
+            firstName: sender.first_name,
+            lastName: sender.last_name,
+            username: sender.username
+          }
+        };
+      })
+    });
+  }
+
+  const giftVisibilityMatch = route.match(/^\/api\/gifts\/(\d+)\/visibility$/);
+  if (method === "PUT" && giftVisibilityMatch) {
+    const giftId = BigInt(giftVisibilityMatch[1]).toString();
+    if (BigInt(giftId) > 9_223_372_036_854_775_807n) {
+      throw new HttpError(400, "Некорректный подарок");
+    }
+    const input = await readJson(request);
+    if (typeof input.isVisible !== "boolean") {
+      throw new HttpError(400, "Укажите видимость подарка");
+    }
+    const { data, error } = await supabase
+      .from("gifts")
+      .update({ is_visible: input.isVisible })
+      .eq("id", giftId)
+      .eq("recipient_id", user.id)
+      .select("id, is_visible")
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new HttpError(404, "Подарок не найден");
+    return sendJson(response, 200, { giftId: String(data.id), isVisible: data.is_visible });
+  }
+
   if (method === "PUT" && route === "/api/me") {
     const input = await readJson(request);
     const profile = validateProfile(input);

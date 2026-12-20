@@ -229,10 +229,13 @@ CREATE TABLE IF NOT EXISTS public.gifts (
   recipient_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   gift_type VARCHAR(24) NOT NULL,
   stars_cost INTEGER NOT NULL,
+  is_visible BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CHECK (sender_id <> recipient_id),
   CHECK ((gift_type, stars_cost) IN (('rose', 15), ('heart', 25), ('teddy_bear', 50), ('diamond', 100)))
 );
+ALTER TABLE public.gifts
+  ADD COLUMN IF NOT EXISTS is_visible BOOLEAN NOT NULL DEFAULT true;
 CREATE INDEX IF NOT EXISTS gifts_recipient_idx ON public.gifts (recipient_id, created_at DESC);
 
 CREATE OR REPLACE FUNCTION public.send_floxstars_gift(

@@ -412,6 +412,70 @@
     renderFloxProStatus();
   }
 
+  function giftEmoji(giftType) {
+    return ({
+      rose: "🌹",
+      heart: "💖",
+      teddy_bear: "🧸",
+      diamond: "💎"
+    })[giftType] || "🎁";
+  }
+
+  function formatGiftDate(dateValue) {
+    const date = new Date(dateValue);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  }
+
+  function renderGiftList(container, gifts, isOwner) {
+    container.innerHTML = gifts.map(gift => {
+      const senderName = [gift.sender.firstName, gift.sender.lastName].filter(Boolean).join(" ");
+      return `
+        <article class="profile-gift${gift.isVisible ? "" : " hidden-gift"}">
+          <span class="profile-gift-emoji" aria-hidden="true">${giftEmoji(gift.giftType)}</span>
+          <span class="profile-gift-copy">
+            <span class="profile-gift-sender">От ${escapeHTML(senderName)} · @${escapeHTML(gift.sender.username)}</span>
+            <span class="profile-gift-meta">${escapeHTML(formatGiftDate(gift.createdAt))} · ${escapeHTML(gift.starsCost)} ⭐ FloxStars${gift.isVisible ? "" : " · Скрыт"}</span>
+          </span>
+          ${isOwner ? `<button class="profile-gift-visibility" type="button" data-gift-visibility="${escapeHTML(gift.id)}" data-visible="${gift.isVisible}">${gift.isVisible ? "Скрыть" : "Показать"}</button>` : ""}
+        </article>`;
+    }).join("") || '<div class="profile-gifts-empty">Подарков пока нет</div>';
+  }
+
+  async function loadProfileGifts(userId, containerId) {
+    const container = document.getElementById(containerId);
+    const targetId = String(userId);
+    const isOwner = targetId === String(user.id);
+    container.dataset.userId = targetId;
+    container.dataset.owner = String(isOwner);
+    container.innerHTML = '<div class="profile-gifts-empty">Загружаем подарки…</div>';
+    try {
+      const result = await api(`/api/users/${encodeURIComponent(targetId)}/gifts`);
+      if (container.dataset.userId !== targetId) return;
+      renderGiftList(container, result.gifts, isOwner);
+    } catch (error) {
+      if (container.dataset.userId === targetId) {
+        container.innerHTML = `<div class="profile-gifts-empty">${escapeHTML(error.message)}</div>`;
+      }
+    }
+  }
+
+  async function changeGiftVisibility(button, container) {
+    const giftId = button.dataset.giftVisibility;
+    if (!giftId) return;
+    button.disabled = true;
+    try {
+      await api(`/api/gifts/${encodeURIComponent(giftId)}/visibility`, {
+        method: "PUT",
+        body: JSON.stringify({ isVisible: button.dataset.visible !== "true" })
+      });
+      await loadProfileGifts(container.dataset.userId, container.id);
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message);
+    }
+  }
+
   function renderFloxProStatus() {
     const active = isProUser();
     const status = document.getElementById("floxProStatus");
@@ -830,6 +894,7 @@
     editingProfile = false;
     const isLogin = mode === "login";
     document.querySelectorAll(".registration-only").forEach(element => { element.hidden = isLogin; });
+    document.getElementById("myGiftsSection").hidden = true;
     document.getElementById("setupTitle").textContent = isLogin ? "С возвращением" : "Создать аккаунт";
     document.getElementById("setupDescription").textContent = isLogin
       ? "Войдите, чтобы продолжить переписку."
@@ -857,7 +922,9 @@
     document.querySelector(".auth-password").hidden = true;
     document.getElementById("password").required = false;
     document.getElementById("firstName").required = true;
+    document.getElementById("myGiftsSection").hidden = false;
     renderProfile();
+    loadProfileGifts(user.id, "myGiftsList");
     elements.overlay.hidden = false;
     setTimeout(() => document.getElementById("firstName").focus(), 0);
   }
@@ -1159,6 +1226,14 @@
   document.getElementById("authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
   document.getElementById("editProfile").addEventListener("click", openProfileEditor);
   document.getElementById("profileButton").addEventListener("click", openProfileEditor);
+  const myGiftsList = document.getElementById("myGiftsList");
+  const peerGiftsList = document.getElementById("peerGiftsList");
+  [myGiftsList, peerGiftsList].forEach(container => {
+    container.addEventListener("click", event => {
+      const button = event.target.closest?.("[data-gift-visibility]");
+      if (button) changeGiftVisibility(button, container);
+    });
+  });
   const openPeerProfile = () => {
     if (!selectedPeer) return;
     const fullName = [selectedPeer.firstName, selectedPeer.lastName].filter(Boolean).join(" ");
@@ -1172,6 +1247,7 @@
     peerAliases.innerHTML = aliases.length
       ? `Коллекционные юзернеймы: ${collectibleUsernamesMarkup(selectedPeer)}`
       : "";
+    loadProfileGifts(selectedPeer.id, "peerGiftsList");
     document.getElementById("peerProfileOverlay").hidden = false;
     document.getElementById("closePeerProfile").focus();
   };

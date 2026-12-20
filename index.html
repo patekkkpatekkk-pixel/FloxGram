@@ -528,6 +528,38 @@
         #151e32;
       box-shadow: 0 30px 90px rgb(0 0 0 / 45%);
     }
+    .profile-gifts-section { margin: 18px 0 12px; text-align: left; }
+    .profile-gifts-section[hidden] { display: none; }
+    .profile-gifts-heading { margin: 0 0 9px; font-size: 14px; font-weight: 750; }
+    .profile-gifts-list { display: grid; max-height: 220px; gap: 7px; overflow-y: auto; }
+    .profile-gift {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 9px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgb(255 255 255 / 3%);
+      text-align: left;
+    }
+    .profile-gift.hidden-gift { opacity: .7; }
+    .profile-gift-emoji { font-size: 24px; }
+    .profile-gift-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
+    .profile-gift-sender { overflow: hidden; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .profile-gift-meta, .profile-gifts-empty { color: var(--muted); font-size: 9px; line-height: 1.4; }
+    .profile-gift-visibility {
+      flex: 0 0 auto;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: rgb(255 255 255 / 5%);
+      color: var(--accent);
+      font-size: 9px;
+      cursor: pointer;
+    }
+    .profile-gift-visibility:disabled { opacity: .6; cursor: wait; }
+    .profile-gifts-empty { padding: 10px 4px; text-align: center; }
     .setup-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 25px; }
     .setup-brand .brand-mark { width: 36px; height: 36px; border-radius: 12px; }
     .setup-label { color: var(--accent); font-size: 10px; font-weight: 750; letter-spacing: 1.3px; text-transform: uppercase; }
@@ -692,6 +724,8 @@
     .peer-profile-card {
       position: relative;
       width: min(390px, 100%);
+      max-height: min(760px, calc(100dvh - 40px));
+      overflow-y: auto;
       padding: 28px;
       border: 1px solid rgb(255 255 255 / 11%);
       border-radius: 23px;
@@ -706,6 +740,8 @@
     .peer-profile-username { margin-top: 7px; color: var(--muted); font-size: 12px; }
     .peer-profile-aliases { margin-top: 12px; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
     .peer-profile-aliases[hidden] { display: none; }
+    .peer-profile-gifts { margin-top: 21px; text-align: left; }
+    .peer-profile-gifts .profile-gifts-heading { text-align: center; }
     .settings-card {
       width: min(660px, 100%);
       max-height: min(850px, calc(100dvh - 40px));
@@ -851,6 +887,9 @@
     body.light-theme .gift-panel, body.light-theme .floxstars-card { background-color: #f8fbfb; }
     body.light-theme .gift-panel-heading { color: #30464d; }
     body.light-theme .gift-option { color: #30464d; }
+    body.light-theme .profile-gift { background: rgb(35 65 72 / 3%); }
+    body.light-theme .profile-gift-sender { color: #30464d; }
+    body.light-theme .profile-gift-visibility { background: rgb(35 65 72 / 4%); color: #287e72; }
     body.light-theme .floxstars-title { color: #30464d; }
     body.light-theme .setting-label, body.light-theme .theme-choice, body.light-theme .setting-action { color: #30464d; }
     body.light-theme .setting-select { color-scheme: light; }
@@ -1042,6 +1081,10 @@
         <span class="field-label">Имя пользователя</span>
         <input id="username" maxlength="24" autocomplete="username" placeholder="например, winter_friend" pattern="[A-Za-z0-9_]{3,24}" required>
       </label>
+      <section class="profile-gifts-section" id="myGiftsSection" hidden aria-labelledby="myGiftsHeading">
+        <h2 class="profile-gifts-heading" id="myGiftsHeading">Мои подарки</h2>
+        <div class="profile-gifts-list" id="myGiftsList" aria-live="polite"></div>
+      </section>
       <label class="field auth-password">
         <span class="field-label">Пароль</span>
         <input id="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Не менее 8 символов" required>
@@ -1063,6 +1106,10 @@
       </div>
       <div class="peer-profile-username" id="peerProfileUsername"></div>
       <div class="peer-profile-aliases" id="peerProfileAliases" hidden></div>
+      <section class="peer-profile-gifts" aria-labelledby="peerGiftsHeading">
+        <h3 class="profile-gifts-heading" id="peerGiftsHeading">Подарки</h3>
+        <div class="profile-gifts-list" id="peerGiftsList" aria-live="polite"></div>
+      </section>
     </section>
   </div>
   <div class="forward-overlay" id="forwardOverlay" hidden>

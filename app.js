@@ -2,6 +2,7 @@
 
 (() => {
   const stickers = ["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"];
+  const reactionEmojis = ["👍", "❤️", "😂", "🔥", "😮", "😢"];
   const floxStarsGifts = [
     { type: "rose", name: "Роза", emoji: "🌹", starsCost: 15 },
     { type: "heart", name: "Сердце", emoji: "💝", starsCost: 25 },
@@ -402,7 +403,7 @@
       </div>`;
   }
 
-  function renderMessages(items) {
+  function renderMessages(items, scrollToBottom = true) {
     currentMessages = items;
     if (!items.length) {
       elements.messages.innerHTML = `
@@ -428,13 +429,40 @@
             ? `<div class="bubble image-bubble"><img src="${image}" alt="Фото" loading="lazy"></div>`
             : `<div class="bubble">Фото недоступно</div>`
           : `<div class="bubble">${escapeHTML(message.body)}</div>`;
+      const reactions = (message.reactions || []).map(reaction => `
+        <button class="reaction-chip${reaction.reactedByMe ? " active" : ""}" type="button" data-reaction-emoji="${escapeHTML(reaction.emoji)}" aria-label="${escapeHTML(reaction.emoji)} ${reaction.count}">
+            <span>${escapeHTML(reaction.emoji)}</span><span>${reaction.count}</span>
+        </button>`).join("");
+      const picker = reactionEmojis.map(emoji => `
+        <button class="reaction-option" type="button" data-reaction-emoji="${escapeHTML(emoji)}" aria-label="${escapeHTML(emoji)}">${escapeHTML(emoji)}</button>`).join("");
       return `
         <div class="message${mine ? " mine" : ""}" data-message="${escapeHTML(message.id)}">
           ${content}
+            <div class="message-reactions">
+              ${reactions}
+              <button class="reaction-add" type="button" data-reaction-toggle aria-label="Добавить реакцию" title="Реакция">＋</button>
+              <div class="reaction-picker">${picker}</div>
+            </div>
           <div class="message-meta"><span>${escapeHTML(timeLabel(message.createdAt))}</span>${mine ? "<span>✓✓</span>" : ""}</div>
         </div>`;
     }).join("");
-    elements.messages.scrollTop = elements.messages.scrollHeight;
+    if (scrollToBottom) elements.messages.scrollTop = elements.messages.scrollHeight;
+  }
+
+  async function toggleReaction(messageId, emoji) {
+    try {
+      const result = await api(`/api/messages/${encodeURIComponent(messageId)}/reactions`, {
+        method: "POST",
+        body: JSON.stringify({ emoji })
+      });
+      const message = currentMessages.find(item => String(item.id) === String(messageId));
+      if (message) {
+        message.reactions = result.reactions;
+        renderMessages(currentMessages, false);
+      }
+    } catch (error) {
+      showToast(error.message);
+    }
   }
 
   function parseGift(body) {
@@ -514,6 +542,14 @@
           if (!currentMessages.some(item => String(item.id) === String(payload.message.id))) {
             currentMessages.push(payload.message);
             renderMessages(currentMessages);
+          }
+        }
+      } else if (payload.type === "reaction") {
+        if (selectedConversationId === String(payload.conversationId)) {
+          const message = currentMessages.find(item => String(item.id) === String(payload.messageId));
+          if (message) {
+            message.reactions = payload.reactions;
+            renderMessages(currentMessages, false);
           }
         }
       } else if (payload.type === "error") {
@@ -957,6 +993,27 @@
     if (!event.target.closest("#giftPanel") && !event.target.closest("#giftButton")) {
       elements.giftPanel.classList.remove("open");
     }
+    if (!event.target.closest(".reaction-picker, [data-reaction-toggle]")) {
+      elements.messages.querySelectorAll(".reaction-picker.open").forEach(panel => panel.classList.remove("open"));
+    }
+  });
+
+  elements.messages.addEventListener("click", event => {
+    const target = event.target.closest?.("[data-reaction-toggle], [data-reaction-emoji]");
+    if (!target) return;
+    const messageElement = target.closest("[data-message]");
+    if (!messageElement) return;
+    if (target.hasAttribute("data-reaction-toggle")) {
+      const picker = messageElement.querySelector(".reaction-picker");
+      const shouldOpen = !picker.classList.contains("open");
+      elements.messages.querySelectorAll(".reaction-picker.open").forEach(panel => panel.classList.remove("open"));
+      if (shouldOpen) picker.classList.add("open");
+      return;
+    }
+    const emoji = target.dataset.reactionEmoji;
+    if (!reactionEmojis.includes(emoji)) return;
+    messageElement.querySelector(".reaction-picker").classList.remove("open");
+    toggleReaction(messageElement.dataset.message, emoji);
   });
 
   document.getElementById("messageForm").addEventListener("submit", event => {

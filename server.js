@@ -17,6 +17,7 @@ const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
 const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, avatar, is_verified, collectible_usernames, is_pro, pro_expires_at";
 const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"]);
+const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "🔥", "😮", "😢"]);
 const FLOXSTARS_GIFTS = new Map([
   ["rose", { starsCost: 15 }],
   ["heart", { starsCost: 25 }],
@@ -235,6 +236,23 @@ function safeUserQuery(row) {
     lastMessageKind: row.last_message_kind || "text",
     lastMessageAt: row.last_message_at || null
   };
+}
+
+function summarizeReactions(rows, userId) {
+  const reactionsByMessage = new Map();
+  for (const row of rows) {
+    const messageId = String(row.message_id);
+    if (!reactionsByMessage.has(messageId)) reactionsByMessage.set(messageId, new Map());
+    const reactions = reactionsByMessage.get(messageId);
+    const reaction = reactions.get(row.emoji) || { emoji: row.emoji, count: 0, reactedByMe: false };
+    reaction.count += 1;
+    reaction.reactedByMe ||= String(row.user_id) === String(userId);
+    reactions.set(row.emoji, reaction);
+  }
+  return new Map([...reactionsByMessage].map(([messageId, reactions]) => [
+    messageId,
+    [...reactions.values()]
+  ]));
 }
 
 async function getOrCreateConversation(userId, peerId) {
@@ -561,15 +579,95 @@ async function handleApi(request, response, url) {
       .order("id", { ascending: false })
       .limit(100);
     if (error) throw error;
+    const messageIds = messages.map(message => message.id);
+    const { data: reactionRows, error: reactionsError } = messageIds.length
+      ? await supabase
+        .from("reactions")
+        .select("message_id, user_id, emoji")
+        .in("message_id", messageIds)
+      : { data: [], error: null };
+    if (reactionsError) throw reactionsError;
+    const reactionsByMessage = summarizeReactions(reactionRows, user.id);
     return sendJson(response, 200, {
       messages: messages.reverse().map(row => ({
         id: String(row.id),
         senderId: String(row.sender_id),
         kind: row.kind,
         body: row.body,
-        createdAt: row.created_at
+        createdAt: row.created_at,
+        reactions: reactionsByMessage.get(String(row.id)) || []
       }))
     });
+  }
+
+  const reactionRoute = route.match(/^\/api\/messages\/(\d+)\/reactions$/);
+  if (method === "POST" && reactionRoute) {
+    const input = await readJson(request);
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+      typeof input.emoji !== "string" || !ALLOWED_REACTIONS.has(input.emoji)) {
+      throw new HttpError(400, "Неизвестная реакция");
+    }
+    if (BigInt(reactionRoute[1]) > 9_223_372_036_854_775_807n) {
+      throw new HttpError(404, "Сообщение не найдено");
+    }
+
+    const { data: message, error: messageError } = await supabase
+      .from("messages")
+      .select("id, conversation_id")
+      .eq("id", reactionRoute[1])
+      .maybeSingle();
+    if (messageError) throw messageError;
+    if (!message) throw new HttpError(404, "Сообщение не найдено");
+    const { data: conversation, error: conversationError } = await supabase
+      .from("conversations")
+      .select("member_a, member_b")
+      .eq("id", message.conversation_id)
+      .maybeSingle();
+    if (conversationError) throw conversationError;
+    if (!conversation || ![String(conversation.member_a), String(conversation.member_b)].includes(user.id)) {
+      throw new HttpError(404, "Сообщение не найдено");
+    }
+
+    const { data: existingReaction, error: existingError } = await supabase
+      .from("reactions")
+      .select("emoji")
+      .eq("message_id", message.id)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (existingReaction?.emoji === input.emoji) {
+      const { error } = await supabase
+        .from("reactions")
+        .delete()
+        .eq("message_id", message.id)
+        .eq("user_id", user.id);
+      if (error) throw error;
+    } else {
+      const { error } = await supabase
+        .from("reactions")
+        .upsert(
+          { message_id: message.id, user_id: user.id, emoji: input.emoji },
+          { onConflict: "message_id,user_id" }
+        );
+      if (error) throw error;
+    }
+
+    const { data: reactionRows, error: reactionsError } = await supabase
+      .from("reactions")
+      .select("message_id, user_id, emoji")
+      .eq("message_id", message.id);
+    if (reactionsError) throw reactionsError;
+    const reactions = summarizeReactions(reactionRows, user.id).get(String(message.id)) || [];
+    const reactionUpdate = {
+      type: "reaction",
+      conversationId: String(message.conversation_id),
+      messageId: String(message.id),
+      reactions
+    };
+    for (const userId of [String(conversation.member_a), String(conversation.member_b)]) {
+      for (const socket of activeSockets.get(userId) || []) sendSocketJson(socket, reactionUpdate);
+    }
+    return sendJson(response, 200, { reactions });
   }
 
   throw new HttpError(404, "Маршрут не найден");
@@ -741,7 +839,7 @@ async function start() {
   let schemaError;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const schemaResults = await Promise.all(
-      ["users", "sessions", "conversations", "messages", "floxstars", "gifts", "conversation_last_messages"]
+      ["users", "sessions", "conversations", "messages", "reactions", "floxstars", "gifts", "conversation_last_messages"]
         .map(table => supabase.from(table).select("*").limit(0))
     );
     schemaError = schemaResults.find(result => result.error)?.error;

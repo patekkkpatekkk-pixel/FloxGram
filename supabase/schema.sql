@@ -142,6 +142,15 @@ ALTER TABLE public.messages
   ADD CONSTRAINT messages_kind_check CHECK (kind IN ('text', 'sticker', 'image', 'gift'));
 CREATE INDEX IF NOT EXISTS messages_conversation_idx ON public.messages (conversation_id, id DESC);
 
+CREATE TABLE IF NOT EXISTS public.reactions (
+  message_id BIGINT NOT NULL REFERENCES public.messages(id) ON DELETE CASCADE,
+  user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  emoji VARCHAR(8) NOT NULL CHECK (emoji IN ('👍', '❤️', '😂', '🔥', '😮', '😢')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (message_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS reactions_message_idx ON public.reactions (message_id);
+
 CREATE TABLE IF NOT EXISTS public.gifts (
   id BIGSERIAL PRIMARY KEY,
   sender_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
@@ -233,10 +242,12 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.floxstars ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gifts ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.users, public.sessions, public.conversations, public.messages TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.reactions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.floxstars, public.gifts TO service_role;
 GRANT SELECT ON public.conversation_last_messages TO service_role;
 GRANT USAGE, SELECT ON SEQUENCE public.users_id_seq, public.conversations_id_seq, public.messages_id_seq, public.gifts_id_seq TO service_role;

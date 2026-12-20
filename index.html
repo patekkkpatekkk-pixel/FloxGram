@@ -329,6 +329,30 @@
     .mine .bubble { border-color: rgb(130 221 200 / 13%); border-radius: 17px 6px 17px 17px; background: linear-gradient(135deg, #327c78, #286b70); }
     .message-meta { display: flex; justify-content: flex-end; gap: 5px; align-items: center; margin-top: 4px; color: #93a6b8; font-size: 9px; }
     .mine .message-meta { color: #b7ddd5; }
+    .message-reactions { position: relative; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px; }
+    .reaction-chip, .reaction-add, .reaction-option {
+      display: inline-flex;
+      min-width: 27px;
+      min-height: 25px;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border: 1px solid rgb(255 255 255 / 12%);
+      border-radius: 14px;
+      background: rgb(18 27 46 / 72%);
+      color: #edf2ff;
+      font: inherit;
+      cursor: pointer;
+    }
+    .reaction-chip { font-size: 11px; }
+    .reaction-chip.active { border-color: rgb(116 202 186 / 65%); background: rgb(72 151 139 / 35%); }
+    .reaction-add { min-width: 25px; padding: 0; color: #aab7ca; font-size: 16px; }
+    .reaction-option { min-width: 32px; min-height: 32px; border-color: transparent; background: transparent; font-size: 18px; }
+    .reaction-chip:hover, .reaction-add:hover, .reaction-option:hover { border-color: rgb(116 202 186 / 55%); background-color: rgb(116 202 186 / 16%); }
+    .reaction-picker { position: absolute; z-index: 5; bottom: calc(100% + 4px); left: 0; display: none; gap: 2px; padding: 5px; border: 1px solid var(--line); border-radius: 18px; background: #1b2740; box-shadow: 0 10px 28px rgb(0 0 0 / 32%); }
+    .reaction-picker.open { display: flex; }
+    .mine .reaction-picker { right: 0; left: auto; }
     .composer {
       display: flex;
       min-height: 76px;
@@ -763,6 +787,9 @@
     body.light-theme .winter-note, body.light-theme .bubble { background-color: #fff; color: #30464d; }
     body.light-theme .mine .bubble { background: linear-gradient(135deg, #b6e9dc, #a4d8d0); color: #183a39; }
     body.light-theme .message-meta { color: #71858b; }
+    body.light-theme .reaction-chip, body.light-theme .reaction-add { border-color: rgb(33 72 77 / 16%); background: rgb(255 255 255 / 82%); color: #334b50; }
+    body.light-theme .reaction-chip.active { border-color: rgb(43 118 105 / 55%); background: rgb(116 202 186 / 28%); }
+    body.light-theme .reaction-picker { background: #fff; }
     body.light-theme .composer { background: rgb(248 251 251 / 94%); }
     body.light-theme .composer-input, body.light-theme .search, body.light-theme .field input, body.light-theme .setting-select { background: #fff; color: #203239; }
     body.light-theme .icon-button { border-color: rgb(35 65 72 / 12%); background: rgb(35 65 72 / 4%); color: #45636b; }

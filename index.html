@@ -329,6 +329,9 @@
     .mine .bubble { border-color: rgb(130 221 200 / 13%); border-radius: 17px 6px 17px 17px; background: linear-gradient(135deg, #327c78, #286b70); }
     .message-meta { display: flex; justify-content: flex-end; gap: 5px; align-items: center; margin-top: 4px; color: #93a6b8; font-size: 9px; }
     .mine .message-meta { color: #b7ddd5; }
+    .forwarded-label { margin: 0 0 5px; color: #a9d8cd; font-size: 10px; font-weight: 650; }
+    .forward-message { margin-top: 4px; padding: 2px 0; border: 0; background: transparent; color: #a9d8cd; font: inherit; font-size: 10px; cursor: pointer; }
+    .forward-message:hover { color: white; text-decoration: underline; }
     .message-reactions { position: relative; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px; }
     .reaction-chip, .reaction-add, .reaction-option {
       display: inline-flex;
@@ -623,6 +626,41 @@
       backdrop-filter: blur(12px);
     }
     .floxstars-overlay[hidden] { display: none; }
+    .forward-overlay {
+      position: fixed;
+      z-index: 15;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgb(7 11 22 / 78%);
+      backdrop-filter: blur(12px);
+    }
+    .forward-overlay[hidden] { display: none; }
+    .forward-card {
+      width: min(440px, 100%);
+      max-height: min(620px, calc(100dvh - 40px));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 22px;
+      border: 1px solid rgb(255 255 255 / 11%);
+      border-radius: 22px;
+      background: radial-gradient(ellipse at 100% 0%, rgb(103 180 170 / 10%), transparent 34%), #151e32;
+      box-shadow: 0 30px 90px rgb(0 0 0 / 45%);
+    }
+    .forward-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .forward-title { margin: 0; font-size: 19px; }
+    .forward-search { width: 100%; height: 42px; padding: 0 12px; outline: none; border: 1px solid var(--line); border-radius: 11px; background: #10182a; color: var(--text); font: inherit; font-size: 12px; }
+    .forward-search:focus { border-color: rgb(136 224 208 / 58%); }
+    .forward-targets { display: grid; gap: 5px; overflow-y: auto; margin-top: 12px; }
+    .forward-target { display: flex; min-width: 0; align-items: center; gap: 11px; padding: 9px; border: 1px solid transparent; border-radius: 13px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+    .forward-target:hover { border-color: var(--line); background: rgb(255 255 255 / 5%); }
+    .forward-target:disabled { opacity: .6; cursor: wait; }
+    .forward-target-copy { display: grid; min-width: 0; gap: 4px; }
+    .forward-target-name { overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .forward-target-handle, .forward-empty { color: var(--muted); font-size: 10px; }
+    .forward-empty { padding: 14px 9px; }
     .floxstars-card {
       position: relative;
       width: min(390px, 100%);
@@ -1012,6 +1050,18 @@
       </div>
       <div class="peer-profile-username" id="peerProfileUsername"></div>
       <div class="peer-profile-aliases" id="peerProfileAliases" hidden></div>
+    </section>
+  </div>
+  <div class="forward-overlay" id="forwardOverlay" hidden>
+    <section class="forward-card" role="dialog" aria-modal="true" aria-labelledby="forwardTitle">
+      <header class="forward-header">
+        <h2 class="forward-title" id="forwardTitle">Переслать сообщение</h2>
+        <button class="icon-button" id="closeForwardDialog" type="button" aria-label="Закрыть список получателей">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m18 6-12 12M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <input class="forward-search" id="forwardSearch" type="search" placeholder="Найти чат или пользователя" aria-label="Найти получателя пересылки" autocomplete="off">
+      <div class="forward-targets" id="forwardTargets" aria-live="polite"></div>
     </section>
   </div>
   <div class="settings-overlay" id="settingsOverlay" hidden>

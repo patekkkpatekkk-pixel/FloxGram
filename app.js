@@ -23,7 +23,10 @@
     imageButton: document.getElementById("imageButton"),
     stickerPanel: document.getElementById("stickerPanel"),
     giftPanel: document.getElementById("giftPanel"),
-    messageInput: document.getElementById("messageInput")
+    messageInput: document.getElementById("messageInput"),
+    forwardOverlay: document.getElementById("forwardOverlay"),
+    forwardSearch: document.getElementById("forwardSearch"),
+    forwardTargets: document.getElementById("forwardTargets")
   };
   let user = null;
   let chats = [];
@@ -38,6 +41,9 @@
   let authMode = "register";
   let editingProfile = false;
   let currentMessages = [];
+  let forwardingMessageId = null;
+  let forwardSearchRequest = 0;
+  let forwardPeopleById = new Map();
   let floxStarsBalance = "0";
   const defaultSettings = {
     messageTextSize: 16,
@@ -437,16 +443,88 @@
         <button class="reaction-option" type="button" data-reaction-emoji="${escapeHTML(emoji)}" aria-label="${escapeHTML(emoji)}">${escapeHTML(emoji)}</button>`).join("");
       return `
         <div class="message${mine ? " mine" : ""}" data-message="${escapeHTML(message.id)}">
+          ${message.forwardedFrom ? `<div class="forwarded-label">Переслано от ${escapeHTML(message.forwardedFrom)}</div>` : ""}
           ${content}
             <div class="message-reactions">
               ${reactions}
               <button class="reaction-add" type="button" data-reaction-toggle aria-label="Добавить реакцию" title="Реакция">＋</button>
               <div class="reaction-picker">${picker}</div>
             </div>
+          <button class="forward-message" type="button" data-forward-message aria-label="Переслать сообщение">Переслать</button>
           <div class="message-meta"><span>${escapeHTML(timeLabel(message.createdAt))}</span>${mine ? "<span>✓✓</span>" : ""}</div>
         </div>`;
     }).join("");
     if (scrollToBottom) elements.messages.scrollTop = elements.messages.scrollHeight;
+  }
+
+  function renderForwardTargets(people, emptyMessage = "Чаты не найдены") {
+    forwardPeopleById = new Map(people.map(person => [String(person.id), person]));
+    elements.forwardTargets.innerHTML = people.map(person => `
+      <button class="forward-target" type="button" data-forward-user="${escapeHTML(person.id)}">
+        <span class="avatar mint">${avatarMarkup(person)}</span>
+        <span class="forward-target-copy">
+          <span class="forward-target-name">${escapeHTML([person.firstName, person.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(person)}${proBadgeMarkup(person)}</span>
+          <span class="forward-target-handle">@${escapeHTML(person.username)}</span>
+        </span>
+      </button>`).join("") || `<div class="forward-empty">${escapeHTML(emptyMessage)}</div>`;
+  }
+
+  function openForwardDialog(messageId) {
+    forwardingMessageId = String(messageId);
+    elements.forwardSearch.value = "";
+    renderForwardTargets(chats);
+    elements.forwardOverlay.hidden = false;
+    elements.forwardSearch.focus();
+  }
+
+  function closeForwardDialog() {
+    elements.forwardOverlay.hidden = true;
+    forwardingMessageId = null;
+    forwardSearchRequest += 1;
+  }
+
+  async function searchForwardTargets() {
+    const query = elements.forwardSearch.value.trim().replace(/^@/, "").toLowerCase();
+    const requestId = ++forwardSearchRequest;
+    if (query.length < 2) {
+      renderForwardTargets(chats);
+      return;
+    }
+    try {
+      const result = await api(`/api/users?q=${encodeURIComponent(query)}`);
+      if (requestId !== forwardSearchRequest) return;
+      const chatMatches = chats.filter(chat =>
+        chat.username.toLowerCase().includes(query) ||
+        [chat.firstName, chat.lastName].filter(Boolean).join(" ").toLowerCase().includes(query)
+      );
+      const peopleById = new Map([...chatMatches, ...result.users].map(person => [String(person.id), person]));
+      renderForwardTargets([...peopleById.values()], "Пользователи не найдены");
+    } catch (error) {
+      if (requestId === forwardSearchRequest) {
+        elements.forwardTargets.innerHTML = `<div class="forward-empty">${escapeHTML(error.message)}</div>`;
+      }
+    }
+  }
+
+  async function forwardMessage(userId, target) {
+    if (!forwardingMessageId) return;
+    elements.forwardTargets.querySelectorAll("button").forEach(button => { button.disabled = true; });
+    try {
+      await api(`/api/messages/${encodeURIComponent(forwardingMessageId)}/forward`, {
+        method: "POST",
+        body: JSON.stringify({ userId })
+      });
+      closeForwardDialog();
+      showToast(`Сообщение переслано: ${[target.firstName, target.lastName].filter(Boolean).join(" ") || `@${target.username}`}`);
+      try {
+        await loadChats();
+      } catch (error) {
+        showToast(`Сообщение переслано, но список чатов не обновлён: ${error.message}`);
+      }
+    } catch (error) {
+      elements.forwardTargets.querySelectorAll("button").forEach(button => { button.disabled = false; });
+      showToast(error.message);
+    }
   }
 
   async function toggleReaction(messageId, emoji) {
@@ -936,10 +1014,23 @@
     const settingsOverlay = document.getElementById("settingsOverlay");
     const peerProfileOverlay = document.getElementById("peerProfileOverlay");
     const floxstarsOverlay = document.getElementById("floxstarsOverlay");
-    if (!floxstarsOverlay.hidden) closeFloxStars();
+    if (!elements.forwardOverlay.hidden) closeForwardDialog();
+    else if (!floxstarsOverlay.hidden) closeFloxStars();
     else if (!peerProfileOverlay.hidden) peerProfileOverlay.hidden = true;
     else if (!wallpaperOverlay.hidden) wallpaperOverlay.hidden = true;
     else if (!settingsOverlay.hidden) settingsOverlay.hidden = true;
+  });
+
+  elements.forwardSearch.addEventListener("input", searchForwardTargets);
+  elements.forwardTargets.addEventListener("click", event => {
+    const button = event.target.closest?.("[data-forward-user]");
+    if (!button) return;
+    const target = forwardPeopleById.get(button.dataset.forwardUser);
+    if (target) forwardMessage(button.dataset.forwardUser, target);
+  });
+  document.getElementById("closeForwardDialog").addEventListener("click", closeForwardDialog);
+  elements.forwardOverlay.addEventListener("click", event => {
+    if (event.target === elements.forwardOverlay) closeForwardDialog();
   });
 
   elements.setupForm.addEventListener("submit", submitAuth);
@@ -999,6 +1090,12 @@
   });
 
   elements.messages.addEventListener("click", event => {
+    const forwardButton = event.target.closest?.("[data-forward-message]");
+    if (forwardButton) {
+      const messageElement = forwardButton.closest("[data-message]");
+      if (messageElement) openForwardDialog(messageElement.dataset.message);
+      return;
+    }
     const target = event.target.closest?.("[data-reaction-toggle], [data-reaction-emoji]");
     if (!target) return;
     const messageElement = target.closest("[data-message]");

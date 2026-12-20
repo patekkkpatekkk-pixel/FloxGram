@@ -574,7 +574,7 @@ async function handleApi(request, response, url) {
     if (!conversation) return sendJson(response, 200, { messages: [] });
     const { data: messages, error } = await supabase
       .from("messages")
-      .select("id, sender_id, kind, body, created_at")
+      .select("id, sender_id, kind, body, forwarded_from, created_at")
       .eq("conversation_id", conversation.id)
       .order("id", { ascending: false })
       .limit(100);
@@ -594,10 +594,79 @@ async function handleApi(request, response, url) {
         senderId: String(row.sender_id),
         kind: row.kind,
         body: row.body,
+        forwardedFrom: row.forwarded_from,
         createdAt: row.created_at,
         reactions: reactionsByMessage.get(String(row.id)) || []
       }))
     });
+  }
+
+  const forwardRoute = route.match(/^\/api\/messages\/(\d+)\/forward$/);
+  if (method === "POST" && forwardRoute) {
+    if (BigInt(forwardRoute[1]) > 9_223_372_036_854_775_807n) {
+      throw new HttpError(404, "Сообщение не найдено");
+    }
+    const input = await readJson(request);
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new HttpError(400, "Выберите получателя сообщения");
+    }
+    const { data: source, error: sourceError } = await supabase
+      .from("messages")
+      .select("id, conversation_id, sender_id, kind, body, forwarded_from")
+      .eq("id", forwardRoute[1])
+      .maybeSingle();
+    if (sourceError) throw sourceError;
+    if (!source) throw new HttpError(404, "Сообщение не найдено");
+    const { data: sourceConversation, error: conversationError } = await supabase
+      .from("conversations")
+      .select("member_a, member_b")
+      .eq("id", source.conversation_id)
+      .maybeSingle();
+    if (conversationError) throw conversationError;
+    if (!sourceConversation ||
+      ![String(sourceConversation.member_a), String(sourceConversation.member_b)].includes(user.id)) {
+      throw new HttpError(404, "Сообщение не найдено");
+    }
+    const { data: sourceAuthor, error: authorError } = await supabase
+      .from("users")
+      .select("first_name, last_name, username")
+      .eq("id", source.sender_id)
+      .maybeSingle();
+    if (authorError) throw authorError;
+    if (!sourceAuthor) throw new Error(`Message ${source.id} references a missing sender`);
+    const forwardedFrom = source.forwarded_from ||
+      [sourceAuthor.first_name, sourceAuthor.last_name].filter(Boolean).join(" ") ||
+      `@${sourceAuthor.username}`;
+    const conversationId = await getOrCreateConversation(user.id, input.userId);
+    const { data: row, error: insertError } = await supabase
+      .from("messages")
+      .insert({
+        conversation_id: conversationId,
+        sender_id: user.id,
+        kind: source.kind,
+        body: source.body,
+        forwarded_from: forwardedFrom
+      })
+      .select("id, sender_id, kind, body, forwarded_from, created_at")
+      .single();
+    if (insertError) throw insertError;
+    const notification = {
+      type: "message",
+      conversationId,
+      message: {
+        id: String(row.id),
+        senderId: String(row.sender_id),
+        sender: user,
+        kind: row.kind,
+        body: row.body,
+        forwardedFrom: row.forwarded_from,
+        createdAt: row.created_at
+      }
+    };
+    for (const userId of [user.id, String(input.userId)]) {
+      for (const socket of activeSockets.get(userId) || []) sendSocketJson(socket, notification);
+    }
+    return sendJson(response, 201, { conversationId });
   }
 
   const reactionRoute = route.match(/^\/api\/messages\/(\d+)\/reactions$/);

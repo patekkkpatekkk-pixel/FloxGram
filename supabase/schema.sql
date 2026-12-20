@@ -135,8 +135,11 @@ CREATE TABLE IF NOT EXISTS public.messages (
   sender_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   kind VARCHAR(10) NOT NULL CHECK (kind IN ('text', 'sticker', 'image', 'gift')),
   body TEXT NOT NULL,
+  forwarded_from TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE public.messages
+  ADD COLUMN IF NOT EXISTS forwarded_from TEXT;
 ALTER TABLE public.messages DROP CONSTRAINT IF EXISTS messages_kind_check;
 ALTER TABLE public.messages
   ADD CONSTRAINT messages_kind_check CHECK (kind IN ('text', 'sticker', 'image', 'gift'));

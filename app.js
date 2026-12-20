@@ -45,6 +45,9 @@
   let forwardSearchRequest = 0;
   let forwardPeopleById = new Map();
   let floxStarsBalance = "0";
+  let dailyClicksToday = 0;
+  let dailyClickPending = false;
+  let dailyClickRefreshTimer = null;
   const defaultSettings = {
     messageTextSize: 16,
     wallpaper: "mint",
@@ -165,6 +168,72 @@
     if (!/^\d+$/.test(String(result.balance))) throw new Error("Сервер вернул некорректный баланс FloxStars");
     floxStarsBalance = String(result.balance);
     renderFloxStarsBalance();
+  }
+
+  function renderDailyClicks() {
+    const button = document.getElementById("claimDailyClick");
+    const status = document.getElementById("dailyClickStatus");
+    button.disabled = !user || dailyClickPending || dailyClicksToday >= 100;
+    status.textContent = !user
+      ? "Войдите в аккаунт, чтобы получать FloxStars"
+      : dailyClicksToday >= 100
+        ? "Лимит кликов на сегодня исчерпан. Возвращайтесь завтра"
+        : `Сегодня: ${dailyClicksToday} / 100 кликов · +10 ⭐ за каждый`;
+  }
+
+  async function loadDailyClicks() {
+    const result = await api("/api/daily-clicks");
+    if (!Number.isInteger(result.clicksToday) || result.clicksToday < 0 || result.clicksToday > 100) {
+      throw new Error("Сервер вернул некорректный счётчик кликов");
+    }
+    dailyClicksToday = result.clicksToday;
+    renderDailyClicks();
+    clearTimeout(dailyClickRefreshTimer);
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Europe/Moscow",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+      hourCycle: "h23"
+    }).formatToParts(now).reduce((values, part) => {
+      if (part.type !== "literal") values[part.type] = Number(part.value);
+      return values;
+    }, {});
+    const moscowTime = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+    const moscowOffset = moscowTime - now.getTime();
+    const nextMidnight = Date.UTC(parts.year, parts.month - 1, parts.day + 1) - moscowOffset;
+    dailyClickRefreshTimer = setTimeout(() => {
+      if (user) loadDailyClicks().catch(error => showToast(error.message));
+    }, Math.max(1000, nextMidnight - now.getTime() + 1000));
+  }
+
+  async function claimDailyClick() {
+    dailyClickPending = true;
+    renderDailyClicks();
+    try {
+      const result = await api("/api/daily-clicks/claim", { method: "POST" });
+      if (!Number.isInteger(result.clicksToday) || result.clicksToday < 0 || result.clicksToday > 100) {
+        throw new Error("Сервер вернул некорректный счётчик кликов");
+      }
+      dailyClicksToday = result.clicksToday;
+      if (result.claimed) {
+        if (!/^\d+$/.test(String(result.balance))) throw new Error("Сервер вернул некорректный баланс FloxStars");
+        floxStarsBalance = String(result.balance);
+        renderFloxStarsBalance();
+        showToast("Получено 10 FloxStars ⭐");
+      } else {
+        showToast("Лимит кликов на сегодня исчерпан. Возвращайтесь завтра");
+      }
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      dailyClickPending = false;
+      renderDailyClicks();
+    }
   }
 
   function readSettings() {
@@ -809,11 +878,13 @@
 
   function applyUser(nextUser) {
     user = nextUser;
+    clearTimeout(dailyClickRefreshTimer);
     elements.overlay.hidden = true;
     renderProfile();
     renderWallpaperChoices();
     applySettings();
     loadFloxStarsBalance().catch(error => showToast(error.message));
+    loadDailyClicks().catch(error => showToast(error.message));
     loadChats().then(connectSocket).catch(error => showToast(error.message));
     setComposerEnabled(false);
   }
@@ -897,7 +968,10 @@
     document.getElementById("settingsOverlay").hidden = false;
     document.getElementById("closeSettings").focus();
     renderFloxProStatus();
+    if (user) loadDailyClicks().catch(error => showToast(error.message));
+    else renderDailyClicks();
   });
+  document.getElementById("claimDailyClick").addEventListener("click", claimDailyClick);
   document.getElementById("closeSettings").addEventListener("click", () => {
     document.getElementById("settingsOverlay").hidden = true;
     document.getElementById("settingsButton").focus();
@@ -1326,6 +1400,9 @@
     try {
       await api("/api/auth/logout", { method: "POST" });
       user = null;
+      clearTimeout(dailyClickRefreshTimer);
+      dailyClicksToday = 0;
+      renderDailyClicks();
       socket?.close();
       socket = null;
       showAuth("login");

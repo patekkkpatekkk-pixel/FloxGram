@@ -28,9 +28,78 @@ CREATE TABLE IF NOT EXISTS public.floxstars (
   balance BIGINT NOT NULL DEFAULT 500 CHECK (balance >= 0)
 );
 
+CREATE TABLE IF NOT EXISTS public.daily_clicks (
+  user_id BIGINT PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+  clicks_today INTEGER NOT NULL DEFAULT 0 CHECK (clicks_today BETWEEN 0 AND 100),
+  last_click_date DATE NOT NULL
+);
+
 INSERT INTO public.floxstars (user_id, balance)
 SELECT id, 500 FROM public.users
 ON CONFLICT (user_id) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.get_daily_click_status(p_user_id BIGINT)
+RETURNS INTEGER
+LANGUAGE SQL
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT COALESCE((
+    SELECT clicks_today
+    FROM public.daily_clicks
+    WHERE user_id = p_user_id
+      AND last_click_date = (NOW() AT TIME ZONE 'Europe/Moscow')::date
+  ), 0);
+$$;
+
+CREATE OR REPLACE FUNCTION public.claim_daily_click(p_user_id BIGINT)
+RETURNS TABLE (clicks_today INTEGER, balance BIGINT, claimed BOOLEAN)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  click_date DATE := (NOW() AT TIME ZONE 'Europe/Moscow')::date;
+  new_click_count INTEGER;
+  new_balance BIGINT;
+BEGIN
+  INSERT INTO public.daily_clicks AS daily_clicks (user_id, clicks_today, last_click_date)
+  VALUES (p_user_id, 1, click_date)
+  ON CONFLICT (user_id) DO UPDATE
+  SET clicks_today = CASE
+        WHEN daily_clicks.last_click_date <> click_date THEN 1
+        ELSE daily_clicks.clicks_today + 1
+      END,
+      last_click_date = click_date
+  WHERE daily_clicks.last_click_date <> click_date
+     OR daily_clicks.clicks_today < 100
+  RETURNING daily_clicks.clicks_today INTO new_click_count;
+
+  IF NOT FOUND THEN
+    SELECT daily_clicks.clicks_today
+    INTO new_click_count
+    FROM public.daily_clicks
+    WHERE daily_clicks.user_id = p_user_id;
+    RETURN QUERY SELECT new_click_count, NULL::BIGINT, false;
+    RETURN;
+  END IF;
+
+  UPDATE public.floxstars
+  SET balance = floxstars.balance + 10
+  WHERE user_id = p_user_id
+  RETURNING floxstars.balance INTO new_balance;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'FLOXSTARS_ACCOUNT_NOT_FOUND' USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN QUERY SELECT new_click_count, new_balance, true;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_daily_click_status(BIGINT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.claim_daily_click(BIGINT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_daily_click_status(BIGINT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.claim_daily_click(BIGINT) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.initialize_floxstars_balance()
 RETURNS TRIGGER
@@ -248,10 +317,12 @@ ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.floxstars ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gifts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_clicks ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.users, public.sessions, public.conversations, public.messages TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.reactions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.floxstars, public.gifts TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.daily_clicks TO service_role;
 GRANT SELECT ON public.conversation_last_messages TO service_role;
 GRANT USAGE, SELECT ON SEQUENCE public.users_id_seq, public.conversations_id_seq, public.messages_id_seq, public.gifts_id_seq TO service_role;
 

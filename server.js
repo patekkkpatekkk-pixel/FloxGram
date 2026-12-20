@@ -362,6 +362,24 @@ async function handleApi(request, response, url) {
     return sendJson(response, 200, { balance: String(data.balance) });
   }
 
+  if (method === "GET" && route === "/api/daily-clicks") {
+    const { data, error } = await supabase.rpc("get_daily_click_status", { p_user_id: user.id });
+    if (error) throw error;
+    return sendJson(response, 200, { clicksToday: Number(data), limit: 100 });
+  }
+
+  if (method === "POST" && route === "/api/daily-clicks/claim") {
+    const { data, error } = await supabase.rpc("claim_daily_click", { p_user_id: user.id });
+    if (error) throw error;
+    const result = data?.[0];
+    if (!result) throw new Error("Daily click claim returned no result");
+    return sendJson(response, 200, {
+      clicksToday: result.clicks_today,
+      balance: result.balance === null ? null : String(result.balance),
+      claimed: result.claimed
+    });
+  }
+
   if (method === "POST" && route === "/api/flox-pro/purchase") {
     const { data, error } = await supabase.rpc("purchase_flox_pro", { p_user_id: user.id });
     if (error) {
@@ -971,7 +989,7 @@ async function start() {
   let schemaError;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const schemaResults = await Promise.all(
-      ["users", "sessions", "conversations", "messages", "reactions", "floxstars", "gifts", "conversation_last_messages"]
+      ["users", "sessions", "conversations", "messages", "reactions", "floxstars", "daily_clicks", "gifts", "conversation_last_messages"]
         .map(table => supabase.from(table).select("*").limit(0))
     );
     schemaError = schemaResults.find(result => result.error)?.error;

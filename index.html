@@ -752,6 +752,7 @@
       transition: background .18s, border-color .18s;
     }
     .setting-action:hover { border-color: rgb(136 224 208 / 35%); background: rgb(136 224 208 / 9%); }
+    .setting-action:disabled { cursor: not-allowed; opacity: .58; }
     .setting-action svg { flex: 0 0 auto; }
     .color-palette { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
     .color-choice {
@@ -1094,6 +1095,10 @@
           <div class="setting-row">
             <div class="setting-copy"><span class="setting-label">Баланс FloxStars</span><span class="setting-hint">Посмотреть доступные звёзды</span></div>
             <div class="setting-control"><button class="setting-action" id="openFloxStars" type="button">Открыть баланс ⭐</button></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy"><span class="setting-label">Ежедневный бот-клик</span><span class="setting-hint" id="dailyClickStatus" aria-live="polite">Войдите в аккаунт, чтобы получать FloxStars</span></div>
+            <div class="setting-control"><button class="setting-action" id="claimDailyClick" type="button" disabled>Клик ⭐</button></div>
           </div>
         </div>
       </section>

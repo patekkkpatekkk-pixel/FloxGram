@@ -451,6 +451,7 @@
               <div class="reaction-picker">${picker}</div>
             </div>
           <button class="forward-message" type="button" data-forward-message aria-label="Переслать сообщение">Переслать</button>
+          ${mine ? `<button class="delete-message" type="button" data-delete-message aria-label="Удалить сообщение" title="Удалить сообщение у всех">Удалить</button>` : ""}
           <div class="message-meta"><span>${escapeHTML(timeLabel(message.createdAt))}</span>${mine ? "<span>✓✓</span>" : ""}</div>
         </div>`;
     }).join("");
@@ -543,6 +544,34 @@
     }
   }
 
+  function applyMessageDeletion(conversationId, messageId, lastMessage) {
+    const conversation = String(conversationId);
+    if (selectedConversationId === conversation) {
+      currentMessages = currentMessages.filter(message => String(message.id) !== String(messageId));
+      renderMessages(currentMessages, false);
+    }
+    const chat = chats.find(item => String(item.conversationId) === conversation);
+    if (chat) {
+      chat.lastMessage = lastMessage?.body || "";
+      chat.lastMessageKind = lastMessage?.kind || "text";
+      chat.lastMessageAt = lastMessage?.createdAt || null;
+      chats.sort((left, right) => new Date(right.lastMessageAt || 0) - new Date(left.lastMessageAt || 0));
+      renderChats();
+    }
+  }
+
+  async function deleteMessage(messageId, button) {
+    if (!window.confirm("Удалить это сообщение у всех участников чата?")) return;
+    button.disabled = true;
+    try {
+      const result = await api(`/api/messages/${encodeURIComponent(messageId)}`, { method: "DELETE" });
+      applyMessageDeletion(result.conversationId, result.messageId, result.lastMessage);
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message);
+    }
+  }
+
   function parseGift(body) {
     try {
       const value = JSON.parse(body);
@@ -630,6 +659,8 @@
             renderMessages(currentMessages, false);
           }
         }
+      } else if (payload.type === "message_deleted") {
+        applyMessageDeletion(payload.conversationId, payload.messageId, payload.lastMessage);
       } else if (payload.type === "error") {
         showToast(payload.message || "Не удалось отправить сообщение");
       }
@@ -1090,6 +1121,12 @@
   });
 
   elements.messages.addEventListener("click", event => {
+    const deleteButton = event.target.closest?.("[data-delete-message]");
+    if (deleteButton) {
+      const messageElement = deleteButton.closest("[data-message]");
+      if (messageElement) deleteMessage(messageElement.dataset.message, deleteButton);
+      return;
+    }
     const forwardButton = event.target.closest?.("[data-forward-message]");
     if (forwardButton) {
       const messageElement = forwardButton.closest("[data-message]");

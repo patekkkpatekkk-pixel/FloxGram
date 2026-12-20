@@ -601,6 +601,69 @@ async function handleApi(request, response, url) {
     });
   }
 
+  const deleteMessageRoute = route.match(/^\/api\/messages\/(\d+)$/);
+  if (method === "DELETE" && deleteMessageRoute) {
+    if (BigInt(deleteMessageRoute[1]) > 9_223_372_036_854_775_807n) {
+      throw new HttpError(404, "Сообщение не найдено");
+    }
+    const { data: message, error: messageError } = await supabase
+      .from("messages")
+      .select("id, conversation_id")
+      .eq("id", deleteMessageRoute[1])
+      .eq("sender_id", user.id)
+      .maybeSingle();
+    if (messageError) throw messageError;
+    if (!message) throw new HttpError(404, "Сообщение не найдено");
+
+    const { data: conversation, error: conversationError } = await supabase
+      .from("conversations")
+      .select("member_a, member_b")
+      .eq("id", message.conversation_id)
+      .maybeSingle();
+    if (conversationError) throw conversationError;
+    if (!conversation ||
+      ![String(conversation.member_a), String(conversation.member_b)].includes(user.id)) {
+      throw new HttpError(404, "Сообщение не найдено");
+    }
+
+    const { data: deletedMessage, error: deleteError } = await supabase
+      .from("messages")
+      .delete()
+      .eq("id", message.id)
+      .eq("sender_id", user.id)
+      .select("id")
+      .maybeSingle();
+    if (deleteError) throw deleteError;
+    if (!deletedMessage) throw new HttpError(404, "Сообщение не найдено");
+
+    const { data: lastMessage, error: lastMessageError } = await supabase
+      .from("messages")
+      .select("kind, body, created_at")
+      .eq("conversation_id", message.conversation_id)
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (lastMessageError) throw lastMessageError;
+    const latestMessage = lastMessage
+      ? { kind: lastMessage.kind, body: lastMessage.body, createdAt: lastMessage.created_at }
+      : null;
+    const deletion = {
+      type: "message_deleted",
+      conversationId: String(message.conversation_id),
+      messageId: String(deletedMessage.id),
+      lastMessage: latestMessage
+    };
+    for (const userId of [String(conversation.member_a), String(conversation.member_b)]) {
+      for (const socket of activeSockets.get(userId) || []) sendSocketJson(socket, deletion);
+    }
+    return sendJson(response, 200, {
+      deleted: true,
+      conversationId: deletion.conversationId,
+      messageId: deletion.messageId,
+      lastMessage: latestMessage
+    });
+  }
+
   const forwardRoute = route.match(/^\/api\/messages\/(\d+)\/forward$/);
   if (method === "POST" && forwardRoute) {
     if (BigInt(forwardRoute[1]) > 9_223_372_036_854_775_807n) {

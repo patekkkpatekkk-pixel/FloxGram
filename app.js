@@ -409,6 +409,10 @@
       </div>`;
   }
 
+  function scrollMessagesToBottom() {
+    elements.messages.scrollTop = elements.messages.scrollHeight;
+  }
+
   function renderMessages(items, scrollToBottom = true) {
     currentMessages = items;
     if (!items.length) {
@@ -455,8 +459,21 @@
           <div class="message-meta"><span>${escapeHTML(timeLabel(message.createdAt))}</span>${mine ? "<span>✓✓</span>" : ""}</div>
         </div>`;
     }).join("");
-    if (scrollToBottom) elements.messages.scrollTop = elements.messages.scrollHeight;
+    if (scrollToBottom) scrollMessagesToBottom();
   }
+
+  function syncVisualViewport() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    document.documentElement.style.setProperty("--visual-viewport-height", `${viewport.height}px`);
+    if (document.activeElement === elements.messageInput) {
+      requestAnimationFrame(scrollMessagesToBottom);
+    }
+  }
+
+  window.visualViewport?.addEventListener("resize", syncVisualViewport);
+  window.addEventListener("resize", syncVisualViewport);
+  syncVisualViewport();
 
   function renderForwardTargets(people, emptyMessage = "Чаты не найдены") {
     forwardPeopleById = new Map(people.map(person => [String(person.id), person]));
@@ -1148,6 +1165,12 @@
     if (!reactionEmojis.includes(emoji)) return;
     messageElement.querySelector(".reaction-picker").classList.remove("open");
     toggleReaction(messageElement.dataset.message, emoji);
+  });
+
+  elements.messageInput.addEventListener("focus", () => {
+    elements.stickerPanel.classList.remove("open");
+    elements.giftPanel.classList.remove("open");
+    requestAnimationFrame(scrollMessagesToBottom);
   });
 
   document.getElementById("messageForm").addEventListener("submit", event => {

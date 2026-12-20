@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10172b">
   <meta name="description" content="Floxgram — уютный новогодний мессенджер.">
   <title>Floxgram — зимний мессенджер</title>
@@ -19,6 +19,7 @@
       --accent: #88e0d0;
       --accent-dark: #4cbaa8;
       --gold: #f4cb83;
+      --composer-height: 76px;
     }
 
     * { box-sizing: border-box; }
@@ -360,14 +361,15 @@
     .reaction-picker.open { display: flex; }
     .mine .reaction-picker { right: 0; left: auto; }
     .composer {
-      position: relative;
+      position: sticky;
+      bottom: 0;
       z-index: 3;
       display: flex;
-      min-height: 76px;
+      min-height: calc(var(--composer-height) + env(safe-area-inset-bottom));
       flex: 0 0 auto;
       align-items: center;
       gap: 11px;
-      padding: 13px 22px;
+      padding: 13px 22px calc(13px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--line);
       background: rgb(16 24 41 / 88%);
     }
@@ -375,10 +377,12 @@
       position: absolute;
       z-index: 4;
       right: 22px;
-      bottom: 76px;
+      bottom: calc(var(--composer-height) + env(safe-area-inset-bottom));
       display: none;
       grid-template-columns: repeat(4, 48px);
       gap: 5px;
+      max-height: calc(100% - var(--composer-height) - env(safe-area-inset-bottom) - 12px);
+      overflow-y: auto;
       padding: 9px;
       border: 1px solid var(--line);
       border-radius: 16px;
@@ -390,10 +394,10 @@
       position: absolute;
       z-index: 4;
       right: 22px;
-      bottom: 76px;
+      bottom: calc(var(--composer-height) + env(safe-area-inset-bottom));
       display: none;
       width: min(330px, calc(100% - 24px));
-      max-height: calc(100% - 88px);
+      max-height: calc(100% - var(--composer-height) - env(safe-area-inset-bottom) - 12px);
       overflow-y: auto;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
@@ -851,8 +855,9 @@
     body.light-theme .setting-select { color-scheme: light; }
 
     @media (max-width: 700px) {
-      body { overflow: auto; }
-      .app-shell { width: 100%; height: 100dvh; min-height: 0; margin: 0; border: 0; border-radius: 0; grid-template-columns: 78px minmax(0, 1fr); }
+      :root { --composer-height: 68px; }
+      body { overflow: hidden; }
+      .app-shell { width: 100%; height: var(--visual-viewport-height, 100dvh); min-height: 0; margin: 0; border: 0; border-radius: 0; grid-template-columns: 78px minmax(0, 1fr); }
       .side-top { padding: 16px 10px 10px; }
       .brand-row { justify-content: center; margin-bottom: 16px; }
       .brand-copy, .brand-row > .icon-button, .list-heading, .chat-copy, .profile-copy { display: none; }
@@ -866,11 +871,11 @@
       .search-wrap .search { height: 38px; }
       .search-results { top: calc(100% + 4px); }
       .messages { padding-right: 15px; padding-left: 15px; }
-      .composer { min-height: 68px; gap: 8px; padding: 10px; }
+      .composer { gap: 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
       .composer-input { height: 42px; padding: 0 11px; }
       .send-button { width: 42px; height: 42px; }
       .composer > .icon-button { width: 34px; height: 38px; }
-      .gift-panel { right: 10px; bottom: 68px; }
+      .gift-panel { right: 10px; }
       .setup-card { padding: 24px 21px; }
       .setup-card h1 { font-size: 24px; }
       .settings-card { max-height: calc(100dvh - 24px); padding: 22px 18px; border-radius: 20px; }

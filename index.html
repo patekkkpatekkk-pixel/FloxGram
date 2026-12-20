@@ -37,12 +37,14 @@
     button, input { font: inherit; }
     button { color: inherit; }
     .snow {
-      position: fixed;
+      position: absolute;
       z-index: 0;
       inset: 0;
+      display: none;
       overflow: hidden;
       pointer-events: none;
     }
+    .chat-area.snow-enabled .snow { display: block; }
     .snow i {
       position: absolute;
       top: -12px;
@@ -50,7 +52,7 @@
       height: 4px;
       border-radius: 50%;
       background: #dce8ff;
-      opacity: .43;
+      opacity: .3;
       animation: fall linear infinite;
     }
     .snow i:nth-child(1) { left: 8%; animation-duration: 14s; }
@@ -61,6 +63,9 @@
     .snow i:nth-child(6) { left: 83%; animation-duration: 20s; animation-delay: -4s; }
     .snow i:nth-child(7) { left: 95%; animation-duration: 15s; animation-delay: -11s; }
     @keyframes fall { to { transform: translateY(105vh) translateX(24px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .snow i { animation: none; }
+    }
 
     .app-shell {
       position: relative;
@@ -294,6 +299,7 @@
     .top-actions { display: flex; gap: 9px; }
     .chat-area {
       position: relative;
+      isolation: isolate;
       display: flex;
       min-height: 0;
       flex: 1;
@@ -303,6 +309,7 @@
         radial-gradient(ellipse at 50% 10%, rgb(94 133 174 / 9%), transparent 44%),
         linear-gradient(135deg, rgb(18 27 46 / 40%), rgb(16 24 41 / 20%)));
     }
+    .chat-area > :not(.snow) { z-index: 1; }
     .winter-note {
       align-self: center;
       margin: 19px 0 8px;
@@ -952,7 +959,6 @@
   </style>
 </head>
 <body>
-  <div class="snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="side-top">
@@ -1018,6 +1024,7 @@
         </div>
       </header>
       <section class="chat-area">
+        <div class="snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="winter-note">❄️ &nbsp; Новогоднее настроение уже в чате &nbsp; ❄️</div>
         <div class="messages" id="messages" aria-live="polite">
           <div class="welcome-card">
@@ -1170,6 +1177,10 @@
         <h2 class="settings-section-heading" id="chatSettingsHeading">Настройки чатов</h2>
         <p class="settings-section-hint">Настройте внешний вид переписки под себя.</p>
         <div class="settings-group">
+          <div class="setting-row">
+            <div class="setting-copy"><span class="setting-label">Снег</span><span class="setting-hint">Падающие снежинки на фоне чата</span></div>
+            <div class="setting-control"><button class="switch" id="snowToggle" type="button" role="switch" aria-checked="false" aria-label="Снег"></button></div>
+          </div>
           <div class="setting-row">
             <div class="setting-copy"><span class="setting-label">Размер текста сообщений</span><span class="setting-hint">Удобный размер для чтения</span></div>
             <div class="setting-control text-size-control"><input id="messageTextSize" type="range" min="12" max="30" step="1" value="16" aria-label="Размер текста сообщений"><output class="text-size-value" id="messageTextSizeValue" for="messageTextSize">16px</output></div>

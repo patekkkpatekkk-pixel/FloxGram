@@ -51,6 +51,7 @@
   const defaultSettings = {
     messageTextSize: 16,
     wallpaper: "mint",
+    snowEnabled: false,
     nameColor: "#88e0d0",
     theme: "dark",
     autoCleanup: true,
@@ -246,6 +247,7 @@
         messageTextSize: Number.isInteger(saved.messageTextSize) && saved.messageTextSize >= 12 && saved.messageTextSize <= 30
           ? saved.messageTextSize : defaultSettings.messageTextSize,
         wallpaper: wallpaperPresets.some(item => item.id === saved.wallpaper) ? saved.wallpaper : defaultSettings.wallpaper,
+        snowEnabled: typeof saved.snowEnabled === "boolean" ? saved.snowEnabled : defaultSettings.snowEnabled,
         nameColor: /^#[0-9a-f]{6}$/i.test(saved.nameColor || "") ? saved.nameColor : defaultSettings.nameColor,
         theme: ["light", "dark", "system"].includes(saved.theme) ? saved.theme : defaultSettings.theme,
         autoCleanup: typeof saved.autoCleanup === "boolean" ? saved.autoCleanup : defaultSettings.autoCleanup,
@@ -352,6 +354,8 @@
     });
     document.getElementById("cacheSize").textContent = `${appSettings.cacheSize} МБ`;
     document.getElementById("cacheCleanupToggle").setAttribute("aria-checked", String(appSettings.autoCleanup));
+    document.getElementById("snowToggle").setAttribute("aria-checked", String(appSettings.snowEnabled));
+    document.querySelector(".chat-area").classList.toggle("snow-enabled", appSettings.snowEnabled);
     document.getElementById("cacheCleanupFrequency").value = appSettings.cleanupFrequency;
     document.getElementById("cacheCleanupFrequency").disabled = !appSettings.autoCleanup;
     document.getElementById("mediaRetention").value = appSettings.mediaRetention;
@@ -1143,6 +1147,11 @@
     applyTheme();
     saveSettings();
   });
+  document.getElementById("snowToggle").addEventListener("click", event => {
+    appSettings.snowEnabled = event.currentTarget.getAttribute("aria-checked") !== "true";
+    applySettings();
+    saveSettings();
+  });
   document.getElementById("cacheCleanupToggle").addEventListener("click", event => {
     appSettings.autoCleanup = event.currentTarget.getAttribute("aria-checked") !== "true";
     applySettings();
@@ -1166,6 +1175,7 @@
     if (!window.confirm("Сбросить настройки чатов?")) return;
     appSettings.messageTextSize = defaultSettings.messageTextSize;
     appSettings.wallpaper = defaultSettings.wallpaper;
+    appSettings.snowEnabled = defaultSettings.snowEnabled;
     appSettings.nameColor = defaultSettings.nameColor;
     appSettings.theme = defaultSettings.theme;
     if (wallpaperImageUrl) {

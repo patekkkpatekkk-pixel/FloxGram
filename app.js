@@ -31,6 +31,7 @@
     forwardSearch: document.getElementById("forwardSearch"),
     forwardTargets: document.getElementById("forwardTargets")
   };
+  const appShell = document.querySelector(".app-shell");
   let user = null;
   let chats = [];
   let selectedConversationId = null;
@@ -758,6 +759,8 @@
     const chat = chats.find(item => String(item.conversationId) === String(conversationId));
     if (!chat) return;
     selectedConversationId = String(conversationId);
+    appShell.classList.add("chat-selected");
+    appShell.classList.remove("search-open");
     selectedPeer = chat;
     document.getElementById("contactName").textContent = [chat.firstName, chat.lastName].filter(Boolean).join(" ");
     document.getElementById("contactStatus").textContent = `@${chat.username}`;
@@ -958,6 +961,7 @@
     renderFloxStarsBalance();
     chats = [];
     selectedConversationId = null;
+    appShell.classList.remove("chat-selected", "search-open");
     selectedPeer = null;
     setComposerEnabled(false);
     renderChats();
@@ -1254,6 +1258,11 @@
       return;
     }
     if (event.key !== "Escape") return;
+    if (appShell.classList.contains("search-open")) {
+      appShell.classList.remove("search-open");
+      closeSearchResults();
+      return;
+    }
     const wallpaperOverlay = document.getElementById("wallpaperOverlay");
     const settingsOverlay = document.getElementById("settingsOverlay");
     const peerProfileOverlay = document.getElementById("peerProfileOverlay");
@@ -1321,7 +1330,12 @@
     event.stopPropagation();
     showToast("Это официальный аккаунт разработчика");
   }, true);
-  document.getElementById("searchFocus").addEventListener("click", () => elements.search.focus());
+  document.getElementById("searchFocus").addEventListener("click", () => {
+    if (window.matchMedia("(max-width: 700px)").matches && appShell.classList.contains("chat-selected")) {
+      appShell.classList.add("search-open");
+    }
+    elements.search.focus();
+  });
   document.getElementById("newChat").addEventListener("click", () => elements.search.focus());
 
   elements.search.addEventListener("input", () => {
@@ -1331,6 +1345,7 @@
   elements.search.addEventListener("focus", searchUsers);
   document.addEventListener("click", event => {
     if (!event.target.closest(".search-wrap")) closeSearchResults();
+    if (!event.target.closest(".search-wrap, #searchFocus")) appShell.classList.remove("search-open");
     if (!event.target.closest("#stickerPanel") && !event.target.closest("#stickerButton")) {
       elements.stickerPanel.classList.remove("open");
     }

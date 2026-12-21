@@ -969,9 +969,11 @@
       .profile-strip { justify-content: center; padding: 12px 8px; }
       .profile-strip .avatar { width: 42px; height: 42px; }
       .topbar { height: 69px; padding: 0 13px; }
-      .search-wrap { position: fixed; z-index: 7; top: 74px; left: 88px; width: min(250px, calc(100vw - 106px)); }
+      .search-wrap { position: fixed; z-index: 7; top: 78px; left: 88px; width: min(250px, calc(100vw - 106px)); }
       .search-wrap .search { height: 38px; }
       .search-results { top: calc(100% + 4px); }
+      .app-shell.chat-selected .search-wrap { display: none; }
+      .app-shell.chat-selected.search-open .search-wrap { display: block; }
       .messages { padding-right: 15px; padding-left: 15px; }
       .composer { gap: 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
       .composer-input { height: 42px; padding: 0 11px; }
@@ -1001,6 +1003,7 @@
       .contact > div:last-child { min-width: 0; max-width: 56px; }
       .contact-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .contact-status, .top-actions #searchFocus { display: none; }
+      .top-actions #searchFocus { display: grid; }
       .search-wrap { left: 73px; width: min(230px, calc(100vw - 88px)); }
       .setting-row { align-items: flex-start; flex-direction: column; gap: 9px; }
       .setting-control { width: 100%; justify-content: flex-start; }

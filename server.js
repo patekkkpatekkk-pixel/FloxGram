@@ -26,6 +26,7 @@ const FLOXSTARS_GIFTS = new Map([
   ["diamond", { starsCost: 100 }]
 ]);
 const SESSION_COOKIE = "floxgram_session";
+const USERNAME_TAKEN_MESSAGE = "Этот username уже занят";
 const activeSockets = new Map();
 let supabase;
 
@@ -201,6 +202,17 @@ function validateProfile(input, includePassword = false) {
   return { firstName, lastName, username, avatar };
 }
 
+async function ensureUsernameAvailable(username, excludingUserId) {
+  let query = supabase
+    .from("users")
+    .select("id")
+    .eq("username", username);
+  if (excludingUserId !== undefined) query = query.neq("id", excludingUserId);
+  const { data, error } = await query.limit(1).maybeSingle();
+  if (error) throw error;
+  if (data) throw new HttpError(409, USERNAME_TAKEN_MESSAGE);
+}
+
 async function createSession(response, userId) {
   const token = crypto.randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400_000);
@@ -294,6 +306,7 @@ async function handleApi(request, response, url) {
     if (profile.username === "wnepatek") {
       throw new HttpError(409, "Это имя пользователя зарезервировано");
     }
+    await ensureUsernameAvailable(profile.username);
     const salt = crypto.randomBytes(16).toString("hex");
     const passwordHash = await scrypt(input.password, salt, 64);
     let data;
@@ -313,7 +326,7 @@ async function handleApi(request, response, url) {
       if (result.error) throw result.error;
       data = result.data;
     } catch (error) {
-      if (error.code === "23505") throw new HttpError(409, "Это имя пользователя уже занято");
+      if (error.code === "23505") throw new HttpError(409, USERNAME_TAKEN_MESSAGE);
       throw error;
     }
     await createSession(response, data.id);
@@ -558,6 +571,7 @@ async function handleApi(request, response, url) {
     if (profile.username === "wnepatek" && !user.isVerified) {
       throw new HttpError(409, "Это имя пользователя зарезервировано");
     }
+    await ensureUsernameAvailable(profile.username, user.id);
     try {
       const { data, error } = await supabase
         .from("users")
@@ -573,7 +587,7 @@ async function handleApi(request, response, url) {
       if (error) throw error;
       return sendJson(response, 200, { user: publicUser(data) });
     } catch (error) {
-      if (error.code === "23505") throw new HttpError(409, "Это имя пользователя уже занято");
+      if (error.code === "23505") throw new HttpError(409, USERNAME_TAKEN_MESSAGE);
       throw error;
     }
   }

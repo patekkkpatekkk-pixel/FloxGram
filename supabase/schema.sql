@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS public.users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique_idx ON public.users (username);
+
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS is_pro BOOLEAN NOT NULL DEFAULT false;
 

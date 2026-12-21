@@ -213,7 +213,42 @@
     .avatar.rose { background: linear-gradient(145deg, #e4a5ab, #a56580); }
     .avatar.amber { background: linear-gradient(145deg, #ecc687, #ad7955); }
     .avatar.violet { background: linear-gradient(145deg, #bba8e9, #7765ab); }
+    .avatar-frame {
+      position: relative;
+      display: grid;
+      width: 100%;
+      height: 100%;
+      place-items: center;
+      overflow: hidden;
+      padding: 3px;
+      border-radius: inherit;
+      background: var(--avatar-bg-color);
+    }
+    .avatar-frame::before, .avatar-frame::after {
+      position: absolute;
+      right: 0;
+      left: 0;
+      display: flex;
+      justify-content: space-around;
+      content: var(--avatar-bg-pattern);
+      font-size: clamp(7px, 22%, 11px);
+      line-height: 1;
+      pointer-events: none;
+    }
+    .avatar-frame::before { top: 1px; }
+    .avatar-frame::after { bottom: 1px; }
+    .avatar-frame[data-avatar-bg="blue"] { --avatar-bg-color: #5799e8; }
+    .avatar-frame[data-avatar-bg="gray"] { --avatar-bg-color: #818b9b; }
+    .avatar-frame[data-avatar-bg="orange"] { --avatar-bg-color: #e58d45; }
+    .avatar-frame[data-avatar-bg="green"] { --avatar-bg-color: #48a877; }
+    .avatar-frame[data-avatar-bg="snowflakes"] { --avatar-bg-color: #5799e8; --avatar-bg-pattern: "❄️ ❄️"; }
+    .avatar-frame[data-avatar-bg="bears"] { --avatar-bg-color: #b7835e; --avatar-bg-pattern: "🧸 🧸"; }
+    .avatar-frame[data-avatar-bg="hearts"] { --avatar-bg-color: #d86e8b; --avatar-bg-pattern: "❤️ ❤️"; }
+    .avatar-frame[data-avatar-bg="stars"] { --avatar-bg-color: #b58bdf; --avatar-bg-pattern: "✨ ✨"; }
+    .avatar-frame[data-avatar-bg="flowers"] { --avatar-bg-color: #e38eac; --avatar-bg-pattern: "🌸 🌸"; }
+    .avatar-core { z-index: 1; display: grid; width: 74%; height: 74%; overflow: hidden; place-items: center; border-radius: 28%; background: #39435a; }
     .avatar img, .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-core img { border-radius: inherit; }
     .chat-copy { min-width: 0; flex: 1; }
     .chat-title-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
     .chat-name { display: inline-flex; min-width: 0; align-items: center; gap: 5px; overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
@@ -810,6 +845,26 @@
     }
     .color-choice[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 3px; }
     .color-choice:disabled, .wallpaper-choice:disabled { cursor: not-allowed; opacity: .58; }
+    .avatar-bg-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .avatar-bg-setting { flex-wrap: wrap; }
+    .avatar-bg-setting .setting-copy { flex: 1 1 130px; }
+    .avatar-bg-setting .avatar-bg-options { min-width: 0; flex: 1 1 190px; justify-content: flex-start; }
+    .avatar-bg-choice {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      padding: 0;
+      border: 2px solid rgb(255 255 255 / 25%);
+      border-radius: 50%;
+      background: var(--avatar-bg-swatch);
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .avatar-bg-choice[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .avatar-bg-choice:disabled { cursor: not-allowed; opacity: .45; }
+    .avatar-bg-locked { display: block; margin-top: 6px; color: #f0c77c; font-size: 10px; }
     .theme-picker { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: rgb(0 0 0 / 12%); }
     .theme-choice { padding: 7px 10px; border: 0; border-radius: 9px; background: transparent; color: #9daac5; font-size: 10px; cursor: pointer; }
     .theme-choice[aria-pressed="true"] { background: var(--panel-soft); color: var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / 16%); }
@@ -1165,11 +1220,27 @@
             <li>4 эксклюзивные темы обоев</li>
             <li>Увеличенный размер текста сообщений — до 30 px</li>
             <li>Расширенная палитра цветов имени</li>
+            <li>Фоны аватарки</li>
             <li>Подписка на 30 дней за 300 ⭐</li>
           </ul>
           <div class="setting-row">
             <div class="setting-copy"><span class="setting-label">Статус подписки</span><span class="setting-hint flox-pro-status" id="floxProStatus">Подписка Flox Pro не активна</span></div>
             <div class="setting-control"><button class="setting-action" id="purchaseFloxPro" type="button">Купить Flox Pro за 300 ⭐</button></div>
+          </div>
+          <div class="setting-row avatar-bg-setting">
+            <div class="setting-copy"><span class="setting-label">Фон аватарки</span><span class="setting-hint">Однотонный или с эмодзи вокруг фото</span><span class="avatar-bg-locked" id="avatarBgLocked" hidden>Доступно только для Flox Pro</span></div>
+            <div class="setting-control avatar-bg-options" id="avatarBgChoices" role="group" aria-label="Фон аватарки">
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="" style="--avatar-bg-swatch:#39435a" aria-label="Без фона" title="Без фона" aria-pressed="false"></button>
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="blue" style="--avatar-bg-swatch:#5799e8" aria-label="Голубой" title="Голубой" aria-pressed="false"></button>
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="gray" style="--avatar-bg-swatch:#818b9b" aria-label="Серый" title="Серый" aria-pressed="false"></button>
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="orange" style="--avatar-bg-swatch:#e58d45" aria-label="Оранжевый" title="Оранжевый" aria-pressed="false"></button>
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="green" style="--avatar-bg-swatch:#48a877" aria-label="Зелёный" title="Зелёный" aria-pressed="false"></button>
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="snowflakes" style="--avatar-bg-swatch:#5799e8" aria-label="Снежинки" title="Снежинки">❄️</button>
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="bears" style="--avatar-bg-swatch:#b7835e" aria-label="Мишки" title="Мишки">🧸</button>
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="hearts" style="--avatar-bg-swatch:#d86e8b" aria-label="Сердечки" title="Сердечки">❤️</button>
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="stars" style="--avatar-bg-swatch:#b58bdf" aria-label="Звёзды" title="Звёзды">✨</button>
+              <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="flowers" style="--avatar-bg-swatch:#e38eac" aria-label="Цветы" title="Цветы">🌸</button>
+            </div>
           </div>
         </div>
       </section>

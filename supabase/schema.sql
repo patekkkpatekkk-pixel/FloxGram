@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   first_name VARCHAR(40) NOT NULL,
   last_name VARCHAR(40) NOT NULL DEFAULT '',
   avatar TEXT,
+  avatar_bg VARCHAR(24),
   password_salt VARCHAR(32) NOT NULL,
   password_hash VARCHAR(128) NOT NULL,
   is_pro BOOLEAN NOT NULL DEFAULT false,
@@ -16,6 +17,9 @@ ALTER TABLE public.users
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS pro_expires_at TIMESTAMPTZ;
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS avatar_bg VARCHAR(24);
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS collectible_usernames TEXT[] NOT NULL DEFAULT '{}';

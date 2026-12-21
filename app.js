@@ -9,6 +9,9 @@
     { type: "teddy_bear", name: "Мишка", emoji: "🧸", starsCost: 50 },
     { type: "diamond", name: "Бриллиант", emoji: "💎", starsCost: 100 }
   ];
+  const avatarBackgrounds = new Set([
+    "blue", "gray", "orange", "green", "snowflakes", "bears", "hearts", "stars", "flowers"
+  ]);
   const elements = {
     chatList: document.getElementById("chatList"),
     chatCount: document.getElementById("chatCount"),
@@ -47,6 +50,7 @@
   let floxStarsBalance = "0";
   let dailyClicksToday = 0;
   let dailyClickPending = false;
+  let avatarBgPending = false;
   let dailyClickRefreshTimer = null;
   const defaultSettings = {
     messageTextSize: 16,
@@ -146,9 +150,14 @@
 
   function avatarMarkup(person, fallback = "❄️") {
     const photo = safeAvatar(person?.avatar);
-    if (photo) return `<img src="${photo}" alt="">`;
     const initial = person?.firstName?.trim()?.[0];
-    return `<span>${escapeHTML(initial || fallback)}</span>`;
+    const content = photo
+      ? `<img src="${photo}" alt="">`
+      : `<span>${escapeHTML(initial || fallback)}</span>`;
+    const background = isProUser(person) && avatarBackgrounds.has(person.avatarBg);
+    return background
+      ? `<span class="avatar-frame" data-avatar-bg="${person.avatarBg}"><span class="avatar-core">${content}</span></span>`
+      : content;
   }
 
   function showToast(message) {
@@ -414,6 +423,7 @@
     document.getElementById("username").value = user.username;
     avatarData = user.avatar || "";
     renderFloxProStatus();
+    renderAvatarBackgroundChoices();
   }
 
   function giftEmoji(giftType) {
@@ -489,6 +499,15 @@
       : "Подписка Flox Pro не активна";
     button.disabled = active || !user;
     button.textContent = active ? "Flox Pro уже активен" : "Купить Flox Pro за 300 ⭐";
+  }
+
+  function renderAvatarBackgroundChoices() {
+    const active = isProUser();
+    document.querySelectorAll("[data-avatar-bg-choice]").forEach(button => {
+      button.disabled = !active || avatarBgPending;
+      button.setAttribute("aria-pressed", String((button.dataset.avatarBgChoice || null) === (user?.avatarBg || null)));
+    });
+    document.getElementById("avatarBgLocked").hidden = active;
   }
 
   function chatPreview(chat) {
@@ -1097,6 +1116,32 @@
     } catch (error) {
       showToast(error.message);
       button.disabled = isProUser();
+    }
+  });
+  document.getElementById("avatarBgChoices").addEventListener("click", async event => {
+    const button = event.target.closest("[data-avatar-bg-choice]");
+    if (!button) return;
+    if (!isProUser()) {
+      showToast("Доступно только для Flox Pro");
+      return;
+    }
+    avatarBgPending = true;
+    renderAvatarBackgroundChoices();
+    try {
+      const avatarBg = button.dataset.avatarBgChoice || null;
+      const result = await api("/api/me/avatar-bg", {
+        method: "PUT",
+        body: JSON.stringify({ avatarBg })
+      });
+      user = result.user;
+      renderProfile();
+      await loadChats();
+      showToast("Фон аватарки обновлён");
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      avatarBgPending = false;
+      renderAvatarBackgroundChoices();
     }
   });
   document.getElementById("chooseWallpaperPhoto").addEventListener("click", () => {

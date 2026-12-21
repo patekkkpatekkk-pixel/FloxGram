@@ -15,9 +15,10 @@ const SESSION_DAYS = 30;
 const MAX_BODY_BYTES = 900_000;
 const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
-const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, avatar, is_verified, collectible_usernames, is_pro, pro_expires_at";
+const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, avatar, avatar_bg, is_verified, collectible_usernames, is_pro, pro_expires_at";
 const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"]);
 const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "🔥", "😮", "😢"]);
+const ALLOWED_AVATAR_BACKGROUNDS = new Set(["blue", "gray", "orange", "green", "snowflakes", "bears", "hearts", "stars", "flowers"]);
 const FLOXSTARS_GIFTS = new Map([
   ["rose", { starsCost: 15 }],
   ["heart", { starsCost: 25 }],
@@ -63,6 +64,7 @@ function publicUser(row) {
     firstName: row.first_name,
     lastName: row.last_name,
     avatar: row.avatar,
+    avatarBg: row.avatar_bg || null,
     isVerified: row.is_verified === true,
     collectibleUsernames: collectibleUsernamesFor(row),
     isPro: Boolean(isPro),
@@ -227,6 +229,7 @@ function safeUserQuery(row) {
     firstName: row.first_name,
     lastName: row.last_name,
     avatar: row.avatar,
+    avatarBg: row.avatar_bg || null,
     isVerified: row.is_verified === true,
     collectibleUsernames: collectibleUsernamesFor(row),
     isPro: Boolean(row.is_pro === true && row.pro_expires_at && Date.parse(row.pro_expires_at) > Date.now()),
@@ -351,6 +354,25 @@ async function handleApi(request, response, url) {
 
   const user = await getAuthenticatedUser(request);
   if (method === "GET" && route === "/api/me") return sendJson(response, 200, { user });
+
+  if (method === "PUT" && route === "/api/me/avatar-bg") {
+    const input = await readJson(request);
+    const avatarBg = input.avatarBg === "" || input.avatarBg === null ? null : input.avatarBg;
+    if (avatarBg !== null && (typeof avatarBg !== "string" || !ALLOWED_AVATAR_BACKGROUNDS.has(avatarBg))) {
+      throw new HttpError(400, "Неизвестный фон аватарки");
+    }
+    if (avatarBg !== null && !user.isPro) {
+      throw new HttpError(403, "Доступно только для Flox Pro");
+    }
+    const { data, error } = await supabase
+      .from("users")
+      .update({ avatar_bg: avatarBg })
+      .eq("id", user.id)
+      .select(PUBLIC_USER_COLUMNS)
+      .single();
+    if (error) throw error;
+    return sendJson(response, 200, { user: publicUser(data) });
+  }
 
   if (method === "GET" && route === "/api/floxstars") {
     const { data, error } = await supabase

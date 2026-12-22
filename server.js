@@ -332,6 +332,36 @@ async function getOrCreateConversation(userId, peerId) {
   return String(data.id);
 }
 
+async function fetchPinnedMessages(conversationId) {
+  const { data: pinnedRows, error: pinnedError } = await supabase
+    .from("pinned_messages")
+    .select("message_id, pinned_at")
+    .eq("chat_id", conversationId)
+    .order("pinned_at", { ascending: true });
+  if (pinnedError) throw pinnedError;
+  if (pinnedRows.length === 0) return [];
+
+  const { data: messages, error: messagesError } = await supabase
+    .from("messages")
+    .select("id, sender_id, kind, body, forwarded_from, created_at")
+    .in("id", pinnedRows.map(row => row.message_id));
+  if (messagesError) throw messagesError;
+  const messagesById = new Map(messages.map(message => [String(message.id), message]));
+  return pinnedRows.map(row => {
+    const message = messagesById.get(String(row.message_id));
+    if (!message) throw new Error(`Pinned message ${row.message_id} was not found`);
+    return {
+      messageId: String(message.id),
+      senderId: String(message.sender_id),
+      kind: message.kind,
+      body: message.body,
+      forwardedFrom: message.forwarded_from,
+      createdAt: message.created_at,
+      pinnedAt: row.pinned_at
+    };
+  });
+}
+
 async function handleApi(request, response, url) {
   const method = request.method;
   const route = url.pathname;
@@ -828,7 +858,7 @@ async function handleApi(request, response, url) {
       .or(`member_a.eq.${user.id},member_b.eq.${user.id}`)
       .maybeSingle();
     if (conversationError) throw conversationError;
-    if (!conversation) return sendJson(response, 200, { messages: [] });
+    if (!conversation) return sendJson(response, 200, { messages: [], pinnedMessages: [] });
     const { data: messages, error } = await supabase
       .from("messages")
       .select("id, sender_id, kind, body, forwarded_from, created_at")
@@ -836,7 +866,22 @@ async function handleApi(request, response, url) {
       .order("id", { ascending: false })
       .limit(100);
     if (error) throw error;
-    const messageIds = messages.map(message => message.id);
+    const pinnedMessages = await fetchPinnedMessages(conversation.id);
+    const messageIdsInHistory = new Set(messages.map(message => String(message.id)));
+    const missingPinnedMessageIds = pinnedMessages
+      .map(message => message.messageId)
+      .filter(id => !messageIdsInHistory.has(id));
+    const { data: olderPinnedMessages, error: olderPinnedMessagesError } = missingPinnedMessageIds.length
+      ? await supabase
+        .from("messages")
+        .select("id, sender_id, kind, body, forwarded_from, created_at")
+        .in("id", missingPinnedMessageIds)
+      : { data: [], error: null };
+    if (olderPinnedMessagesError) throw olderPinnedMessagesError;
+    const allMessages = [...messages, ...olderPinnedMessages].sort((left, right) =>
+      BigInt(left.id) < BigInt(right.id) ? -1 : BigInt(left.id) > BigInt(right.id) ? 1 : 0
+    );
+    const messageIds = allMessages.map(message => message.id);
     const { data: reactionRows, error: reactionsError } = messageIds.length
       ? await supabase
         .from("reactions")
@@ -846,7 +891,7 @@ async function handleApi(request, response, url) {
     if (reactionsError) throw reactionsError;
     const reactionsByMessage = summarizeReactions(reactionRows, user.id);
     return sendJson(response, 200, {
-      messages: messages.reverse().map(row => ({
+      messages: allMessages.map(row => ({
         id: String(row.id),
         senderId: String(row.sender_id),
         kind: row.kind,
@@ -854,8 +899,62 @@ async function handleApi(request, response, url) {
         forwardedFrom: row.forwarded_from,
         createdAt: row.created_at,
         reactions: reactionsByMessage.get(String(row.id)) || []
-      }))
+      })),
+      pinnedMessages
     });
+  }
+
+  const pinMessageRoute = route.match(/^\/api\/messages\/(\d+)\/pin$/);
+  if ((method === "POST" || method === "DELETE") && pinMessageRoute) {
+    if (BigInt(pinMessageRoute[1]) > 9_223_372_036_854_775_807n) {
+      throw new HttpError(404, "Сообщение не найдено");
+    }
+    const { data: message, error: messageError } = await supabase
+      .from("messages")
+      .select("id, conversation_id")
+      .eq("id", pinMessageRoute[1])
+      .maybeSingle();
+    if (messageError) throw messageError;
+    if (!message) throw new HttpError(404, "Сообщение не найдено");
+
+    const { data: conversation, error: conversationError } = await supabase
+      .from("conversations")
+      .select("member_a, member_b")
+      .eq("id", message.conversation_id)
+      .maybeSingle();
+    if (conversationError) throw conversationError;
+    if (!conversation ||
+      ![String(conversation.member_a), String(conversation.member_b)].includes(user.id)) {
+      throw new HttpError(404, "Сообщение не найдено");
+    }
+
+    if (method === "POST") {
+      const { error } = await supabase
+        .from("pinned_messages")
+        .upsert(
+          { chat_id: message.conversation_id, message_id: message.id },
+          { onConflict: "chat_id,message_id", ignoreDuplicates: true }
+        );
+      if (error) throw error;
+    } else {
+      const { error } = await supabase
+        .from("pinned_messages")
+        .delete()
+        .eq("chat_id", message.conversation_id)
+        .eq("message_id", message.id);
+      if (error) throw error;
+    }
+
+    const pinnedMessages = await fetchPinnedMessages(message.conversation_id);
+    const update = {
+      type: "pinned_messages",
+      conversationId: String(message.conversation_id),
+      pinnedMessages
+    };
+    for (const userId of [String(conversation.member_a), String(conversation.member_b)]) {
+      for (const socket of activeSockets.get(userId) || []) sendSocketJson(socket, update);
+    }
+    return sendJson(response, 200, update);
   }
 
   const deleteMessageRoute = route.match(/^\/api\/messages\/(\d+)$/);
@@ -901,6 +1000,7 @@ async function handleApi(request, response, url) {
       .limit(1)
       .maybeSingle();
     if (lastMessageError) throw lastMessageError;
+    const pinnedMessages = await fetchPinnedMessages(message.conversation_id);
     const latestMessage = lastMessage
       ? { kind: lastMessage.kind, body: lastMessage.body, createdAt: lastMessage.created_at }
       : null;
@@ -908,7 +1008,8 @@ async function handleApi(request, response, url) {
       type: "message_deleted",
       conversationId: String(message.conversation_id),
       messageId: String(deletedMessage.id),
-      lastMessage: latestMessage
+      lastMessage: latestMessage,
+      pinnedMessages
     };
     for (const userId of [String(conversation.member_a), String(conversation.member_b)]) {
       for (const socket of activeSockets.get(userId) || []) sendSocketJson(socket, deletion);
@@ -917,7 +1018,8 @@ async function handleApi(request, response, url) {
       deleted: true,
       conversationId: deletion.conversationId,
       messageId: deletion.messageId,
-      lastMessage: latestMessage
+      lastMessage: latestMessage,
+      pinnedMessages
     });
   }
 
@@ -1228,7 +1330,7 @@ async function start() {
   let schemaError;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const schemaResults = await Promise.all(
-      ["users", "sessions", "conversations", "messages", "reactions", "floxstars", "daily_clicks", "gifts", "stories", "conversation_last_messages"]
+      ["users", "sessions", "conversations", "messages", "pinned_messages", "reactions", "floxstars", "daily_clicks", "gifts", "stories", "conversation_last_messages"]
         .map(table => supabase.from(table).select("*").limit(0))
     );
     schemaError = schemaResults.find(result => result.error)?.error;

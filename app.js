@@ -17,6 +17,7 @@
     chatList: document.getElementById("chatList"),
     chatCount: document.getElementById("chatCount"),
     messages: document.getElementById("messages"),
+    pinnedMessages: document.getElementById("pinnedMessages"),
     overlay: document.getElementById("setupOverlay"),
     setupForm: document.getElementById("setupForm"),
     search: document.getElementById("search"),
@@ -51,6 +52,7 @@
   let authMode = "register";
   let editingProfile = false;
   let currentMessages = [];
+  let currentPinnedMessages = [];
   let forwardingMessageId = null;
   let forwardSearchRequest = 0;
   let forwardPeopleById = new Map();
@@ -665,6 +667,9 @@
   }
 
   function renderWelcome() {
+    currentPinnedMessages = [];
+    currentMessages = [];
+    renderPinnedMessages();
     selectedPeer = null;
     elements.giftPanel.classList.remove("open");
     document.getElementById("contactName").textContent = "Новый диалог";
@@ -692,6 +697,7 @@
 
   function renderMessages(items, scrollToBottom = true) {
     currentMessages = items;
+    const pinnedIds = new Set(currentPinnedMessages.map(message => String(message.messageId)));
     if (!items.length) {
       elements.messages.innerHTML = `
         <div class="welcome-card">
@@ -731,12 +737,43 @@
               <button class="reaction-add" type="button" data-reaction-toggle aria-label="Добавить реакцию" title="Реакция">＋</button>
               <div class="reaction-picker">${picker}</div>
             </div>
-          <button class="forward-message" type="button" data-forward-message aria-label="Переслать сообщение">Переслать</button>
-          ${mine ? `<button class="delete-message" type="button" data-delete-message aria-label="Удалить сообщение" title="Удалить сообщение у всех">Удалить</button>` : ""}
+          <div class="message-actions">
+            <button class="pin-message" type="button" data-pin-message aria-label="${pinnedIds.has(String(message.id)) ? "Открепить сообщение" : "Закрепить сообщение"}">${pinnedIds.has(String(message.id)) ? "📌 Открепить" : "📌 Закрепить"}</button>
+            <button class="forward-message" type="button" data-forward-message aria-label="Переслать сообщение">Переслать</button>
+            ${mine ? `<button class="delete-message" type="button" data-delete-message aria-label="Удалить сообщение" title="Удалить сообщение у всех">Удалить</button>` : ""}
+          </div>
           <div class="message-meta"><span>${escapeHTML(timeLabel(message.createdAt))}</span>${mine ? "<span>✓✓</span>" : ""}</div>
         </div>`;
     }).join("");
     if (scrollToBottom) scrollMessagesToBottom();
+  }
+
+  function pinnedMessagePreview(message) {
+    if (message.kind === "image") return "📷 Фото";
+    if (message.kind === "sticker") return message.body;
+    if (message.kind === "gift") return "🎁 Подарок";
+    const text = String(message.body || "").replace(/\s+/g, " ").trim();
+    return text.length > 120 ? `${text.slice(0, 120)}…` : text;
+  }
+
+  function renderPinnedMessages() {
+    elements.pinnedMessages.hidden = currentPinnedMessages.length === 0;
+    elements.pinnedMessages.innerHTML = currentPinnedMessages.length
+      ? `<div class="pinned-messages-heading">📌 Закреплённые сообщения · ${currentPinnedMessages.length}</div>${currentPinnedMessages.map(message => `
+        <div class="pinned-message-row">
+          <button class="pinned-message-link" type="button" data-scroll-pinned="${escapeHTML(message.messageId)}">
+            <span>${escapeHTML(pinnedMessagePreview(message))}</span>
+          </button>
+          <button class="pinned-message-remove" type="button" data-unpin-message="${escapeHTML(message.messageId)}" aria-label="Открепить сообщение" title="Открепить">×</button>
+        </div>`).join("")}`
+      : "";
+  }
+
+  function applyPinnedMessages(conversationId, pinnedMessages) {
+    if (selectedConversationId !== String(conversationId)) return;
+    currentPinnedMessages = pinnedMessages;
+    renderPinnedMessages();
+    renderMessages(currentMessages, false);
   }
 
   function syncVisualViewport() {
@@ -838,10 +875,14 @@
     }
   }
 
-  function applyMessageDeletion(conversationId, messageId, lastMessage) {
+  function applyMessageDeletion(conversationId, messageId, lastMessage, pinnedMessages) {
     const conversation = String(conversationId);
     if (selectedConversationId === conversation) {
       currentMessages = currentMessages.filter(message => String(message.id) !== String(messageId));
+      currentPinnedMessages = pinnedMessages || currentPinnedMessages.filter(message =>
+        String(message.messageId) !== String(messageId)
+      );
+      renderPinnedMessages();
       renderMessages(currentMessages, false);
     }
     const chat = chats.find(item => String(item.conversationId) === conversation);
@@ -859,7 +900,20 @@
     button.disabled = true;
     try {
       const result = await api(`/api/messages/${encodeURIComponent(messageId)}`, { method: "DELETE" });
-      applyMessageDeletion(result.conversationId, result.messageId, result.lastMessage);
+      applyMessageDeletion(result.conversationId, result.messageId, result.lastMessage, result.pinnedMessages);
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message);
+    }
+  }
+
+  async function togglePinnedMessage(messageId, pinned, button) {
+    button.disabled = true;
+    try {
+      const result = await api(`/api/messages/${encodeURIComponent(messageId)}/pin`, {
+        method: pinned ? "DELETE" : "POST"
+      });
+      applyPinnedMessages(result.conversationId, result.pinnedMessages);
     } catch (error) {
       button.disabled = false;
       showToast(error.message);
@@ -879,6 +933,10 @@
     const chat = chats.find(item => String(item.conversationId) === String(conversationId));
     if (!chat) return;
     selectedConversationId = String(conversationId);
+    currentPinnedMessages = [];
+    currentMessages = [];
+    renderPinnedMessages();
+    renderMessages([]);
     appShell.classList.add("chat-selected");
     appShell.classList.remove("search-open");
     selectedPeer = chat;
@@ -903,7 +961,11 @@
     renderChats();
     try {
       const result = await api(`/api/chats/${encodeURIComponent(conversationId)}/messages`);
-      if (selectedConversationId === String(conversationId)) renderMessages(result.messages);
+      if (selectedConversationId === String(conversationId)) {
+        currentPinnedMessages = result.pinnedMessages;
+        renderPinnedMessages();
+        renderMessages(result.messages);
+      }
     } catch (error) {
       showToast(error.message);
     }
@@ -959,7 +1021,9 @@
           }
         }
       } else if (payload.type === "message_deleted") {
-        applyMessageDeletion(payload.conversationId, payload.messageId, payload.lastMessage);
+        applyMessageDeletion(payload.conversationId, payload.messageId, payload.lastMessage, payload.pinnedMessages);
+      } else if (payload.type === "pinned_messages") {
+        applyPinnedMessages(payload.conversationId, payload.pinnedMessages);
       } else if (payload.type === "user_status") {
         applyUserStatus(payload.userId, payload.status);
       } else if (payload.type === "error") {
@@ -1634,6 +1698,16 @@
   });
 
   elements.messages.addEventListener("click", event => {
+    const pinButton = event.target.closest?.("[data-pin-message]");
+    if (pinButton) {
+      const messageElement = pinButton.closest("[data-message]");
+      if (!messageElement) return;
+      const pinned = currentPinnedMessages.some(message =>
+        String(message.messageId) === String(messageElement.dataset.message)
+      );
+      togglePinnedMessage(messageElement.dataset.message, pinned, pinButton);
+      return;
+    }
     const deleteButton = event.target.closest?.("[data-delete-message]");
     if (deleteButton) {
       const messageElement = deleteButton.closest("[data-message]");
@@ -1661,6 +1735,19 @@
     if (!reactionEmojis.includes(emoji)) return;
     messageElement.querySelector(".reaction-picker").classList.remove("open");
     toggleReaction(messageElement.dataset.message, emoji);
+  });
+
+  elements.pinnedMessages.addEventListener("click", event => {
+    const unpinButton = event.target.closest?.("[data-unpin-message]");
+    if (unpinButton) {
+      togglePinnedMessage(unpinButton.dataset.unpinMessage, true, unpinButton);
+      return;
+    }
+    const pinnedLink = event.target.closest?.("[data-scroll-pinned]");
+    if (pinnedLink) {
+      elements.messages.querySelector(`[data-message="${CSS.escape(pinnedLink.dataset.scrollPinned)}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
   });
 
   elements.messageInput.addEventListener("focus", () => {

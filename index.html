@@ -368,6 +368,14 @@
       font-size: 10px;
     }
     .messages { display: flex; min-height: 0; flex: 1 1 0%; flex-direction: column; gap: 12px; overflow-y: auto; padding: 16px clamp(18px, 8vw, 100px) 25px; }
+    .pinned-messages { display: flex; flex: 0 0 auto; flex-direction: column; gap: 3px; max-height: 150px; overflow-y: auto; padding: 8px clamp(18px, 8vw, 100px); border-bottom: 1px solid rgb(136 224 208 / 15%); background: rgb(19 31 48 / 88%); }
+    .pinned-messages[hidden] { display: none; }
+    .pinned-messages-heading { padding: 0 8px 3px; color: #a9d8cd; font-size: 10px; font-weight: 700; }
+    .pinned-message-row { display: flex; min-width: 0; align-items: center; gap: 8px; }
+    .pinned-message-link { min-width: 0; flex: 1; overflow: hidden; padding: 4px 8px; border: 0; background: transparent; color: #edf2ff; font: inherit; font-size: 11px; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+    .pinned-message-link:hover { color: #a9d8cd; }
+    .pinned-message-remove { width: 25px; height: 25px; flex: 0 0 auto; border: 0; border-radius: 50%; background: transparent; color: #aab7ca; font-size: 18px; cursor: pointer; }
+    .pinned-message-remove:hover { background: rgb(255 255 255 / 9%); color: white; }
     .message { max-width: min(420px, 83%); align-self: flex-start; }
     .message.mine { align-self: flex-end; }
     .bubble {
@@ -385,9 +393,12 @@
     .message-meta { display: flex; justify-content: flex-end; gap: 5px; align-items: center; margin-top: 4px; color: #93a6b8; font-size: 9px; }
     .mine .message-meta { color: #b7ddd5; }
     .forwarded-label { margin: 0 0 5px; color: #a9d8cd; font-size: 10px; font-weight: 650; }
-    .forward-message { margin-top: 4px; padding: 2px 0; border: 0; background: transparent; color: #a9d8cd; font: inherit; font-size: 10px; cursor: pointer; }
+    .message-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .forward-message, .pin-message { margin-top: 4px; padding: 2px 0; border: 0; background: transparent; color: #a9d8cd; font: inherit; font-size: 10px; cursor: pointer; }
     .forward-message:hover { color: white; text-decoration: underline; }
-    .delete-message { margin: 4px 0 0 10px; padding: 2px 0; border: 0; background: transparent; color: #e69b9b; font: inherit; font-size: 10px; cursor: pointer; }
+    .pin-message:hover { color: white; text-decoration: underline; }
+    .pin-message:disabled, .pinned-message-remove:disabled { opacity: .6; cursor: wait; }
+    .delete-message { margin-top: 4px; padding: 2px 0; border: 0; background: transparent; color: #e69b9b; font: inherit; font-size: 10px; cursor: pointer; }
     .delete-message:hover { color: #ffb4b4; text-decoration: underline; }
     .delete-message:disabled { opacity: .6; cursor: wait; }
     .message-reactions { position: relative; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 5px; }
@@ -981,6 +992,9 @@
     body.light-theme .chat-item.active { background: linear-gradient(105deg, rgb(116 202 186 / 24%), rgb(116 202 186 / 10%)); }
     body.light-theme .chat-area { background: var(--chat-wallpaper, linear-gradient(135deg, #f1f8f6, #edf2f8)); }
     body.light-theme .winter-note, body.light-theme .bubble { background-color: #fff; color: #30464d; }
+    body.light-theme .pinned-messages { background-color: #fff; }
+    body.light-theme .pinned-message-link { color: #30464d; }
+    body.light-theme .pinned-messages-heading { color: #287e72; }
     body.light-theme .mine .bubble { background: linear-gradient(135deg, #b6e9dc, #a4d8d0); color: #183a39; }
     body.light-theme .message-meta { color: #71858b; }
     body.light-theme .reaction-chip, body.light-theme .reaction-add { border-color: rgb(33 72 77 / 16%); background: rgb(255 255 255 / 82%); color: #334b50; }
@@ -1134,6 +1148,7 @@
       <section class="chat-area">
         <div class="snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="winter-note">❄️ &nbsp; Новогоднее настроение уже в чате &nbsp; ❄️</div>
+        <div class="pinned-messages" id="pinnedMessages" aria-label="Закреплённые сообщения" hidden></div>
         <div class="messages" id="messages" aria-live="polite">
           <div class="welcome-card">
             <div class="welcome-emoji">💌</div>

@@ -252,6 +252,7 @@
     .chat-copy { min-width: 0; flex: 1; }
     .chat-title-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
     .chat-name { display: inline-flex; min-width: 0; align-items: center; gap: 5px; overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .user-status { max-width: 120px; flex: 0 1 auto; overflow: hidden; color: #a7b6cb; font-size: 10px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
     .chat-time { flex: 0 0 auto; color: #8491ab; font-size: 10px; }
     .chat-preview-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 5px; }
     .chat-preview { overflow: hidden; color: #9ba8c0; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
@@ -267,6 +268,7 @@
     .profile-strip .avatar { width: 38px; height: 38px; border-radius: 13px; font-size: 17px; }
     .my-name { display: flex; align-items: center; gap: 5px; overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
     .profile-strip .my-name { color: var(--name-color, inherit); }
+    .profile-strip .user-status { color: #a7b6cb; }
     .my-handle { margin-top: 3px; color: var(--muted); font-size: 10px; }
     .verified-badge {
       display: inline-grid;
@@ -328,6 +330,8 @@
     .contact-name-button:disabled { cursor: default; }
     .contact-name { display: block; overflow: hidden; font-size: 14px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
     .contact-status { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: #93a2bb; font-size: 11px; }
+    .contact-user-status { max-width: 220px; overflow: hidden; color: #c4d2e6; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .contact-user-status[hidden] { display: none; }
     .contact-aliases { margin-top: 3px; color: #93a2bb; font-size: 10px; }
     .contact-aliases[hidden] { display: none; }
     .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #7de1bd; box-shadow: 0 0 10px #7de1bd; }
@@ -649,8 +653,20 @@
       color: var(--text);
       font-size: 12px;
     }
-    .field input:focus { border-color: rgb(136 224 208 / 58%); }
+    .field input:focus, .field select:focus { border-color: rgb(136 224 208 / 58%); }
     .field input::placeholder { color: #687691; }
+    .field select {
+      width: 100%;
+      height: 43px;
+      padding: 0 10px;
+      outline: none;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #10182a;
+      color: var(--text);
+      font-size: 12px;
+    }
+    .status-fields { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 9px; }
     .setup-submit {
       width: 100%;
       height: 46px;
@@ -780,6 +796,8 @@
     .peer-profile-name-row { display: flex; justify-content: center; align-items: center; gap: 7px; }
     .peer-profile-name { margin: 0; overflow-wrap: anywhere; font-size: 21px; }
     .peer-profile-username { margin-top: 7px; color: var(--muted); font-size: 12px; }
+    .profile-status { margin-top: 7px; color: #c4d2e6; font-size: 12px; overflow-wrap: anywhere; }
+    .profile-status[hidden] { display: none; }
     .peer-profile-aliases { margin-top: 12px; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
     .peer-profile-aliases[hidden] { display: none; }
     .peer-profile-gifts { margin-top: 21px; text-align: left; }
@@ -928,7 +946,7 @@
     body.light-theme .profile-strip, body.light-theme .topbar, body.light-theme .sidebar { border-color: rgb(35 65 72 / 12%); }
     body.light-theme .side-top, body.light-theme .profile-strip { background: rgb(255 255 255 / 54%); }
     body.light-theme .list-heading { color: #607880; }
-    body.light-theme .list-heading span:last-child, body.light-theme .chat-time, body.light-theme .contact-status, body.light-theme .chat-preview { color: #71858b; }
+    body.light-theme .list-heading span:last-child, body.light-theme .chat-time, body.light-theme .contact-status, body.light-theme .chat-preview, body.light-theme .user-status, body.light-theme .contact-user-status, body.light-theme .profile-status { color: #71858b; }
     body.light-theme .chat-item:hover { background: rgb(43 118 105 / 7%); }
     body.light-theme .chat-item.active { background: linear-gradient(105deg, rgb(116 202 186 / 24%), rgb(116 202 186 / 10%)); }
     body.light-theme .chat-area { background: var(--chat-wallpaper, linear-gradient(135deg, #f1f8f6, #edf2f8)); }
@@ -1061,6 +1079,7 @@
             <div class="contact-title-row">
               <button type="button" class="contact-name-button" id="contactProfileButton" disabled><span class="contact-name" id="contactName">Зимняя почта</span></button>
               <span id="contactVerifiedBadge"></span>
+              <span class="contact-user-status" id="contactUserStatus" hidden></span>
             </div>
             <div class="contact-status"><span class="online-dot"></span><span id="contactStatus">найдите пользователя по username</span></div>
             <div class="contact-aliases" id="contactAliases" hidden></div>
@@ -1146,6 +1165,19 @@
         <span class="field-label">Имя пользователя</span>
         <input id="username" maxlength="24" autocomplete="username" placeholder="например, winter_friend" pattern="[A-Za-z0-9_]{3,24}" required>
       </label>
+      <label class="field registration-only">
+        <span class="field-label">Статус</span>
+        <span class="status-fields">
+          <select id="statusEmoji" aria-label="Эмодзи статуса">
+            <option value="">Без эмодзи</option>
+            <option>😎</option><option>🔥</option><option>🎮</option><option>📚</option>
+            <option>😴</option><option>🎧</option><option>💼</option><option>🏖️</option>
+            <option>🍕</option><option>✈️</option><option>💪</option><option>🌟</option>
+            <option>❤️</option><option>☕️</option><option>🎨</option><option>🐾</option>
+          </select>
+          <input id="statusText" maxlength="60" placeholder="Короткий текст (до 30 символов)" autocomplete="off">
+        </span>
+      </label>
       <section class="profile-gifts-section" id="myGiftsSection" hidden aria-labelledby="myGiftsHeading">
         <h2 class="profile-gifts-heading" id="myGiftsHeading">Мои подарки</h2>
         <div class="profile-gifts-list" id="myGiftsList" aria-live="polite"></div>
@@ -1170,6 +1202,7 @@
         <span id="peerProfileVerified"></span>
       </div>
       <div class="peer-profile-username" id="peerProfileUsername"></div>
+      <div class="profile-status" id="peerProfileStatus" hidden></div>
       <div class="peer-profile-aliases" id="peerProfileAliases" hidden></div>
       <section class="peer-profile-gifts" aria-labelledby="peerGiftsHeading">
         <h3 class="profile-gifts-heading" id="peerGiftsHeading">Подарки</h3>

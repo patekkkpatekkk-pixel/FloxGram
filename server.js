@@ -15,9 +15,10 @@ const SESSION_DAYS = 30;
 const MAX_BODY_BYTES = 900_000;
 const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
-const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, avatar, avatar_bg, is_verified, collectible_usernames, is_pro, pro_expires_at";
+const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, is_verified, collectible_usernames, is_pro, pro_expires_at";
 const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"]);
 const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "🔥", "😮", "😢"]);
+const ALLOWED_STATUS_EMOJIS = new Set(["😎", "🔥", "🎮", "📚", "😴", "🎧", "💼", "🏖️", "🍕", "✈️", "💪", "🌟", "❤️", "☕️", "🎨", "🐾"]);
 const ALLOWED_AVATAR_BACKGROUNDS = new Set(["blue", "gray", "orange", "green", "snowflakes", "bears", "hearts", "stars", "flowers"]);
 const FLOXSTARS_GIFTS = new Map([
   ["rose", { starsCost: 15 }],
@@ -64,6 +65,7 @@ function publicUser(row) {
     username: row.username,
     firstName: row.first_name,
     lastName: row.last_name,
+    status: row.status || "",
     avatar: row.avatar,
     avatarBg: row.avatar_bg || null,
     isVerified: row.is_verified === true,
@@ -180,6 +182,8 @@ function validateProfile(input, includePassword = false) {
   const firstName = typeof input.firstName === "string" ? input.firstName.trim() : "";
   const lastName = typeof input.lastName === "string" ? input.lastName.trim() : "";
   const username = normalizeUsername(typeof input.username === "string" ? input.username : "");
+  const statusEmoji = input.statusEmoji === undefined ? "" : input.statusEmoji;
+  const statusText = typeof input.statusText === "string" ? input.statusText.trim() : "";
   const avatar = input.avatar === "" || input.avatar == null ? null : input.avatar;
   if (!firstName || firstName.length > 40 || lastName.length > 40) {
     throw new HttpError(400, "Имя обязательно, максимум 40 символов");
@@ -187,6 +191,16 @@ function validateProfile(input, includePassword = false) {
   if (!/^[a-z0-9_]{3,24}$/.test(username)) {
     throw new HttpError(400, "Username: 3–24 латинских букв, цифр или знаков _");
   }
+  if ((input.statusEmoji !== undefined && typeof input.statusEmoji !== "string") ||
+    (!ALLOWED_STATUS_EMOJIS.has(statusEmoji) && statusEmoji !== "")) {
+    throw new HttpError(400, "Выберите эмодзи статуса из списка");
+  }
+  if ((input.statusText !== undefined && typeof input.statusText !== "string") || Array.from(statusText).length > 30) {
+    throw new HttpError(400, "Текст статуса должен содержать не более 30 символов");
+  }
+  const status = input.statusEmoji === undefined && input.statusText === undefined
+    ? undefined
+    : [statusEmoji, statusText].filter(Boolean).join(" ");
   if (avatar !== null && (
     typeof avatar !== "string" ||
     avatar.length > 700_000 ||
@@ -199,7 +213,7 @@ function validateProfile(input, includePassword = false) {
       throw new HttpError(400, "Пароль должен содержать от 8 до 128 байт");
     }
   }
-  return { firstName, lastName, username, avatar };
+  return { firstName, lastName, username, avatar, status };
 }
 
 async function ensureUsernameAvailable(username, excludingUserId) {
@@ -240,6 +254,7 @@ function safeUserQuery(row) {
     username: row.username,
     firstName: row.first_name,
     lastName: row.last_name,
+    status: row.status || "",
     avatar: row.avatar,
     avatarBg: row.avatar_bg || null,
     isVerified: row.is_verified === true,
@@ -317,6 +332,7 @@ async function handleApi(request, response, url) {
           username: profile.username,
           first_name: profile.firstName,
           last_name: profile.lastName,
+          status: profile.status || "",
           avatar: profile.avatar,
           password_salt: salt,
           password_hash: passwordHash.toString("hex")
@@ -579,12 +595,19 @@ async function handleApi(request, response, url) {
           username: profile.username,
           first_name: profile.firstName,
           last_name: profile.lastName,
+          ...(profile.status !== undefined ? { status: profile.status } : {}),
           avatar: profile.avatar
         })
         .eq("id", user.id)
         .select(PUBLIC_USER_COLUMNS)
         .single();
       if (error) throw error;
+      if (profile.status !== undefined && profile.status !== user.status) {
+        const statusUpdate = { type: "user_status", userId: user.id, status: profile.status };
+        for (const sockets of activeSockets.values()) {
+          for (const socket of sockets) sendSocketJson(socket, statusUpdate);
+        }
+      }
       return sendJson(response, 200, { user: publicUser(data) });
     } catch (error) {
       if (error.code === "23505") throw new HttpError(409, USERNAME_TAKEN_MESSAGE);

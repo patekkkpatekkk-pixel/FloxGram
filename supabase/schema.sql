@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   username VARCHAR(24) NOT NULL UNIQUE,
   first_name VARCHAR(40) NOT NULL,
   last_name VARCHAR(40) NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT '',
   avatar TEXT,
   avatar_bg VARCHAR(24),
   password_salt VARCHAR(32) NOT NULL,
@@ -22,6 +23,9 @@ ALTER TABLE public.users
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS avatar_bg VARCHAR(24);
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT '';
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS collectible_usernames TEXT[] NOT NULL DEFAULT '{}';

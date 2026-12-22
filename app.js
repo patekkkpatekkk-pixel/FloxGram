@@ -3,6 +3,7 @@
 (() => {
   const stickers = ["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"];
   const reactionEmojis = ["👍", "❤️", "😂", "🔥", "😮", "😢"];
+  const statusEmojis = ["😎", "🔥", "🎮", "📚", "😴", "🎧", "💼", "🏖️", "🍕", "✈️", "💪", "🌟", "❤️", "☕️", "🎨", "🐾"];
   const floxStarsGifts = [
     { type: "rose", name: "Роза", emoji: "🌹", starsCost: 15 },
     { type: "heart", name: "Сердце", emoji: "💝", starsCost: 25 },
@@ -409,7 +410,7 @@
   function renderProfile() {
     if (!user) return;
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
-    document.getElementById("myName").innerHTML = `${escapeHTML(fullName)}${verifiedBadgeMarkup(user, true)}${proBadgeMarkup(user)}`;
+    document.getElementById("myName").innerHTML = `${escapeHTML(fullName)}${verifiedBadgeMarkup(user, true)}${proBadgeMarkup(user)}${userStatusMarkup(user.status)}`;
     document.getElementById("myHandle").textContent = "@" + user.username;
     const collectibleNames = collectibleUsernames(user);
     const collectibleLine = document.getElementById("collectibleUsernamesProfile");
@@ -422,9 +423,22 @@
     document.getElementById("firstName").value = user.firstName;
     document.getElementById("lastName").value = user.lastName || "";
     document.getElementById("username").value = user.username;
+    const savedStatus = parseUserStatus(user.status);
+    document.getElementById("statusEmoji").value = savedStatus.emoji;
+    document.getElementById("statusText").value = savedStatus.text;
     avatarData = user.avatar || "";
     renderFloxProStatus();
     renderAvatarBackgroundChoices();
+  }
+
+  function userStatusMarkup(status) {
+    return status ? `<span class="user-status">${escapeHTML(status)}</span>` : "";
+  }
+
+  function parseUserStatus(status) {
+    const value = typeof status === "string" ? status : "";
+    const emoji = statusEmojis.find(candidate => value.startsWith(candidate)) || "";
+    return { emoji, text: emoji ? value.slice(emoji.length).trimStart() : value };
   }
 
   function giftEmoji(giftType) {
@@ -531,7 +545,7 @@
       <button type="button" class="chat-item${String(chat.conversationId) === selectedConversationId ? " active" : ""}" data-conversation="${escapeHTML(chat.conversationId)}">
         <div class="avatar mint">${avatarMarkup(chat)}</div>
         <div class="chat-copy">
-          <div class="chat-title-row"><span class="chat-name">${escapeHTML([chat.firstName, chat.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(chat)}${proBadgeMarkup(chat)}</span><span class="chat-time">${escapeHTML(timeLabel(chat.lastMessageAt))}</span></div>
+          <div class="chat-title-row"><span class="chat-name">${escapeHTML([chat.firstName, chat.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(chat)}${proBadgeMarkup(chat)}${userStatusMarkup(chat.status)}</span><span class="chat-time">${escapeHTML(timeLabel(chat.lastMessageAt))}</span></div>
           <div class="chat-preview-row"><span class="chat-preview">${escapeHTML(chatPreview(chat))}</span></div>
         </div>
       </button>`).join("");
@@ -551,6 +565,8 @@
     elements.giftPanel.classList.remove("open");
     document.getElementById("contactName").textContent = "Новый диалог";
     document.getElementById("contactStatus").textContent = "найдите пользователя по username";
+    document.getElementById("contactUserStatus").textContent = "";
+    document.getElementById("contactUserStatus").hidden = true;
     document.getElementById("contactAliases").hidden = true;
     document.getElementById("contactVerifiedBadge").innerHTML = "";
     document.getElementById("contactAvatar").className = "avatar contact-avatar-button";
@@ -764,6 +780,9 @@
     selectedPeer = chat;
     document.getElementById("contactName").textContent = [chat.firstName, chat.lastName].filter(Boolean).join(" ");
     document.getElementById("contactStatus").textContent = `@${chat.username}`;
+    const contactUserStatus = document.getElementById("contactUserStatus");
+    contactUserStatus.textContent = chat.status || "";
+    contactUserStatus.hidden = !chat.status;
     const aliases = collectibleUsernames(chat);
     const contactAliases = document.getElementById("contactAliases");
     contactAliases.hidden = aliases.length === 0;
@@ -837,6 +856,8 @@
         }
       } else if (payload.type === "message_deleted") {
         applyMessageDeletion(payload.conversationId, payload.messageId, payload.lastMessage);
+      } else if (payload.type === "user_status") {
+        applyUserStatus(payload.userId, payload.status);
       } else if (payload.type === "error") {
         showToast(payload.message || "Не удалось отправить сообщение");
       }
@@ -983,6 +1004,27 @@
     setComposerEnabled(false);
   }
 
+  function applyUserStatus(userId, status) {
+    const normalizedId = String(userId);
+    if (user && String(user.id) === normalizedId) {
+      user.status = status;
+      renderProfile();
+    }
+    chats.forEach(chat => {
+      if (String(chat.id) === normalizedId) chat.status = status;
+    });
+    if (selectedPeer && String(selectedPeer.id) === normalizedId) {
+      selectedPeer.status = status;
+      const contactUserStatus = document.getElementById("contactUserStatus");
+      contactUserStatus.textContent = status;
+      contactUserStatus.hidden = !status;
+      const peerProfileStatus = document.getElementById("peerProfileStatus");
+      peerProfileStatus.textContent = status;
+      peerProfileStatus.hidden = !status;
+    }
+    renderChats();
+  }
+
   async function submitAuth(event) {
     event.preventDefault();
     const payload = {
@@ -993,6 +1035,8 @@
       payload.firstName = document.getElementById("firstName").value.trim();
       payload.lastName = document.getElementById("lastName").value.trim();
       payload.avatar = avatarData;
+      payload.statusEmoji = document.getElementById("statusEmoji").value;
+      payload.statusText = document.getElementById("statusText").value;
     }
     const endpoint = editingProfile ? "/api/me" : authMode === "login" ? "/api/auth/login" : "/api/auth/register";
     try {
@@ -1287,6 +1331,11 @@
   });
 
   elements.setupForm.addEventListener("submit", submitAuth);
+  document.getElementById("statusText").addEventListener("input", event => {
+    const input = event.currentTarget;
+    const characters = Array.from(input.value);
+    if (characters.length > 30) input.value = characters.slice(0, 30).join("");
+  });
   document.getElementById("authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
   document.getElementById("editProfile").addEventListener("click", openProfileEditor);
   document.getElementById("profileButton").addEventListener("click", openProfileEditor);
@@ -1305,6 +1354,9 @@
     document.getElementById("peerProfileName").textContent = fullName;
     document.getElementById("peerProfileVerified").innerHTML = `${verifiedBadgeMarkup(selectedPeer, true)}${proBadgeMarkup(selectedPeer)}`;
     document.getElementById("peerProfileUsername").textContent = `@${selectedPeer.username}`;
+    const peerProfileStatus = document.getElementById("peerProfileStatus");
+    peerProfileStatus.textContent = selectedPeer.status || "";
+    peerProfileStatus.hidden = !selectedPeer.status;
     const aliases = collectibleUsernames(selectedPeer);
     const peerAliases = document.getElementById("peerProfileAliases");
     peerAliases.hidden = aliases.length === 0;

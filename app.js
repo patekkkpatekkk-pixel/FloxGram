@@ -728,10 +728,14 @@
         </button>`).join("");
       const picker = reactionEmojis.map(emoji => `
         <button class="reaction-option" type="button" data-reaction-emoji="${escapeHTML(emoji)}" aria-label="${escapeHTML(emoji)}">${escapeHTML(emoji)}</button>`).join("");
+      const sender = mine ? user : selectedPeer;
       return `
         <div class="message${mine ? " mine" : ""}" data-message="${escapeHTML(message.id)}">
-          ${message.forwardedFrom ? `<div class="forwarded-label">Переслано от ${escapeHTML(message.forwardedFrom)}</div>` : ""}
-          ${content}
+          <div class="avatar mint message-avatar" aria-hidden="true">${avatarMarkup(sender)}</div>
+          <div class="message-body">
+            ${message.forwardedFrom ? `<div class="forwarded-label">Переслано от ${escapeHTML(message.forwardedFrom)}</div>` : ""}
+            ${content}
+            <div class="message-meta"><span>${escapeHTML(timeLabel(message.createdAt))}</span>${mine ? "<span>✓✓</span>" : ""}</div>
             <div class="message-reactions">
               ${reactions}
               <button class="reaction-add" type="button" data-reaction-toggle aria-label="Добавить реакцию" title="Реакция">＋</button>
@@ -742,7 +746,7 @@
             <button class="forward-message" type="button" data-forward-message aria-label="Переслать сообщение">Переслать</button>
             ${mine ? `<button class="delete-message" type="button" data-delete-message aria-label="Удалить сообщение" title="Удалить сообщение у всех">Удалить</button>` : ""}
           </div>
-          <div class="message-meta"><span>${escapeHTML(timeLabel(message.createdAt))}</span>${mine ? "<span>✓✓</span>" : ""}</div>
+          </div>
         </div>`;
     }).join("");
     if (scrollToBottom) scrollMessagesToBottom();

@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#10172b">
   <meta name="description" content="Floxgram — уютный новогодний мессенджер.">
   <title>Floxgram — зимний мессенджер</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: dark;
@@ -376,21 +379,27 @@
     .pinned-message-link:hover { color: #a9d8cd; }
     .pinned-message-remove { width: 25px; height: 25px; flex: 0 0 auto; border: 0; border-radius: 50%; background: transparent; color: #aab7ca; font-size: 18px; cursor: pointer; }
     .pinned-message-remove:hover { background: rgb(255 255 255 / 9%); color: white; }
-    .message { max-width: min(420px, 83%); align-self: flex-start; }
-    .message.mine { align-self: flex-end; }
+    .message { display: flex; width: 100%; min-width: 0; align-items: flex-end; gap: 8px; align-self: stretch; }
+    .message.mine { justify-content: flex-end; }
+    .message-body { display: flex; width: fit-content; min-width: 0; max-width: min(420px, calc(100% - 38px)); flex-direction: column; align-items: flex-start; }
+    .mine .message-body { align-items: flex-end; }
+    .message-avatar { width: 30px; height: 30px; border-radius: 50%; font-size: 14px; }
+    .message-avatar .avatar-frame { border-radius: 50%; }
     .bubble {
+      width: fit-content;
+      max-width: 100%;
       padding: 11px 14px 9px;
-      border: 1px solid rgb(255 255 255 / 7%);
-      border-radius: 6px 17px 17px;
-      background: #202c45;
+      border: 1px solid rgb(255 255 255 / 6%);
+      border-radius: 18px 18px 18px 5px;
+      background: #263447;
       color: #edf2ff;
       font-size: var(--message-font-size, 13px);
       line-height: 1.55;
-      box-shadow: 0 6px 18px rgb(0 0 0 / 9%);
+      box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
       overflow-wrap: anywhere;
     }
-    .mine .bubble { border-color: rgb(130 221 200 / 13%); border-radius: 17px 6px 17px 17px; background: linear-gradient(135deg, #327c78, #286b70); }
-    .message-meta { display: flex; justify-content: flex-end; gap: 5px; align-items: center; margin-top: 4px; color: #93a6b8; font-size: 9px; }
+    .mine .bubble { border-color: rgb(124 205 255 / 13%); border-radius: 18px 18px 5px 18px; background: #315f85; }
+    .message-meta { display: flex; width: 100%; justify-content: flex-end; gap: 5px; align-items: center; margin-top: 4px; color: #93a6b8; font-size: 9px; }
     .mine .message-meta { color: #b7ddd5; }
     .forwarded-label { margin: 0 0 5px; color: #a9d8cd; font-size: 10px; font-weight: 650; }
     .message-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -525,6 +534,7 @@
       font-size: 13px;
     }
     .composer-input:focus { border-color: rgb(136 224 208 / 48%); }
+    .composer .voice-button:disabled { opacity: .48; cursor: not-allowed; }
     .send-button {
       display: grid;
       width: 44px;
@@ -995,7 +1005,7 @@
     body.light-theme .pinned-messages { background-color: #fff; }
     body.light-theme .pinned-message-link { color: #30464d; }
     body.light-theme .pinned-messages-heading { color: #287e72; }
-    body.light-theme .mine .bubble { background: linear-gradient(135deg, #b6e9dc, #a4d8d0); color: #183a39; }
+    body.light-theme .mine .bubble { border-color: rgb(62 145 93 / 10%); background: #c8f2d0; color: #183a39; }
     body.light-theme .message-meta { color: #71858b; }
     body.light-theme .reaction-chip, body.light-theme .reaction-add { border-color: rgb(33 72 77 / 16%); background: rgb(255 255 255 / 82%); color: #334b50; }
     body.light-theme .reaction-chip.active { border-color: rgb(43 118 105 / 55%); background: rgb(116 202 186 / 28%); }
@@ -1037,10 +1047,10 @@
       .app-shell.chat-selected .search-wrap { display: none; }
       .app-shell.chat-selected.search-open .search-wrap { display: block; }
       .messages { padding-right: 15px; padding-left: 15px; }
-      .composer { gap: 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
+      .composer { gap: 6px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
       .composer-input { height: 42px; padding: 0 11px; }
-      .send-button { width: 42px; height: 42px; }
-      .composer > .icon-button { width: 34px; height: 38px; }
+      .send-button { width: 38px; height: 38px; }
+      .composer > .icon-button { width: 30px; height: 36px; }
       .gift-panel { right: 10px; }
       .setup-card { padding: 24px 21px; }
       .setup-card h1 { font-size: 24px; }
@@ -1055,6 +1065,7 @@
       .wallpaper-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 390px) {
+      .composer .voice-button { display: none; }
       .app-shell { grid-template-columns: 64px minmax(0, 1fr); }
       .side-top { padding-right: 7px; padding-left: 7px; }
       .chat-list { padding-right: 5px; padding-left: 5px; }
@@ -1162,12 +1173,15 @@
         <form class="composer" id="messageForm">
           <input id="imageInput" type="file" accept="image/*" hidden>
           <button class="icon-button" id="imageButton" type="button" aria-label="Отправить фото" title="Отправить фото" disabled>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-8.5 8.5a5 5 0 0 1-7.1-7.1l9.2-9.2a3.5 3.5 0 0 1 5 5l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>
           </button>
           <button class="icon-button" id="stickerButton" type="button" aria-label="Открыть стикеры" title="Стикеры">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7"/><path d="M14 20v-4a2 2 0 0 1 2-2h4"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14c1.5 2 4.5 2 6 0"/></svg>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>
           </button>
           <button class="icon-button" id="giftButton" type="button" aria-label="Подарить FloxStars" title="Подарить" disabled>🎁</button>
+          <button class="icon-button voice-button" type="button" aria-label="Голосовые сообщения пока недоступны" title="Голосовые сообщения пока недоступны" disabled>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
+          </button>
           <input class="composer-input" id="messageInput" maxlength="500" placeholder="Написать сообщение..." autocomplete="off" aria-label="Текст сообщения">
           <button class="send-button" type="submit" aria-label="Отправить сообщение">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>

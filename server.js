@@ -13,6 +13,8 @@ const scrypt = promisify(crypto.scrypt);
 const PORT = Number(process.env.PORT || 3000);
 const SESSION_DAYS = 30;
 const MAX_BODY_BYTES = 900_000;
+const MAX_STORY_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_STORY_BODY_BYTES = Math.ceil(MAX_STORY_IMAGE_BYTES * 4 / 3) + 4096;
 const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
 const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, is_verified, collectible_usernames, is_pro, pro_expires_at";
@@ -158,12 +160,12 @@ async function getAuthenticatedUser(request) {
   return publicUser(user);
 }
 
-async function readJson(request) {
+async function readJson(request, maxBytes = MAX_BODY_BYTES) {
   const chunks = [];
   let total = 0;
   for await (const chunk of request) {
     total += chunk.length;
-    if (total > MAX_BODY_BYTES) throw new HttpError(413, "Слишком большой запрос");
+    if (total > maxBytes) throw new HttpError(413, "Слишком большой запрос");
     chunks.push(chunk);
   }
   try {
@@ -176,6 +178,25 @@ async function readJson(request) {
     if (error instanceof HttpError) throw error;
     throw new HttpError(400, "Некорректный JSON");
   }
+}
+
+function validateStoryImage(value) {
+  if (typeof value !== "string" || value.length > MAX_STORY_BODY_BYTES) {
+    throw new HttpError(413, "Размер фото не должен превышать 10 МБ");
+  }
+  const match = value.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!match) throw new HttpError(400, "Выберите фото в формате JPEG, PNG, WebP или GIF");
+  const image = Buffer.from(match[2], "base64");
+  if (image.length > MAX_STORY_IMAGE_BYTES) throw new HttpError(413, "Размер фото не должен превышать 10 МБ");
+  const mimeType = match[1];
+  const signatures = {
+    "image/jpeg": image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff,
+    "image/png": image.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+    "image/webp": image.toString("ascii", 0, 4) === "RIFF" && image.toString("ascii", 8, 12) === "WEBP",
+    "image/gif": image.toString("ascii", 0, 6) === "GIF87a" || image.toString("ascii", 0, 6) === "GIF89a"
+  };
+  if (!image.length || !signatures[mimeType]) throw new HttpError(400, "Файл не является корректным изображением");
+  return { mediaUrl: value, mediaType: mimeType };
 }
 
 function validateProfile(input, includePassword = false) {
@@ -383,6 +404,90 @@ async function handleApi(request, response, url) {
 
   const user = await getAuthenticatedUser(request);
   if (method === "GET" && route === "/api/me") return sendJson(response, 200, { user });
+
+  if (method === "GET" && route === "/api/stories") {
+    const { data: rows, error } = await supabase
+      .from("stories")
+      .select("id, user_id, media_type, created_at, expires_at")
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+    if (rows.length === 0) return sendJson(response, 200, { stories: [] });
+
+    const userIds = [...new Set(rows.map(row => String(row.user_id)))];
+    const { data: people, error: peopleError } = await supabase
+      .from("users")
+      .select(PUBLIC_USER_COLUMNS)
+      .in("id", userIds);
+    if (peopleError) throw peopleError;
+    const usersById = new Map(people.map(person => [String(person.id), publicUser(person)]));
+    const storiesByUser = new Map();
+    for (const row of rows) {
+      const owner = usersById.get(String(row.user_id));
+      if (!owner) throw new Error(`Story owner ${row.user_id} was not found`);
+      if (!storiesByUser.has(owner.id)) storiesByUser.set(owner.id, { user: owner, stories: [] });
+      storiesByUser.get(owner.id).stories.push({
+        id: String(row.id),
+        mediaUrl: `/api/stories/${encodeURIComponent(row.id)}/media`,
+        mediaType: row.media_type,
+        createdAt: row.created_at,
+        expiresAt: row.expires_at
+      });
+    }
+    return sendJson(response, 200, { stories: [...storiesByUser.values()] });
+  }
+
+  if (method === "POST" && route === "/api/stories") {
+    if (!user.isPro) throw new HttpError(403, "Доступно только для Flox Pro");
+    const input = await readJson(request, MAX_STORY_BODY_BYTES);
+    const { mediaUrl, mediaType } = validateStoryImage(input.mediaUrl);
+    const createdAt = new Date();
+    const { data, error } = await supabase
+      .from("stories")
+      .insert({
+        user_id: user.id,
+        media_url: mediaUrl,
+        media_type: mediaType,
+        created_at: createdAt.toISOString(),
+        expires_at: new Date(createdAt.getTime() + 24 * 60 * 60 * 1000).toISOString()
+      })
+      .select("id, media_type, created_at, expires_at")
+      .single();
+    if (error) throw error;
+    return sendJson(response, 201, {
+      story: {
+        id: String(data.id),
+        mediaUrl: `/api/stories/${encodeURIComponent(data.id)}/media`,
+        mediaType: data.media_type,
+        createdAt: data.created_at,
+        expiresAt: data.expires_at
+      }
+    });
+  }
+
+  const storyMediaMatch = route.match(/^\/api\/stories\/(\d+)\/media$/);
+  if (method === "GET" && storyMediaMatch) {
+    const storyId = BigInt(storyMediaMatch[1]).toString();
+    if (BigInt(storyId) > 9_223_372_036_854_775_807n) {
+      throw new HttpError(400, "Некорректная история");
+    }
+    const { data, error } = await supabase
+      .from("stories")
+      .select("media_url, media_type")
+      .eq("id", storyId)
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new HttpError(404, "История истекла или не найдена");
+    const image = Buffer.from(data.media_url.slice(data.media_url.indexOf(",") + 1), "base64");
+    response.writeHead(200, {
+      "Content-Type": data.media_type,
+      "Content-Length": image.length,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff"
+    });
+    return response.end(image);
+  }
 
   if (method === "PUT" && route === "/api/me/avatar-bg") {
     const input = await readJson(request);
@@ -1123,7 +1228,7 @@ async function start() {
   let schemaError;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const schemaResults = await Promise.all(
-      ["users", "sessions", "conversations", "messages", "reactions", "floxstars", "daily_clicks", "gifts", "conversation_last_messages"]
+      ["users", "sessions", "conversations", "messages", "reactions", "floxstars", "daily_clicks", "gifts", "stories", "conversation_last_messages"]
         .map(table => supabase.from(table).select("*").limit(0))
     );
     schemaError = schemaResults.find(result => result.error)?.error;
@@ -1140,10 +1245,15 @@ async function start() {
     .lte("expires_at", new Date().toISOString());
   if (cleanupError) throw cleanupError;
   await expireFloxProSubscriptions();
+  await expireStories();
   const proExpiryTimer = setInterval(() => {
     expireFloxProSubscriptions().catch(error => console.error("Flox Pro expiry cleanup failed:", error));
   }, 60_000);
   proExpiryTimer.unref();
+  const storiesExpiryTimer = setInterval(() => {
+    expireStories().catch(error => console.error("Story expiry cleanup failed:", error));
+  }, 5 * 60_000);
+  storiesExpiryTimer.unref();
   server.listen(PORT, "0.0.0.0", () => console.log(`Floxgram server listening on ${PORT}`));
 }
 
@@ -1153,6 +1263,14 @@ async function expireFloxProSubscriptions() {
     .update({ is_pro: false })
     .eq("is_pro", true)
     .lte("pro_expires_at", new Date().toISOString());
+  if (error) throw error;
+}
+
+async function expireStories() {
+  const { error } = await supabase
+    .from("stories")
+    .delete()
+    .lte("expires_at", new Date().toISOString());
   if (error) throw error;
 }
 

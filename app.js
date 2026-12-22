@@ -23,6 +23,8 @@
     searchResults: document.getElementById("searchResults"),
     toast: document.getElementById("toast"),
     fileInput: document.getElementById("avatarFile"),
+    storyFileInput: document.getElementById("storyFileInput"),
+    storiesStrip: document.getElementById("storiesStrip"),
     imageInput: document.getElementById("imageInput"),
     imageButton: document.getElementById("imageButton"),
     stickerPanel: document.getElementById("stickerPanel"),
@@ -35,6 +37,9 @@
   const appShell = document.querySelector(".app-shell");
   let user = null;
   let chats = [];
+  let storyGroups = [];
+  let storyViewerUserId = null;
+  let storyViewerIndex = 0;
   let selectedConversationId = null;
   let selectedPeer = null;
   let socket = null;
@@ -427,8 +432,107 @@
     document.getElementById("statusEmoji").value = savedStatus.emoji;
     document.getElementById("statusText").value = savedStatus.text;
     avatarData = user.avatar || "";
+    renderStoryAccess();
     renderFloxProStatus();
     renderAvatarBackgroundChoices();
+  }
+
+  function currentUserStories() {
+    return storyGroups.find(group => String(group.user.id) === String(user?.id));
+  }
+
+  function renderStoryAccess() {
+    const active = isProUser();
+    const button = document.getElementById("addStoryButton");
+    button.setAttribute("aria-disabled", String(!active));
+    button.title = active ? "Добавить историю" : "Доступно только для Flox Pro";
+    document.getElementById("storyProHint").hidden = active;
+    renderMyStories();
+  }
+
+  function renderMyStories() {
+    const container = document.getElementById("myStoriesList");
+    const ownStories = currentUserStories()?.stories || [];
+    container.innerHTML = ownStories.map((story, index) => `
+      <button class="profile-story-thumb" type="button" data-story-user="${escapeHTML(user.id)}" data-story-index="${index}" aria-label="Открыть историю ${index + 1}">
+        <img src="${escapeHTML(story.mediaUrl)}" alt="" loading="lazy">
+      </button>`).join("") || '<div class="profile-gifts-empty">Активных историй пока нет</div>';
+  }
+
+  function renderStories() {
+    if (!user) {
+      elements.storiesStrip.hidden = true;
+      elements.storiesStrip.innerHTML = "";
+      return;
+    }
+    elements.storiesStrip.hidden = false;
+    const ownGroup = currentUserStories();
+    const otherGroups = storyGroups.filter(group => String(group.user.id) !== String(user.id));
+    const ownStoryButton = `
+      <button class="story-person${ownGroup ? "" : " add-story"}" type="button" ${ownGroup
+        ? `data-story-user="${escapeHTML(user.id)}" data-story-index="0" aria-label="Открыть свою историю"`
+        : 'data-add-story aria-label="Добавить историю" title="Добавить историю"'}>
+        <span class="story-avatar">${ownGroup ? `<span class="avatar mint">${avatarMarkup(user)}</span>` : "+"}</span>
+        <span class="story-person-label">${ownGroup ? "Моя история" : "Моя"}</span>
+      </button>`;
+    elements.storiesStrip.innerHTML = ownStoryButton + otherGroups.map(group => `
+      <button class="story-person" type="button" data-story-user="${escapeHTML(group.user.id)}" data-story-index="0" aria-label="История ${escapeHTML(group.user.firstName)}">
+        <span class="story-avatar"><span class="avatar mint">${avatarMarkup(group.user)}</span></span>
+        <span class="story-person-label">${escapeHTML(group.user.firstName || group.user.username)}</span>
+      </button>`).join("");
+    renderMyStories();
+    renderPeerStories();
+  }
+
+  async function loadStories() {
+    const result = await api("/api/stories");
+    storyGroups = result.stories;
+    renderStories();
+  }
+
+  function renderPeerStories() {
+    const group = storyGroups.find(item => String(item.user.id) === String(selectedPeer?.id));
+    const section = document.getElementById("peerStoriesSection");
+    const container = document.getElementById("peerStoriesList");
+    section.hidden = !group;
+    container.innerHTML = group
+      ? group.stories.map((story, index) => `
+        <button class="profile-story-thumb" type="button" data-story-user="${escapeHTML(group.user.id)}" data-story-index="${index}" aria-label="Открыть историю ${index + 1}">
+          <img src="${escapeHTML(story.mediaUrl)}" alt="" loading="lazy">
+        </button>`).join("")
+      : "";
+  }
+
+  function openStory(userId, index = 0) {
+    const group = storyGroups.find(item => String(item.user.id) === String(userId));
+    if (!group || !group.stories[index]) return;
+    storyViewerUserId = String(userId);
+    storyViewerIndex = index;
+    renderStoryViewer();
+    document.getElementById("storyViewerOverlay").hidden = false;
+    document.getElementById("closeStoryViewer").focus();
+  }
+
+  function renderStoryViewer() {
+    const group = storyGroups.find(item => String(item.user.id) === storyViewerUserId);
+    const story = group?.stories[storyViewerIndex];
+    if (!group || !story) {
+      closeStoryViewer();
+      return;
+    }
+    document.getElementById("storyViewerOwner").innerHTML = `
+      <span class="avatar mint">${avatarMarkup(group.user)}</span>
+      <span>${escapeHTML([group.user.firstName, group.user.lastName].filter(Boolean).join(" ") || `@${group.user.username}`)} · ${escapeHTML(formatGiftDate(story.createdAt))}</span>`;
+    const image = document.getElementById("storyViewerImage");
+    image.src = story.mediaUrl;
+    document.getElementById("previousStory").disabled = storyViewerIndex === 0;
+    document.getElementById("nextStory").disabled = storyViewerIndex >= group.stories.length - 1;
+  }
+
+  function closeStoryViewer() {
+    document.getElementById("storyViewerOverlay").hidden = true;
+    document.getElementById("storyViewerImage").removeAttribute("src");
+    storyViewerUserId = null;
   }
 
   function userStatusMarkup(status) {
@@ -970,14 +1074,20 @@
     document.getElementById("password").required = false;
     document.getElementById("firstName").required = true;
     document.getElementById("myGiftsSection").hidden = false;
+    document.getElementById("myStoriesSection").hidden = false;
     renderProfile();
     loadProfileGifts(user.id, "myGiftsList");
+    loadStories().catch(error => showToast(error.message));
     elements.overlay.hidden = false;
     setTimeout(() => document.getElementById("firstName").focus(), 0);
   }
 
   function showAuth(mode = "register") {
     user = null;
+    storyGroups = [];
+    document.getElementById("myStoriesSection").hidden = true;
+    document.getElementById("peerStoriesSection").hidden = true;
+    renderStories();
     floxStarsBalance = "0";
     renderFloxStarsBalance();
     chats = [];
@@ -1000,6 +1110,7 @@
     applySettings();
     loadFloxStarsBalance().catch(error => showToast(error.message));
     loadDailyClicks().catch(error => showToast(error.message));
+    loadStories().catch(error => showToast(error.message));
     loadChats().then(connectSocket).catch(error => showToast(error.message));
     setComposerEnabled(false);
   }
@@ -1047,6 +1158,7 @@
       if (editingProfile) {
         user = result.user;
         renderProfile();
+        document.getElementById("myStoriesSection").hidden = true;
         await loadChats();
         elements.overlay.hidden = true;
         showToast("Профиль обновлён");
@@ -1093,6 +1205,70 @@
       });
       image.src = objectUrl;
     });
+  }
+
+  async function compressStoryImage(file) {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Не удалось обработать фото");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      let blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      if (!blob) throw new Error("Не удалось обработать фото");
+      while (blob.size > 10 * 1024 * 1024 && Math.max(canvas.width, canvas.height) > 320) {
+        canvas.width = Math.max(1, Math.round(canvas.width * 0.75));
+        canvas.height = Math.max(1, Math.round(canvas.height * 0.75));
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.75));
+        if (!blob) throw new Error("Не удалось обработать фото");
+      }
+      if (blob.size > 10 * 1024 * 1024) throw new Error("Размер фото не должен превышать 10 МБ");
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Не удалось прочитать фото"));
+        reader.readAsDataURL(blob);
+      });
+    } finally {
+      bitmap.close();
+    }
+  }
+
+  async function uploadStory(file) {
+    if (!isProUser()) {
+      showToast("Доступно только для Flox Pro");
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      showToast("Выберите фото");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast("Размер исходного фото не должен превышать 10 МБ");
+      return;
+    }
+    const button = document.getElementById("addStoryButton");
+    button.disabled = true;
+    try {
+      const mediaUrl = await compressStoryImage(file);
+      const result = await api("/api/stories", {
+        method: "POST",
+        body: JSON.stringify({ mediaUrl })
+      });
+      await loadStories();
+      document.getElementById("myStoriesSection").hidden = false;
+      showToast("История добавлена на 24 часа");
+      openStory(user.id, currentUserStories()?.stories.findIndex(story => story.id === result.story.id) ?? 0);
+    } catch (error) {
+      showToast(error.message || "Не удалось загрузить историю");
+    } finally {
+      button.disabled = false;
+      elements.storyFileInput.value = "";
+    }
   }
 
   systemThemeQuery = window.matchMedia("(prefers-color-scheme: light)");
@@ -1363,6 +1539,7 @@
     peerAliases.innerHTML = aliases.length
       ? `Коллекционные юзернеймы: ${collectibleUsernamesMarkup(selectedPeer)}`
       : "";
+    renderPeerStories();
     loadProfileGifts(selectedPeer.id, "peerGiftsList");
     document.getElementById("peerProfileOverlay").hidden = false;
     document.getElementById("closePeerProfile").focus();
@@ -1375,6 +1552,53 @@
   document.getElementById("closePeerProfile").addEventListener("click", closePeerProfile);
   document.getElementById("peerProfileOverlay").addEventListener("click", event => {
     if (event.target.id === "peerProfileOverlay") closePeerProfile();
+  });
+  elements.storiesStrip.addEventListener("click", event => {
+    const addStory = event.target.closest?.("[data-add-story]");
+    if (addStory) {
+      if (!isProUser()) {
+        showToast("Доступно только для Flox Pro");
+        return;
+      }
+      elements.storyFileInput.click();
+      return;
+    }
+    const storyButton = event.target.closest?.("[data-story-user]");
+    if (storyButton) openStory(storyButton.dataset.storyUser, Number(storyButton.dataset.storyIndex || 0));
+  });
+  ["myStoriesList", "peerStoriesList"].forEach(id => {
+    document.getElementById(id).addEventListener("click", event => {
+      const storyButton = event.target.closest?.("[data-story-user]");
+      if (storyButton) openStory(storyButton.dataset.storyUser, Number(storyButton.dataset.storyIndex || 0));
+    });
+  });
+  document.getElementById("addStoryButton").addEventListener("click", () => {
+    if (!isProUser()) {
+      showToast("Доступно только для Flox Pro");
+      return;
+    }
+    elements.storyFileInput.click();
+  });
+  document.getElementById("closeStoryViewer").addEventListener("click", closeStoryViewer);
+  document.getElementById("storyViewerOverlay").addEventListener("click", event => {
+    if (event.target.id === "storyViewerOverlay") closeStoryViewer();
+  });
+  document.getElementById("previousStory").addEventListener("click", () => {
+    if (storyViewerIndex > 0) {
+      storyViewerIndex -= 1;
+      renderStoryViewer();
+    }
+  });
+  document.getElementById("nextStory").addEventListener("click", () => {
+    const group = storyGroups.find(item => String(item.user.id) === storyViewerUserId);
+    if (group && storyViewerIndex < group.stories.length - 1) {
+      storyViewerIndex += 1;
+      renderStoryViewer();
+    }
+  });
+  document.getElementById("storyViewerImage").addEventListener("error", () => {
+    showToast("История истекла или фото недоступно");
+    closeStoryViewer();
   });
   document.addEventListener("click", event => {
     if (!event.target.closest?.("[data-verified]")) return;

@@ -180,6 +180,14 @@
       text-transform: uppercase;
     }
     .list-heading span:last-child { color: #75839e; font-weight: 550; letter-spacing: 0; text-transform: none; }
+    .stories-strip { display: flex; min-height: 94px; gap: 13px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: thin; }
+    .stories-strip[hidden] { display: none; }
+    .story-person { display: grid; min-width: 58px; justify-items: center; align-content: start; gap: 6px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 9px; cursor: pointer; }
+    .story-person:disabled { cursor: wait; opacity: .6; }
+    .story-avatar { display: grid; width: 54px; height: 54px; place-items: center; padding: 3px; border-radius: 50%; background: linear-gradient(135deg, #f4cb83, #d772a8, #8b80ed); }
+    .story-avatar > .avatar { width: 100%; height: 100%; border: 2px solid var(--panel); border-radius: 50%; font-size: 18px; }
+    .story-person-label { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .story-person.add-story .story-avatar { background: rgb(136 224 208 / 20%); color: var(--accent); font-size: 23px; }
     .chat-list { flex: 1; overflow-y: auto; padding: 0 10px 12px; }
     .chat-item {
       display: flex;
@@ -578,6 +586,17 @@
     .profile-gifts-section[hidden] { display: none; }
     .profile-gifts-heading { margin: 0 0 9px; font-size: 14px; font-weight: 750; }
     .profile-gifts-list { display: grid; max-height: 220px; gap: 7px; overflow-y: auto; }
+    .profile-stories-section { margin: 17px 0 12px; text-align: left; }
+    .profile-stories-section[hidden] { display: none; }
+    .profile-stories-heading { margin: 0 0 9px; font-size: 14px; font-weight: 750; }
+    .profile-stories-list { display: flex; gap: 8px; overflow-x: auto; }
+    .profile-story-thumb { width: 64px; height: 82px; flex: 0 0 auto; overflow: hidden; padding: 0; border: 2px solid #d89caf; border-radius: 12px; background: #202a40; cursor: pointer; }
+    .profile-story-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .story-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 11px; }
+    .story-upload-button { min-height: 36px; padding: 0 12px; border: 1px solid rgb(136 224 208 / 30%); border-radius: 11px; background: rgb(136 224 208 / 8%); color: var(--accent); font-size: 11px; cursor: pointer; }
+    .story-upload-button[aria-disabled="true"] { border-color: rgb(240 199 124 / 25%); color: #f0c77c; }
+    .story-pro-hint { color: #f0c77c; font-size: 10px; }
+    .story-pro-hint[hidden] { display: none; }
     .profile-gift {
       display: flex;
       min-width: 0;
@@ -802,6 +821,17 @@
     .peer-profile-aliases[hidden] { display: none; }
     .peer-profile-gifts { margin-top: 21px; text-align: left; }
     .peer-profile-gifts .profile-gifts-heading { text-align: center; }
+    .story-viewer-overlay { position: fixed; z-index: 16; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(4 7 15 / 88%); backdrop-filter: blur(10px); }
+    .story-viewer-overlay[hidden] { display: none; }
+    .story-viewer-card { position: relative; display: flex; width: min(440px, 100%); height: min(780px, calc(100dvh - 32px)); flex-direction: column; overflow: hidden; border: 1px solid rgb(255 255 255 / 15%); border-radius: 20px; background: #111827; box-shadow: 0 30px 90px rgb(0 0 0 / 55%); }
+    .story-viewer-header { position: absolute; z-index: 1; top: 0; right: 0; left: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px; background: linear-gradient(#080b12c9, transparent); }
+    .story-viewer-owner { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 700; text-shadow: 0 1px 6px #000; }
+    .story-viewer-owner .avatar { width: 34px; height: 34px; border-radius: 50%; font-size: 14px; }
+    .story-viewer-close { background: rgb(0 0 0 / 30%); color: white; }
+    .story-viewer-image { width: 100%; height: 100%; object-fit: contain; }
+    .story-viewer-nav { position: absolute; inset: 55px 0 0; display: flex; justify-content: space-between; }
+    .story-viewer-nav button { width: 35%; border: 0; background: transparent; cursor: pointer; }
+    .story-viewer-nav button:disabled { cursor: default; }
     .settings-card {
       width: min(660px, 100%);
       max-height: min(850px, calc(100dvh - 40px));
@@ -1057,6 +1087,7 @@
         </div>
       </div>
       <div class="list-heading"><span>Сообщения</span><span id="chatCount">0 чатов</span></div>
+      <div class="stories-strip" id="storiesStrip" aria-label="Истории"></div>
       <div class="chat-list" id="chatList" aria-label="Список чатов"></div>
       <div class="profile-strip">
         <div class="avatar mint" id="smallAvatar">☃️</div>
@@ -1178,6 +1209,15 @@
           <input id="statusText" maxlength="60" placeholder="Короткий текст (до 30 символов)" autocomplete="off">
         </span>
       </label>
+      <section class="profile-stories-section" id="myStoriesSection" hidden aria-labelledby="myStoriesHeading">
+        <h2 class="profile-stories-heading" id="myStoriesHeading">Мои истории</h2>
+        <div class="profile-stories-list" id="myStoriesList" aria-live="polite"></div>
+        <div class="story-upload-row">
+          <button class="story-upload-button" id="addStoryButton" type="button">Добавить историю</button>
+          <span class="story-pro-hint" id="storyProHint" hidden>Доступно только для Flox Pro</span>
+          <input id="storyFileInput" type="file" accept="image/*" hidden>
+        </div>
+      </section>
       <section class="profile-gifts-section" id="myGiftsSection" hidden aria-labelledby="myGiftsHeading">
         <h2 class="profile-gifts-heading" id="myGiftsHeading">Мои подарки</h2>
         <div class="profile-gifts-list" id="myGiftsList" aria-live="polite"></div>
@@ -1204,10 +1244,29 @@
       <div class="peer-profile-username" id="peerProfileUsername"></div>
       <div class="profile-status" id="peerProfileStatus" hidden></div>
       <div class="peer-profile-aliases" id="peerProfileAliases" hidden></div>
+      <section class="profile-stories-section peer-profile-gifts" id="peerStoriesSection" hidden aria-labelledby="peerStoriesHeading">
+        <h3 class="profile-stories-heading" id="peerStoriesHeading">Истории</h3>
+        <div class="profile-stories-list" id="peerStoriesList" aria-live="polite"></div>
+      </section>
       <section class="peer-profile-gifts" aria-labelledby="peerGiftsHeading">
         <h3 class="profile-gifts-heading" id="peerGiftsHeading">Подарки</h3>
         <div class="profile-gifts-list" id="peerGiftsList" aria-live="polite"></div>
       </section>
+    </section>
+  </div>
+  <div class="story-viewer-overlay" id="storyViewerOverlay" hidden>
+    <section class="story-viewer-card" role="dialog" aria-modal="true" aria-label="История">
+      <header class="story-viewer-header">
+        <div class="story-viewer-owner" id="storyViewerOwner"></div>
+        <button class="icon-button story-viewer-close" id="closeStoryViewer" type="button" aria-label="Закрыть историю">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m18 6-12 12M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <img class="story-viewer-image" id="storyViewerImage" alt="Фото в истории">
+      <div class="story-viewer-nav">
+        <button id="previousStory" type="button" aria-label="Предыдущая история"></button>
+        <button id="nextStory" type="button" aria-label="Следующая история"></button>
+      </div>
     </section>
   </div>
   <div class="forward-overlay" id="forwardOverlay" hidden>

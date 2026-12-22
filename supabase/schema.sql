@@ -248,6 +248,17 @@ ALTER TABLE public.gifts
   ADD COLUMN IF NOT EXISTS is_visible BOOLEAN NOT NULL DEFAULT true;
 CREATE INDEX IF NOT EXISTS gifts_recipient_idx ON public.gifts (recipient_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS public.stories (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  media_url TEXT NOT NULL,
+  media_type VARCHAR(32) NOT NULL CHECK (media_type LIKE 'image/%'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS stories_expiry_idx ON public.stories (expires_at);
+CREATE INDEX IF NOT EXISTS stories_user_created_idx ON public.stories (user_id, created_at DESC);
+
 CREATE OR REPLACE FUNCTION public.send_floxstars_gift(
   p_sender_id BIGINT,
   p_recipient_id BIGINT,
@@ -331,12 +342,14 @@ ALTER TABLE public.reactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.floxstars ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gifts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.daily_clicks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.stories ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.users, public.sessions, public.conversations, public.messages TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.reactions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.floxstars, public.gifts TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.daily_clicks TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.stories TO service_role;
 GRANT SELECT ON public.conversation_last_messages TO service_role;
-GRANT USAGE, SELECT ON SEQUENCE public.users_id_seq, public.conversations_id_seq, public.messages_id_seq, public.gifts_id_seq TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.users_id_seq, public.conversations_id_seq, public.messages_id_seq, public.gifts_id_seq, public.stories_id_seq TO service_role;
 
 NOTIFY pgrst, 'reload schema';

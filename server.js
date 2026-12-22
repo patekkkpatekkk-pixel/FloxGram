@@ -18,6 +18,12 @@ const MAX_STORY_BODY_BYTES = Math.ceil(MAX_STORY_IMAGE_BYTES * 4 / 3) + 4096;
 const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
 const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, is_verified, collectible_usernames, is_pro, pro_expires_at";
+const CHAT_SETTINGS_COLUMNS = "msg_color_own, msg_color_other, msg_brightness_own, msg_brightness_other";
+const AUTH_USER_COLUMNS = `${PUBLIC_USER_COLUMNS}, ${CHAT_SETTINGS_COLUMNS}`;
+const ALLOWED_MESSAGE_COLORS = new Set([
+  "#243447", "#3b4c63", "#b85c38", "#4b8c68", "#3974ad", "#7654a5",
+  "#d9e2ec", "#616b78", "#f0e8db", "#e48a4a", "#bd5c55", "#536b84"
+]);
 const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "🧦", "🕯️", "🥂", "🦌", "🍪", "🤍", "🌟"]);
 const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "🔥", "😮", "😢"]);
 const ALLOWED_STATUS_EMOJIS = new Set(["😎", "🔥", "🎮", "📚", "😴", "🎧", "💼", "🏖️", "🍕", "✈️", "💪", "🌟", "❤️", "☕️", "🎨", "🐾"]);
@@ -74,6 +80,34 @@ function publicUser(row) {
     collectibleUsernames: collectibleUsernamesFor(row),
     isPro: Boolean(isPro),
     proExpiresAt: row.pro_expires_at || null
+  };
+}
+
+function authenticatedUser(row) {
+  return {
+    ...publicUser(row),
+    chatSettings: {
+      msgColorOwn: row.msg_color_own,
+      msgColorOther: row.msg_color_other,
+      msgBrightnessOwn: row.msg_brightness_own,
+      msgBrightnessOther: row.msg_brightness_other
+    }
+  };
+}
+
+function validateChatSettings(input) {
+  if (!ALLOWED_MESSAGE_COLORS.has(input.msgColorOwn) || !ALLOWED_MESSAGE_COLORS.has(input.msgColorOther)) {
+    throw new HttpError(400, "Выберите цвет сообщений из доступной палитры");
+  }
+  if (!Number.isInteger(input.msgBrightnessOwn) || input.msgBrightnessOwn < 50 || input.msgBrightnessOwn > 150 ||
+    !Number.isInteger(input.msgBrightnessOther) || input.msgBrightnessOther < 50 || input.msgBrightnessOther > 150) {
+    throw new HttpError(400, "Яркость сообщений должна быть от 50 до 150");
+  }
+  return {
+    msg_color_own: input.msgColorOwn,
+    msg_color_other: input.msgColorOther,
+    msg_brightness_own: input.msgBrightnessOwn,
+    msg_brightness_other: input.msgBrightnessOther
   };
 }
 
@@ -152,12 +186,12 @@ async function getAuthenticatedUser(request) {
 
   const { data: user, error: userError } = await supabase
     .from("users")
-    .select(PUBLIC_USER_COLUMNS)
+    .select(AUTH_USER_COLUMNS)
     .eq("id", session.user_id)
     .maybeSingle();
   if (userError) throw userError;
   if (!user) throw new HttpError(401, "Сессия истекла, войдите снова");
-  return publicUser(user);
+  return authenticatedUser(user);
 }
 
 async function readJson(request, maxBytes = MAX_BODY_BYTES) {
@@ -388,7 +422,7 @@ async function handleApi(request, response, url) {
           password_salt: salt,
           password_hash: passwordHash.toString("hex")
         })
-        .select(PUBLIC_USER_COLUMNS)
+        .select(AUTH_USER_COLUMNS)
         .single();
       if (result.error) throw result.error;
       data = result.data;
@@ -397,7 +431,7 @@ async function handleApi(request, response, url) {
       throw error;
     }
     await createSession(response, data.id);
-    return sendJson(response, 201, { user: publicUser(data) });
+    return sendJson(response, 201, { user: authenticatedUser(data) });
   }
 
   if (method === "POST" && route === "/api/auth/login") {
@@ -408,7 +442,7 @@ async function handleApi(request, response, url) {
     }
     const { data: row, error } = await supabase
       .from("users")
-      .select(`${PUBLIC_USER_COLUMNS}, password_salt, password_hash`)
+      .select(`${AUTH_USER_COLUMNS}, password_salt, password_hash`)
       .eq("username", username)
       .maybeSingle();
     if (error) throw error;
@@ -419,7 +453,7 @@ async function handleApi(request, response, url) {
       throw new HttpError(401, "Неверный username или пароль");
     }
     await createSession(response, row.id);
-    return sendJson(response, 200, { user: publicUser(row) });
+    return sendJson(response, 200, { user: authenticatedUser(row) });
   }
 
   if (method === "POST" && route === "/api/auth/logout") {
@@ -434,6 +468,19 @@ async function handleApi(request, response, url) {
 
   const user = await getAuthenticatedUser(request);
   if (method === "GET" && route === "/api/me") return sendJson(response, 200, { user });
+
+  if (method === "PUT" && route === "/api/me/chat-settings") {
+    const input = await readJson(request);
+    const settings = validateChatSettings(input);
+    const { data, error } = await supabase
+      .from("users")
+      .update(settings)
+      .eq("id", user.id)
+      .select(AUTH_USER_COLUMNS)
+      .single();
+    if (error) throw error;
+    return sendJson(response, 200, { chatSettings: authenticatedUser(data).chatSettings });
+  }
 
   if (method === "GET" && route === "/api/stories") {
     const { data: rows, error } = await supabase
@@ -532,10 +579,10 @@ async function handleApi(request, response, url) {
       .from("users")
       .update({ avatar_bg: avatarBg })
       .eq("id", user.id)
-      .select(PUBLIC_USER_COLUMNS)
+      .select(AUTH_USER_COLUMNS)
       .single();
     if (error) throw error;
-    return sendJson(response, 200, { user: publicUser(data) });
+    return sendJson(response, 200, { user: authenticatedUser(data) });
   }
 
   if (method === "GET" && route === "/api/floxstars") {
@@ -734,7 +781,7 @@ async function handleApi(request, response, url) {
           avatar: profile.avatar
         })
         .eq("id", user.id)
-        .select(PUBLIC_USER_COLUMNS)
+        .select(AUTH_USER_COLUMNS)
         .single();
       if (error) throw error;
       if (profile.status !== undefined && profile.status !== user.status) {
@@ -743,7 +790,7 @@ async function handleApi(request, response, url) {
           for (const socket of sockets) sendSocketJson(socket, statusUpdate);
         }
       }
-      return sendJson(response, 200, { user: publicUser(data) });
+      return sendJson(response, 200, { user: authenticatedUser(data) });
     } catch (error) {
       if (error.code === "23505") throw new HttpError(409, USERNAME_TAKEN_MESSAGE);
       throw error;

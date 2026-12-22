@@ -13,6 +13,10 @@
   const avatarBackgrounds = new Set([
     "blue", "gray", "orange", "green", "snowflakes", "bears", "hearts", "stars", "flowers"
   ]);
+  const messageColors = new Set([
+    "#243447", "#3b4c63", "#b85c38", "#4b8c68", "#3974ad", "#7654a5",
+    "#d9e2ec", "#616b78", "#f0e8db", "#e48a4a", "#bd5c55", "#536b84"
+  ]);
   const elements = {
     chatList: document.getElementById("chatList"),
     chatCount: document.getElementById("chatCount"),
@@ -61,10 +65,15 @@
   let dailyClickPending = false;
   let avatarBgPending = false;
   let dailyClickRefreshTimer = null;
+  let chatSettingsSaving = false;
   const defaultSettings = {
     messageTextSize: 16,
     wallpaper: "mint",
     snowEnabled: false,
+    msgColorOwn: "#3974ad",
+    msgColorOther: "#536b84",
+    msgBrightnessOwn: 100,
+    msgBrightnessOther: 100,
     nameColor: "#88e0d0",
     theme: "dark",
     autoCleanup: true,
@@ -73,6 +82,9 @@
     cacheSize: 214
   };
   const wallpaperPresets = [
+    { id: "winter-midnight", name: "Зимняя полночь", background: "radial-gradient(ellipse at 78% 14%, rgb(134 168 226 / 22%), transparent 34%), linear-gradient(145deg, #071225, #142542 58%, #203b58)" },
+    { id: "starlight", name: "Звёздная ночь", background: "radial-gradient(1px 1px at 12% 20%, #fff 99%, transparent), radial-gradient(2px 2px at 75% 30%, #d9e7ff 99%, transparent), radial-gradient(1px 1px at 43% 68%, #fff 99%, transparent), radial-gradient(2px 2px at 88% 82%, #e9d5a8 99%, transparent), linear-gradient(145deg, #0b1028, #1b2850 58%, #303863)" },
+    { id: "snowy-pines", name: "Снежный лес", background: "radial-gradient(ellipse at 50% 100%, rgb(140 190 204 / 23%), transparent 45%), linear-gradient(145deg, #142a31, #1d4145 55%, #486b67)" },
     { id: "aurora", name: "Северное сияние", background: "linear-gradient(135deg, #173b53, #446b84 48%, #9acbb9)" },
     { id: "blush", name: "Розовый закат", background: "linear-gradient(135deg, #a77189, #dfa89b 52%, #f0d7b4)" },
     { id: "ocean", name: "Океан", background: "linear-gradient(135deg, #123f5a, #207f8c 56%, #72c6c1)" },
@@ -266,6 +278,12 @@
           ? saved.messageTextSize : defaultSettings.messageTextSize,
         wallpaper: wallpaperPresets.some(item => item.id === saved.wallpaper) ? saved.wallpaper : defaultSettings.wallpaper,
         snowEnabled: typeof saved.snowEnabled === "boolean" ? saved.snowEnabled : defaultSettings.snowEnabled,
+        msgColorOwn: messageColors.has(saved.msgColorOwn) ? saved.msgColorOwn : defaultSettings.msgColorOwn,
+        msgColorOther: messageColors.has(saved.msgColorOther) ? saved.msgColorOther : defaultSettings.msgColorOther,
+        msgBrightnessOwn: Number.isInteger(saved.msgBrightnessOwn) && saved.msgBrightnessOwn >= 50 && saved.msgBrightnessOwn <= 150
+          ? saved.msgBrightnessOwn : defaultSettings.msgBrightnessOwn,
+        msgBrightnessOther: Number.isInteger(saved.msgBrightnessOther) && saved.msgBrightnessOther >= 50 && saved.msgBrightnessOther <= 150
+          ? saved.msgBrightnessOther : defaultSettings.msgBrightnessOther,
         nameColor: /^#[0-9a-f]{6}$/i.test(saved.nameColor || "") ? saved.nameColor : defaultSettings.nameColor,
         theme: ["light", "dark", "system"].includes(saved.theme) ? saved.theme : defaultSettings.theme,
         autoCleanup: typeof saved.autoCleanup === "boolean" ? saved.autoCleanup : defaultSettings.autoCleanup,
@@ -288,6 +306,49 @@
     } catch (error) {
       console.error("Не удалось сохранить настройки Floxgram:", error);
       showToast("Не удалось сохранить настройки на этом устройстве");
+    }
+  }
+
+  function setAccountChatSettings(settings) {
+    appSettings.msgColorOwn = messageColors.has(settings?.msgColorOwn) ? settings.msgColorOwn : defaultSettings.msgColorOwn;
+    appSettings.msgColorOther = messageColors.has(settings?.msgColorOther) ? settings.msgColorOther : defaultSettings.msgColorOther;
+    appSettings.msgBrightnessOwn = Number.isInteger(settings?.msgBrightnessOwn) &&
+      settings.msgBrightnessOwn >= 50 && settings.msgBrightnessOwn <= 150
+      ? settings.msgBrightnessOwn : defaultSettings.msgBrightnessOwn;
+    appSettings.msgBrightnessOther = Number.isInteger(settings?.msgBrightnessOther) &&
+      settings.msgBrightnessOther >= 50 && settings.msgBrightnessOther <= 150
+      ? settings.msgBrightnessOther : defaultSettings.msgBrightnessOther;
+  }
+
+  async function persistChatSettings(showSavedToast = true) {
+    if (!user) {
+      showToast("Войдите в аккаунт, чтобы сохранить цвета сообщений");
+      applySettings();
+      return false;
+    }
+    chatSettingsSaving = true;
+    applySettings();
+    try {
+      const result = await api("/api/me/chat-settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          msgColorOwn: appSettings.msgColorOwn,
+          msgColorOther: appSettings.msgColorOther,
+          msgBrightnessOwn: appSettings.msgBrightnessOwn,
+          msgBrightnessOther: appSettings.msgBrightnessOther
+        })
+      });
+      user.chatSettings = result.chatSettings;
+      setAccountChatSettings(result.chatSettings);
+      if (showSavedToast) showToast("Цвета сообщений сохранены");
+      return true;
+    } catch (error) {
+      setAccountChatSettings(user.chatSettings);
+      showToast(error.message);
+      return false;
+    } finally {
+      chatSettingsSaving = false;
+      applySettings();
     }
   }
 
@@ -366,6 +427,19 @@
       button.disabled = proOnly && !proFeaturesAvailable;
       button.setAttribute("aria-pressed", String(button.dataset.nameColor === appSettings.nameColor));
     });
+    document.querySelectorAll("[data-msg-color]").forEach(button => {
+      const side = button.closest("[data-msg-color-group]")?.dataset.msgColorGroup;
+      button.setAttribute("aria-pressed", String(button.dataset.msgColor === appSettings[`msgColor${side === "own" ? "Own" : "Other"}`]));
+      button.disabled = !user || chatSettingsSaving;
+    });
+    for (const side of ["own", "other"]) {
+      const capitalizedSide = side === "own" ? "Own" : "Other";
+      const range = document.querySelector(`[data-msg-brightness="${side}"]`);
+      range.value = String(appSettings[`msgBrightness${capitalizedSide}`]);
+      range.disabled = !user || chatSettingsSaving;
+      document.getElementById(`msgBrightness${capitalizedSide}Value`).textContent = `${range.value}%`;
+    }
+    applyMessageColors();
     document.querySelectorAll("[data-wallpaper]").forEach(button => {
       const preset = wallpaperPresets.find(item => item.id === button.dataset.wallpaper);
       button.disabled = Boolean(preset?.proOnly && !proFeaturesAvailable);
@@ -379,6 +453,32 @@
     document.getElementById("mediaRetention").value = appSettings.mediaRetention;
     applyTheme();
     applyWallpaper();
+  }
+
+  function adjustedMessageColor(color, brightness) {
+    const multiplier = brightness / 100;
+    const channels = color.match(/[0-9a-f]{2}/gi).map(channel => parseInt(channel, 16));
+    return `#${channels.map(channel => Math.round(multiplier <= 1
+      ? channel * multiplier
+      : channel + (255 - channel) * (multiplier - 1)).toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  function messageColorText(color) {
+    const channels = color.match(/[0-9a-f]{2}/gi).map(channel => parseInt(channel, 16));
+    const luminance = (channels[0] * 299 + channels[1] * 587 + channels[2] * 114) / 1000;
+    return luminance > 160 ? "#172333" : "#f5f7ff";
+  }
+
+  function applyMessageColors() {
+    for (const side of ["own", "other"]) {
+      const capitalizedSide = side === "own" ? "Own" : "Other";
+      const color = adjustedMessageColor(
+        appSettings[`msgColor${capitalizedSide}`],
+        appSettings[`msgBrightness${capitalizedSide}`]
+      );
+      document.documentElement.style.setProperty(`--message-color-${side}`, color);
+      document.documentElement.style.setProperty(`--message-text-${side}`, messageColorText(color));
+    }
   }
 
   async function api(path, options = {}) {
@@ -1152,6 +1252,13 @@
 
   function showAuth(mode = "register") {
     user = null;
+    setAccountChatSettings({
+      msgColorOwn: defaultSettings.msgColorOwn,
+      msgColorOther: defaultSettings.msgColorOther,
+      msgBrightnessOwn: defaultSettings.msgBrightnessOwn,
+      msgBrightnessOther: defaultSettings.msgBrightnessOther
+    });
+    applySettings();
     storyGroups = [];
     document.getElementById("myStoriesSection").hidden = true;
     document.getElementById("peerStoriesSection").hidden = true;
@@ -1171,6 +1278,7 @@
 
   function applyUser(nextUser) {
     user = nextUser;
+    setAccountChatSettings(user.chatSettings);
     clearTimeout(dailyClickRefreshTimer);
     elements.overlay.hidden = true;
     renderProfile();
@@ -1463,6 +1571,24 @@
     document.documentElement.style.setProperty("--message-font-size", `${appSettings.messageTextSize}px`);
     saveSettings();
   });
+  document.querySelectorAll("[data-msg-color-group]").forEach(palette => {
+    palette.addEventListener("click", async event => {
+      const button = event.target.closest("[data-msg-color]");
+      if (!button || !user || chatSettingsSaving) return;
+      const side = palette.dataset.msgColorGroup === "own" ? "Own" : "Other";
+      appSettings[`msgColor${side}`] = button.dataset.msgColor;
+      applySettings();
+      await persistChatSettings();
+    });
+  });
+  document.querySelectorAll("[data-msg-brightness]").forEach(input => {
+    input.addEventListener("input", () => {
+      const side = input.dataset.msgBrightness === "own" ? "Own" : "Other";
+      appSettings[`msgBrightness${side}`] = Number(input.value);
+      applySettings();
+    });
+    input.addEventListener("change", () => persistChatSettings());
+  });
   document.getElementById("nameColorPalette").addEventListener("click", event => {
     const button = event.target.closest("[data-name-color]");
     if (!button) return;
@@ -1508,11 +1634,15 @@
     saveSettings();
     showToast("Кэш Floxgram очищен");
   });
-  document.getElementById("resetChatSettings").addEventListener("click", () => {
+  document.getElementById("resetChatSettings").addEventListener("click", async () => {
     if (!window.confirm("Сбросить настройки чатов?")) return;
     appSettings.messageTextSize = defaultSettings.messageTextSize;
     appSettings.wallpaper = defaultSettings.wallpaper;
     appSettings.snowEnabled = defaultSettings.snowEnabled;
+    appSettings.msgColorOwn = defaultSettings.msgColorOwn;
+    appSettings.msgColorOther = defaultSettings.msgColorOther;
+    appSettings.msgBrightnessOwn = defaultSettings.msgBrightnessOwn;
+    appSettings.msgBrightnessOther = defaultSettings.msgBrightnessOther;
     appSettings.nameColor = defaultSettings.nameColor;
     appSettings.theme = defaultSettings.theme;
     if (wallpaperImageUrl) {
@@ -1521,7 +1651,7 @@
     }
     applySettings();
     saveSettings();
-    showToast("Настройки чатов сброшены");
+    if (await persistChatSettings(false)) showToast("Настройки чатов сброшены");
   });
   setInterval(async () => {
     if (!user?.isPro || !user.proExpiresAt || Date.parse(user.proExpiresAt) > Date.now()) return;

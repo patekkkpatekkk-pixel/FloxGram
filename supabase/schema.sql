@@ -33,6 +33,22 @@ ALTER TABLE public.users
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT false;
 
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS msg_color_own VARCHAR(7) NOT NULL DEFAULT '#3974ad'
+    CHECK (msg_color_own IN ('#243447', '#3b4c63', '#b85c38', '#4b8c68', '#3974ad', '#7654a5', '#d9e2ec', '#616b78', '#f0e8db', '#e48a4a', '#bd5c55', '#536b84'));
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS msg_color_other VARCHAR(7) NOT NULL DEFAULT '#536b84'
+    CHECK (msg_color_other IN ('#243447', '#3b4c63', '#b85c38', '#4b8c68', '#3974ad', '#7654a5', '#d9e2ec', '#616b78', '#f0e8db', '#e48a4a', '#bd5c55', '#536b84'));
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS msg_brightness_own SMALLINT NOT NULL DEFAULT 100
+    CHECK (msg_brightness_own BETWEEN 50 AND 150);
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS msg_brightness_other SMALLINT NOT NULL DEFAULT 100
+    CHECK (msg_brightness_other BETWEEN 50 AND 150);
+
 CREATE TABLE IF NOT EXISTS public.floxstars (
   user_id BIGINT PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
   balance BIGINT NOT NULL DEFAULT 500 CHECK (balance >= 0)

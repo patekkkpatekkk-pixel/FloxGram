@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10172b">
+  <meta name="theme-color" content="#0b1420">
   <meta name="description" content="Floxgram — уютный новогодний мессенджер.">
   <title>Floxgram — зимний мессенджер</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -960,6 +960,15 @@
     .settings-footer { display: flex; justify-content: flex-end; margin-top: 18px; }
     .reset-settings { min-height: 40px; padding: 0 14px; border: 1px solid rgb(240 113 124 / 24%); border-radius: 12px; background: rgb(240 113 124 / 8%); color: #f18d96; font-size: 11px; font-weight: 650; cursor: pointer; }
     .reset-settings:hover { background: rgb(240 113 124 / 15%); }
+    .bubble-style-setting { align-items: flex-start; flex-direction: column; gap: 11px; }
+    .bubble-style-setting .setting-control { width: 100%; min-width: 0; justify-content: space-between; }
+    .message-color-palette { display: flex; flex-wrap: wrap; gap: 11px; padding: 3px 5px; }
+    .message-color-choice { width: 25px; height: 25px; padding: 0; border: 2px solid rgb(255 255 255 / 40%); border-radius: 50%; background: var(--swatch); cursor: pointer; box-shadow: 0 2px 7px rgb(0 0 0 / 20%); }
+    .message-color-choice[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .message-color-choice:disabled, .message-brightness:disabled { cursor: not-allowed; opacity: .55; }
+    .message-brightness-control { display: flex; min-width: 190px; align-items: center; gap: 9px; color: #aebbd0; font-size: 10px; }
+    .message-brightness { width: 120px; accent-color: var(--gold); cursor: pointer; }
+    .message-brightness-value { min-width: 34px; color: var(--gold); font-weight: 700; text-align: right; }
     .wallpaper-overlay {
       position: fixed;
       z-index: 11;
@@ -981,6 +990,74 @@
     .wallpaper-choice:disabled { filter: saturate(.7); }
     .wallpaper-choice span { position: absolute; right: 7px; bottom: 6px; left: 7px; overflow: hidden; color: rgb(255 255 255 / 88%); font-size: 9px; font-weight: 650; text-align: left; text-overflow: ellipsis; text-shadow: 0 1px 5px rgb(0 0 0 / 80%); white-space: nowrap; }
     .wallpaper-gallery { width: 100%; min-height: 44px; margin-top: 15px; border-color: rgb(136 224 208 / 20%); color: var(--accent); }
+
+    :root {
+      --accent: #c7dcf5;
+      --accent-dark: #7299bd;
+      --gold: #f0c879;
+      --holiday-red: #b7545b;
+      --holiday-green: #397d69;
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 4% 4%, rgb(183 84 91 / 15%), transparent 30%),
+        radial-gradient(ellipse at 94% 96%, rgb(57 125 105 / 19%), transparent 33%),
+        #0b1420;
+    }
+    .app-shell {
+      border-color: rgb(240 200 121 / 21%);
+      border-radius: 27px;
+      background: rgb(14 25 34 / 96%);
+      box-shadow: 0 32px 100px rgb(0 0 0 / 48%), 0 0 65px rgb(57 125 105 / 12%);
+    }
+    .sidebar { background: linear-gradient(165deg, rgb(22 43 45 / 97%), rgb(18 31 42 / 98%) 50%); }
+    .brand-mark { border-color: rgb(255 255 255 / 22%); background: linear-gradient(145deg, #f3d68e, #d79e5b); color: #573b32; box-shadow: 0 5px 20px rgb(215 158 91 / 24%); }
+    .brand-row { position: relative; padding-bottom: 9px; }
+    .brand-row::after {
+      position: absolute;
+      right: 5px;
+      bottom: 0;
+      left: 5px;
+      height: 7px;
+      background: radial-gradient(circle at 5% 50%, #df6868 0 2px, transparent 3px), radial-gradient(circle at 23% 50%, #f2cb78 0 2px, transparent 3px), radial-gradient(circle at 41% 50%, #83d6b0 0 2px, transparent 3px), radial-gradient(circle at 59% 50%, #df6868 0 2px, transparent 3px), radial-gradient(circle at 77% 50%, #f2cb78 0 2px, transparent 3px), radial-gradient(circle at 95% 50%, #83d6b0 0 2px, transparent 3px);
+      content: "";
+      pointer-events: none;
+    }
+    .icon-button { border-radius: 14px; }
+    .icon-button:hover { border-color: rgb(240 200 121 / 38%); background: rgb(240 200 121 / 10%); color: #f4d99e; }
+    .search:focus { border-color: rgb(240 200 121 / 60%); }
+    .list-heading { color: #d4c9b2; }
+    .story-avatar { background: linear-gradient(135deg, #f0c879, #b7545b 52%, #397d69); }
+    .story-person.add-story .story-avatar { background: rgb(240 200 121 / 15%); color: #f0c879; }
+    .chat-item { border-radius: 17px; }
+    .chat-item:hover { background: rgb(232 239 246 / 5%); }
+    .chat-item.active { background: linear-gradient(105deg, rgb(57 125 105 / 28%), rgb(183 84 91 / 12%)); box-shadow: inset 3px 0 #f0c879; }
+    .profile-strip { border-top-color: rgb(240 200 121 / 15%); background: linear-gradient(90deg, rgb(57 125 105 / 10%), transparent); }
+    .topbar { background: linear-gradient(90deg, rgb(57 125 105 / 12%), rgb(183 84 91 / 8%)); }
+    .contact-avatar-button { border-radius: 16px; }
+    .online-dot { background: #a3dfb6; box-shadow: 0 0 10px rgb(163 223 182 / 75%); }
+    .chat-area { background-color: #111e29; }
+    .winter-note { border-color: rgb(240 200 121 / 22%); background: rgb(17 32 40 / 78%); color: #e5d9c2; }
+    .pinned-messages { border-bottom-color: rgb(240 200 121 / 22%); background: rgb(20 39 43 / 92%); }
+    .pinned-messages-heading, .pinned-message-link:hover { color: #f0c879; }
+    .bubble { background: var(--message-color-other, #536b84); color: var(--message-text-other, #f5f7ff); border-color: rgb(255 255 255 / 11%); border-radius: 18px 18px 18px 7px; box-shadow: 0 4px 13px rgb(5 12 19 / 18%); }
+    .mine .bubble { background: var(--message-color-own, #3974ad); color: var(--message-text-own, #f5f7ff); border-color: rgb(240 200 121 / 20%); border-radius: 18px 18px 7px 18px; }
+    .message-meta, .mine .message-meta { color: rgb(239 244 248 / 78%); }
+    .forwarded-label, .forward-message, .pin-message { color: #e8c985; }
+    .reaction-chip.active { border-color: rgb(240 200 121 / 62%); background: rgb(183 84 91 / 25%); }
+    .composer { border-top-color: rgb(240 200 121 / 15%); background: rgb(16 29 37 / 94%); }
+    .composer-input:focus { border-color: rgb(240 200 121 / 52%); }
+    .settings-card { border-color: rgb(240 200 121 / 24%); background: radial-gradient(ellipse at 100% 0%, rgb(57 125 105 / 16%), transparent 37%), radial-gradient(ellipse at 0% 100%, rgb(183 84 91 / 9%), transparent 35%), #14232d; }
+    .settings-kicker, .text-size-value, .setting-action:hover, .wallpaper-gallery { color: #f0c879; }
+    .settings-section-heading { color: #f3e5c9; }
+    .settings-group { border-color: rgb(240 200 121 / 12%); border-radius: 17px; background: rgb(255 255 255 / 2%); }
+    .setting-row + .setting-row { border-top-color: rgb(240 200 121 / 10%); }
+    .setting-action:hover { border-color: rgb(240 200 121 / 35%); background: rgb(240 200 121 / 8%); }
+    .switch[aria-checked="true"] { background: var(--holiday-green); }
+    .theme-choice[aria-pressed="true"] { color: #f0c879; }
+    .wallpaper-sheet, .peer-profile-card, .setup-card, .floxstars-card { border-color: rgb(240 200 121 / 22%); }
+    .profile-gift, .gift-option, .story-viewer-card { border-color: rgb(240 200 121 / 17%); }
+    .toast { border-color: rgb(240 200 121 / 25%); }
     .light-theme {
       color-scheme: light;
       --bg: #edf3f5;
@@ -1087,6 +1164,28 @@
       .cache-control { justify-content: flex-end; }
       .wallpaper-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    .message-brightness-control { flex-wrap: wrap; }
+    @media (max-width: 700px) {
+      .bubble-style-setting .setting-control { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .message-brightness-control { width: 100%; min-width: 0; }
+      .message-brightness { flex: 1; }
+    }
+    body.light-theme .app-shell { border-color: rgb(157 119 57 / 20%); background: rgb(251 250 245 / 97%); }
+    body.light-theme .sidebar { background: linear-gradient(165deg, #eff4ed, #f5f3ee 70%); }
+    body.light-theme .brand-mark { color: #573b32; }
+    body.light-theme .chat-item.active { background: linear-gradient(105deg, rgb(57 125 105 / 14%), rgb(183 84 91 / 7%)); }
+    body.light-theme .main, body.light-theme .topbar, body.light-theme .profile-strip { background: linear-gradient(90deg, rgb(57 125 105 / 7%), rgb(183 84 91 / 4%)); }
+    body.light-theme .chat-area { background: var(--chat-wallpaper, linear-gradient(135deg, #edf3f1, #f1eee7)); }
+    body.light-theme .winter-note { border-color: rgb(157 119 57 / 20%); background: rgb(255 255 255 / 82%); color: #54615b; }
+    body.light-theme .bubble { background: var(--message-color-other, #536b84); color: var(--message-text-other, #f5f7ff); }
+    body.light-theme .mine .bubble { background: var(--message-color-own, #3974ad); color: var(--message-text-own, #f5f7ff); }
+    body.light-theme .settings-card { background: radial-gradient(ellipse at 100% 0%, rgb(57 125 105 / 9%), transparent 38%), #fbfaf5; }
+    body.light-theme .settings-group { border-color: rgb(157 119 57 / 15%); background: rgb(255 255 255 / 72%); }
+    body.light-theme .setting-label, body.light-theme .theme-choice, body.light-theme .setting-action { color: #34434a; }
+    body.light-theme .settings-kicker { color: #85672f; }
+    body.light-theme .message-meta, body.light-theme .mine .message-meta { color: #52646b; }
+    body.light-theme .message-actions .forward-message, body.light-theme .message-actions .pin-message { color: #6b5a34; }
+    body.light-theme .forwarded-label { color: #4c756b; }
   </style>
 </head>
 <body>
@@ -1380,8 +1479,42 @@
             <div class="setting-copy"><span class="setting-label">Размер текста сообщений</span><span class="setting-hint">Удобный размер для чтения</span></div>
             <div class="setting-control text-size-control"><input id="messageTextSize" type="range" min="12" max="30" step="1" value="16" aria-label="Размер текста сообщений"><output class="text-size-value" id="messageTextSizeValue" for="messageTextSize">16px</output></div>
           </div>
+          <div class="setting-row bubble-style-setting">
+            <div class="setting-copy"><span class="setting-label">Мои сообщения</span><span class="setting-hint">Цвет исходящих сообщений и его яркость · сохраняется в аккаунте</span></div>
+            <div class="setting-control">
+              <div class="message-color-palette" data-msg-color-group="own" role="group" aria-label="Цвет моих сообщений">
+                <button class="message-color-choice" type="button" data-msg-color="#243447" style="--swatch:#243447" aria-label="Тёмный" title="Тёмный"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#b85c38" style="--swatch:#b85c38" aria-label="Оранжевый" title="Оранжевый"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#4b8c68" style="--swatch:#4b8c68" aria-label="Зелёный" title="Зелёный"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#3974ad" style="--swatch:#3974ad" aria-label="Синий" title="Синий"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#7654a5" style="--swatch:#7654a5" aria-label="Фиолетовый" title="Фиолетовый"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#bd5c55" style="--swatch:#bd5c55" aria-label="Рождественский красный" title="Рождественский красный"></button>
+              </div>
+              <label class="message-brightness-control" for="msgBrightnessOwn">
+                <span>Темнее</span><input class="message-brightness" id="msgBrightnessOwn" data-msg-brightness="own" type="range" min="50" max="150" step="5" value="100" aria-label="Яркость своих сообщений"><span>Светлее</span>
+                <output class="message-brightness-value" id="msgBrightnessOwnValue" for="msgBrightnessOwn">100%</output>
+              </label>
+            </div>
+          </div>
+          <div class="setting-row bubble-style-setting">
+            <div class="setting-copy"><span class="setting-label">Сообщения собеседника</span><span class="setting-hint">Цвет входящих сообщений и его яркость · сохраняется в аккаунте</span></div>
+            <div class="setting-control">
+              <div class="message-color-palette" data-msg-color-group="other" role="group" aria-label="Цвет сообщений собеседника">
+                <button class="message-color-choice" type="button" data-msg-color="#243447" style="--swatch:#243447" aria-label="Тёмный" title="Тёмный"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#616b78" style="--swatch:#616b78" aria-label="Серый" title="Серый"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#d9e2ec" style="--swatch:#d9e2ec" aria-label="Белый" title="Белый"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#e48a4a" style="--swatch:#e48a4a" aria-label="Оранжевый" title="Оранжевый"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#f0e8db" style="--swatch:#f0e8db" aria-label="Снежный" title="Снежный"></button>
+                <button class="message-color-choice" type="button" data-msg-color="#536b84" style="--swatch:#536b84" aria-label="Сине-серый" title="Сине-серый"></button>
+              </div>
+              <label class="message-brightness-control" for="msgBrightnessOther">
+                <span>Темнее</span><input class="message-brightness" id="msgBrightnessOther" data-msg-brightness="other" type="range" min="50" max="150" step="5" value="100" aria-label="Яркость сообщений собеседника"><span>Светлее</span>
+                <output class="message-brightness-value" id="msgBrightnessOtherValue" for="msgBrightnessOther">100%</output>
+              </label>
+            </div>
+          </div>
           <div class="setting-row">
-            <div class="setting-copy"><span class="setting-label">Обои чата</span><span class="setting-hint">Выберите настроение для переписки</span></div>
+            <div class="setting-copy"><span class="setting-label">Обои чата и ночные темы</span><span class="setting-hint">Тёмные, звёздные и зимние фоны доступны всем</span></div>
             <div class="setting-control"><button class="setting-action" id="openWallpapers" type="button">Выбрать обои <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg></button></div>
           </div>
           <div class="setting-row">
@@ -1446,7 +1579,7 @@
   <div class="wallpaper-overlay" id="wallpaperOverlay" hidden>
     <section class="wallpaper-sheet" role="dialog" aria-modal="true" aria-labelledby="wallpaperTitle">
       <div class="wallpaper-heading"><h2 class="wallpaper-title" id="wallpaperTitle">Обои чата</h2><button class="icon-button" id="closeWallpapers" type="button" aria-label="Закрыть выбор обоев"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div>
-      <p class="wallpaper-caption">Выберите фон, который вам по душе.</p>
+      <p class="wallpaper-caption">Ночные обои: зимняя полночь, звёздное небо и снежный лес. Все темы доступны бесплатно.</p>
       <div class="wallpaper-grid" id="wallpaperGrid"></div>
       <input id="wallpaperFile" type="file" accept="image/*" hidden>
       <button class="setting-action wallpaper-gallery" id="chooseWallpaperPhoto" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Выбрать из галереи</button>

@@ -17,6 +17,387 @@
     "#243447", "#3b4c63", "#b85c38", "#4b8c68", "#3974ad", "#7654a5",
     "#d9e2ec", "#616b78", "#f0e8db", "#e48a4a", "#bd5c55", "#536b84"
   ]);
+  const supportedLanguages = ["ru", "uk", "en", "es", "de", "fr"];
+  const translations = {
+    uk: {
+      "Настройки": "Налаштування", "Язык": "Мова", "Выберите язык интерфейса Floxgram.": "Виберіть мову інтерфейсу Floxgram.",
+      "Язык интерфейса": "Мова інтерфейсу", "Изменения применяются сразу и сохраняются на этом устройстве.": "Зміни застосовуються одразу та зберігаються на цьому пристрої.",
+      "Floxgram · персонализация": "Floxgram · персоналізація", "Закрыть настройки": "Закрити налаштування",
+      "Настройки чатов": "Налаштування чатів", "Настройте внешний вид переписки под себя.": "Налаштуйте вигляд листування на свій смак.",
+      "Снег": "Сніг", "Падающие снежинки на фоне чата": "Сніжинки, що падають на тлі чату",
+      "Размер текста сообщений": "Розмір тексту повідомлень", "Удобный размер для чтения": "Зручний розмір для читання",
+      "Мои сообщения": "Мої повідомлення", "Сообщения собеседника": "Повідомлення співрозмовника",
+      "Обои чата и ночные темы": "Шпалери чату та нічні теми", "Выбрать обои": "Вибрати шпалери",
+      "Цвет имени": "Колір імені", "Тема оформления": "Тема оформлення", "Светлая": "Світла", "Тёмная": "Темна", "Системная": "Системна",
+      "Данные и память": "Дані та пам’ять", "Очистить": "Очистити", "Автоочистка кэша": "Автоочищення кешу",
+      "Хранить медиа": "Зберігати медіа", "Сбросить настройки чатов": "Скинути налаштування чатів",
+      "Баланс FloxStars": "Баланс FloxStars", "Открыть баланс ⭐": "Відкрити баланс ⭐",
+      "Ежедневный бот-клик": "Щоденний бот-клік", "Клик ⭐": "Клік ⭐", "Flox Pro 💎": "Flox Pro 💎",
+      "Мои подарки": "Мої подарунки", "Мои истории": "Мої історії", "Добавить историю": "Додати історію",
+      "Подарки": "Подарунки", "Истории": "Історії", "Переслать сообщение": "Переслати повідомлення",
+      "Написать сообщение...": "Написати повідомлення...", "Сначала выберите собеседника": "Спочатку виберіть співрозмовника",
+      "Найти по @username": "Знайти за @username", "Сообщения": "Повідомлення", "Список чатов": "Список чатів",
+      "Найдите собеседника": "Знайдіть співрозмовника", "Начните разговор": "Почніть розмову",
+      "Создать аккаунт": "Створити обліковий запис", "Войти": "Увійти", "Имя": "Ім’я", "Фамилия": "Прізвище",
+      "Имя пользователя": "Ім’я користувача", "Пароль": "Пароль", "Выбрать фото": "Вибрати фото",
+      "Ваш профиль": "Ваш профіль", "Сохранить профиль": "Зберегти профіль", "Профиль обновлён": "Профіль оновлено",
+      "Переслано": "Переслано", "Переслать": "Переслати", "Удалить": "Видалити", "Закрепить": "Закріпити",
+      "Открепить": "Відкріпити", "Добавить реакцию": "Додати реакцію", "Пользователи не найдены": "Користувачів не знайдено",
+      "Кэш Floxgram очищен": "Кеш Floxgram очищено", "История добавлена на 24 часа": "Історію додано на 24 години",
+      "Профиль": "Профіль", "Закрыть": "Закрити", "Выбрать изображение размером до 8 МБ": "Виберіть зображення розміром до 8 МБ",
+      "Закрыть выбор обоев": "Закрити вибір шпалер", "Выбрать из галереи": "Вибрати з галереї"
+    },
+    en: {
+      "Настройки": "Settings", "Язык": "Language", "Выберите язык интерфейса Floxgram.": "Choose the Floxgram interface language.",
+      "Язык интерфейса": "Interface language", "Изменения применяются сразу и сохраняются на этом устройстве.": "Changes apply immediately and are saved on this device.",
+      "Floxgram · персонализация": "Floxgram · personalization", "Закрыть настройки": "Close settings",
+      "Настройки чатов": "Chat settings", "Настройте внешний вид переписки под себя.": "Customize the look of your chats.",
+      "Снег": "Snow", "Падающие снежинки на фоне чата": "Falling snowflakes in the chat background",
+      "Размер текста сообщений": "Message text size", "Удобный размер для чтения": "Choose a comfortable reading size",
+      "Мои сообщения": "My messages", "Сообщения собеседника": "Other person's messages",
+      "Обои чата и ночные темы": "Chat wallpapers and night themes", "Выбрать обои": "Choose wallpaper",
+      "Цвет имени": "Name color", "Тема оформления": "Appearance", "Светлая": "Light", "Тёмная": "Dark", "Системная": "System",
+      "Данные и память": "Data and storage", "Очистить": "Clear", "Автоочистка кэша": "Automatic cache cleanup",
+      "Хранить медиа": "Keep media", "Сбросить настройки чатов": "Reset chat settings",
+      "Баланс FloxStars": "FloxStars balance", "Открыть баланс ⭐": "View balance ⭐",
+      "Ежедневный бот-клик": "Daily bot click", "Клик ⭐": "Click ⭐", "Flox Pro 💎": "Flox Pro 💎",
+      "Мои подарки": "My gifts", "Мои истории": "My stories", "Добавить историю": "Add a story",
+      "Подарки": "Gifts", "Истории": "Stories", "Переслать сообщение": "Forward message",
+      "Написать сообщение...": "Write a message...", "Сначала выберите собеседника": "Select a chat first",
+      "Найти по @username": "Find by @username", "Сообщения": "Messages", "Список чатов": "Chat list",
+      "Найдите собеседника": "Find someone to chat with", "Начните разговор": "Start a conversation",
+      "Создать аккаунт": "Create account", "Войти": "Sign in", "Имя": "First name", "Фамилия": "Last name",
+      "Имя пользователя": "Username", "Пароль": "Password", "Выбрать фото": "Choose a photo",
+      "Ваш профиль": "Your profile", "Сохранить профиль": "Save profile", "Профиль обновлён": "Profile updated",
+      "Переслано": "Forwarded", "Переслать": "Forward", "Удалить": "Delete", "Закрепить": "Pin",
+      "Открепить": "Unpin", "Добавить реакцию": "Add reaction", "Пользователи не найдены": "No users found",
+      "Кэш Floxgram очищен": "Floxgram cache cleared", "История добавлена на 24 часа": "Story added for 24 hours",
+      "Профиль": "Profile", "Закрыть": "Close", "Выбрать изображение размером до 8 МБ": "Choose an image up to 8 MB",
+      "Закрыть выбор обоев": "Close wallpaper picker", "Выбрать из галереи": "Choose from gallery"
+    },
+    es: {
+      "Настройки": "Ajustes", "Язык": "Idioma", "Выберите язык интерфейса Floxgram.": "Elige el idioma de la interfaz de Floxgram.",
+      "Язык интерфейса": "Idioma de la interfaz", "Изменения применяются сразу и сохраняются на этом устройстве.": "Los cambios se aplican al instante y se guardan en este dispositivo.",
+      "Floxgram · персонализация": "Floxgram · personalización", "Закрыть настройки": "Cerrar ajustes",
+      "Настройки чатов": "Ajustes del chat", "Настройте внешний вид переписки под себя.": "Personaliza el aspecto de tus chats.",
+      "Снег": "Nieve", "Падающие снежинки на фоне чата": "Copos de nieve en el fondo del chat",
+      "Размер текста сообщений": "Tamaño del texto", "Удобный размер для чтения": "Elige un tamaño cómodo para leer",
+      "Мои сообщения": "Mis mensajes", "Сообщения собеседника": "Mensajes de la otra persona",
+      "Обои чата и ночные темы": "Fondos y temas nocturnos", "Выбрать обои": "Elegir fondo",
+      "Цвет имени": "Color del nombre", "Тема оформления": "Apariencia", "Светлая": "Claro", "Тёмная": "Oscuro", "Системная": "Sistema",
+      "Данные и память": "Datos y almacenamiento", "Очистить": "Limpiar", "Автоочистка кэша": "Limpieza automática de caché",
+      "Хранить медиа": "Conservar archivos", "Сбросить настройки чатов": "Restablecer ajustes del chat",
+      "Баланс FloxStars": "Saldo de FloxStars", "Открыть баланс ⭐": "Ver saldo ⭐",
+      "Ежедневный бот-клик": "Clic diario del bot", "Клик ⭐": "Clic ⭐", "Flox Pro 💎": "Flox Pro 💎",
+      "Мои подарки": "Mis regalos", "Мои истории": "Mis historias", "Добавить историю": "Añadir historia",
+      "Подарки": "Regalos", "Истории": "Historias", "Переслать сообщение": "Reenviar mensaje",
+      "Написать сообщение...": "Escribe un mensaje...", "Сначала выберите собеседника": "Primero elige un chat",
+      "Найти по @username": "Buscar por @username", "Сообщения": "Mensajes", "Список чатов": "Lista de chats",
+      "Найдите собеседника": "Encuentra a alguien", "Начните разговор": "Inicia una conversación",
+      "Создать аккаунт": "Crear cuenta", "Войти": "Iniciar sesión", "Имя": "Nombre", "Фамилия": "Apellido",
+      "Имя пользователя": "Nombre de usuario", "Пароль": "Contraseña", "Выбрать фото": "Elegir foto",
+      "Ваш профиль": "Tu perfil", "Сохранить профиль": "Guardar perfil", "Профиль обновлён": "Perfil actualizado",
+      "Переслано": "Reenviado", "Переслать": "Reenviar", "Удалить": "Eliminar", "Закрепить": "Fijar",
+      "Открепить": "Desfijar", "Добавить реакцию": "Añadir reacción", "Пользователи не найдены": "No se encontraron usuarios",
+      "Кэш Floxgram очищен": "Caché de Floxgram limpiada", "История добавлена на 24 часа": "Historia añadida por 24 horas",
+      "Профиль": "Perfil", "Закрыть": "Cerrar", "Выбрать изображение размером до 8 МБ": "Elige una imagen de hasta 8 MB",
+      "Закрыть выбор обоев": "Cerrar selector de fondos", "Выбрать из галереи": "Elegir de la galería"
+    },
+    de: {
+      "Настройки": "Einstellungen", "Язык": "Sprache", "Выберите язык интерфейса Floxgram.": "Wähle die Sprache der Floxgram-Oberfläche.",
+      "Язык интерфейса": "Oberflächensprache", "Изменения применяются сразу и сохраняются на этом устройстве.": "Änderungen werden sofort übernommen und auf diesem Gerät gespeichert.",
+      "Floxgram · персонализация": "Floxgram · Personalisierung", "Закрыть настройки": "Einstellungen schließen",
+      "Настройки чатов": "Chat-Einstellungen", "Настройте внешний вид переписки под себя.": "Passe das Erscheinungsbild deiner Chats an.",
+      "Снег": "Schnee", "Падающие снежинки на фоне чата": "Schneeflocken im Chat-Hintergrund",
+      "Размер текста сообщений": "Nachrichtentextgröße", "Удобный размер для чтения": "Wähle eine gut lesbare Größe",
+      "Мои сообщения": "Meine Nachrichten", "Сообщения собеседника": "Nachrichten anderer",
+      "Обои чата и ночные темы": "Chat-Hintergründe und Nachtthemen", "Выбрать обои": "Hintergrund auswählen",
+      "Цвет имени": "Namensfarbe", "Тема оформления": "Darstellung", "Светлая": "Hell", "Тёмная": "Dunkel", "Системная": "System",
+      "Данные и память": "Daten und Speicher", "Очистить": "Leeren", "Автоочистка кэша": "Cache automatisch leeren",
+      "Хранить медиа": "Medien speichern", "Сбросить настройки чатов": "Chat-Einstellungen zurücksetzen",
+      "Баланс FloxStars": "FloxStars-Guthaben", "Открыть баланс ⭐": "Guthaben ansehen ⭐",
+      "Ежедневный бот-клик": "Täglicher Bot-Klick", "Клик ⭐": "Klick ⭐", "Flox Pro 💎": "Flox Pro 💎",
+      "Мои подарки": "Meine Geschenke", "Мои истории": "Meine Stories", "Добавить историю": "Story hinzufügen",
+      "Подарки": "Geschenke", "Истории": "Stories", "Переслать сообщение": "Nachricht weiterleiten",
+      "Написать сообщение...": "Nachricht schreiben...", "Сначала выберите собеседника": "Wähle zuerst einen Chat",
+      "Найти по @username": "Nach @username suchen", "Сообщения": "Nachrichten", "Список чатов": "Chatliste",
+      "Найдите собеседника": "Finde jemanden zum Chatten", "Начните разговор": "Beginne ein Gespräch",
+      "Создать аккаунт": "Konto erstellen", "Войти": "Anmelden", "Имя": "Vorname", "Фамилия": "Nachname",
+      "Имя пользователя": "Benutzername", "Пароль": "Passwort", "Выбрать фото": "Foto auswählen",
+      "Ваш профиль": "Dein Profil", "Сохранить профиль": "Profil speichern", "Профиль обновлён": "Profil aktualisiert",
+      "Переслано": "Weitergeleitet", "Переслать": "Weiterleiten", "Удалить": "Löschen", "Закрепить": "Anheften",
+      "Открепить": "Lösen", "Добавить реакцию": "Reaktion hinzufügen", "Пользователи не найдены": "Keine Nutzer gefunden",
+      "Кэш Floxgram очищен": "Floxgram-Cache geleert", "История добавлена на 24 часа": "Story für 24 Stunden hinzugefügt",
+      "Профиль": "Profil", "Закрыть": "Schließen", "Выбрать изображение размером до 8 МБ": "Bild bis zu 8 MB auswählen",
+      "Закрыть выбор обоев": "Hintergrundauswahl schließen", "Выбрать из галереи": "Aus Galerie auswählen"
+    },
+    fr: {
+      "Настройки": "Paramètres", "Язык": "Langue", "Выберите язык интерфейса Floxgram.": "Choisissez la langue de l’interface Floxgram.",
+      "Язык интерфейса": "Langue de l’interface", "Изменения применяются сразу и сохраняются на этом устройстве.": "Les changements sont immédiats et enregistrés sur cet appareil.",
+      "Floxgram · персонализация": "Floxgram · personnalisation", "Закрыть настройки": "Fermer les paramètres",
+      "Настройки чатов": "Paramètres des discussions", "Настройте внешний вид переписки под себя.": "Personnalisez l’apparence de vos discussions.",
+      "Снег": "Neige", "Падающие снежинки на фоне чата": "Flocons de neige en arrière-plan",
+      "Размер текста сообщений": "Taille du texte", "Удобный размер для чтения": "Choisissez une taille confortable",
+      "Мои сообщения": "Mes messages", "Сообщения собеседника": "Messages de l’interlocuteur",
+      "Обои чата и ночные темы": "Fonds de discussion et thèmes nuit", "Выбрать обои": "Choisir un fond",
+      "Цвет имени": "Couleur du nom", "Тема оформления": "Apparence", "Светлая": "Clair", "Тёмная": "Sombre", "Системная": "Système",
+      "Данные и память": "Données et stockage", "Очистить": "Effacer", "Автоочистка кэша": "Nettoyage automatique du cache",
+      "Хранить медиа": "Conserver les médias", "Сбросить настройки чатов": "Réinitialiser les paramètres",
+      "Баланс FloxStars": "Solde FloxStars", "Открыть баланс ⭐": "Voir le solde ⭐",
+      "Ежедневный бот-клик": "Clic quotidien du bot", "Клик ⭐": "Clic ⭐", "Flox Pro 💎": "Flox Pro 💎",
+      "Мои подарки": "Mes cadeaux", "Мои истории": "Mes stories", "Добавить историю": "Ajouter une story",
+      "Подарки": "Cadeaux", "Истории": "Stories", "Переслать сообщение": "Transférer le message",
+      "Написать сообщение...": "Écrire un message...", "Сначала выберите собеседника": "Choisissez d’abord une discussion",
+      "Найти по @username": "Rechercher par @username", "Сообщения": "Messages", "Список чатов": "Liste des discussions",
+      "Найдите собеседника": "Trouvez quelqu’un", "Начните разговор": "Commencez une discussion",
+      "Создать аккаунт": "Créer un compte", "Войти": "Se connecter", "Имя": "Prénom", "Фамилия": "Nom",
+      "Имя пользователя": "Nom d’utilisateur", "Пароль": "Mot de passe", "Выбрать фото": "Choisir une photo",
+      "Ваш профиль": "Votre profil", "Сохранить профиль": "Enregistrer le profil", "Профиль обновлён": "Profil mis à jour",
+      "Переслано": "Transféré", "Переслать": "Transférer", "Удалить": "Supprimer", "Закрепить": "Épingler",
+      "Открепить": "Désépingler", "Добавить реакцию": "Ajouter une réaction", "Пользователи не найдены": "Aucun utilisateur trouvé",
+      "Кэш Floxgram очищен": "Cache Floxgram vidé", "История добавлена на 24 часа": "Story ajoutée pour 24 heures",
+      "Профиль": "Profil", "Закрыть": "Fermer", "Выбрать изображение размером до 8 МБ": "Choisissez une image de 8 Mo maximum",
+      "Закрыть выбор обоев": "Fermer le sélecteur de fond", "Выбрать из галереи": "Choisir dans la galerie"
+    }
+  };
+  Object.assign(translations.uk, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Даруйте зірки друзям і діліться гарним настроєм.",
+    "Посмотреть доступные звёзды": "Переглянути доступні зірки",
+    "Войдите в аккаунт, чтобы получать FloxStars": "Увійдіть в обліковий запис, щоб отримувати FloxStars",
+    "Больше возможностей и персонализации для ваших чатов.": "Більше можливостей і персоналізації для ваших чатів.",
+    "Статус подписки": "Статус підписки", "Подписка Flox Pro не активна": "Підписка Flox Pro неактивна",
+    "Купить Flox Pro за 300 ⭐": "Придбати Flox Pro за 300 ⭐", "Фон аватарки": "Тло аватара",
+    "Падающие снежинки на фоне чата": "Сніжинки, що падають на тлі чату",
+    "Управляйте временными файлами и хранением медиа.": "Керуйте тимчасовими файлами та зберіганням медіа.",
+    "Автоочищать временные файлы автоматически": "Автоматично очищати тимчасові файли",
+    "Срок хранения медиа": "Термін зберігання медіа",
+    "Введите уникальный username в строке поиска слева, чтобы начать личный чат.": "Введіть унікальний username у рядку пошуку ліворуч, щоб почати особистий чат.",
+    "❄️ сообщения приходят в реальном времени": "❄️ повідомлення надходять у реальному часі",
+    "Уже есть аккаунт? Войти": "Вже маєте обліковий запис? Увійти",
+    "Нет аккаунта? Зарегистрироваться": "Не маєте облікового запису? Зареєструватися",
+    "Не менее 8 символов": "Не менше 8 символів", "Необязательно": "Необов’язково",
+    "Ежедневно": "Щодня", "Еженедельно": "Щотижня"
+  });
+  Object.assign(translations.en, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Give stars to friends and share the joy.",
+    "Посмотреть доступные звёзды": "View available stars",
+    "Войдите в аккаунт, чтобы получать FloxStars": "Sign in to earn FloxStars",
+    "Больше возможностей и персонализации для ваших чатов.": "More features and personalization for your chats.",
+    "Статус подписки": "Subscription status", "Подписка Flox Pro не активна": "Flox Pro subscription is inactive",
+    "Купить Flox Pro за 300 ⭐": "Buy Flox Pro for 300 ⭐", "Фон аватарки": "Avatar background",
+    "Управляйте временными файлами и хранением медиа.": "Manage temporary files and media storage.",
+    "Очищать временные файлы автоматически": "Clean temporary files automatically",
+    "Срок хранения медиа": "Media retention",
+    "Введите уникальный username в строке поиска слева, чтобы начать личный чат.": "Enter a unique username in the search bar to start a private chat.",
+    "❄️ сообщения приходят в реальном времени": "❄️ messages arrive in real time",
+    "Уже есть аккаунт? Войти": "Already have an account? Sign in",
+    "Нет аккаунта? Зарегистрироваться": "No account? Sign up",
+    "Не менее 8 символов": "At least 8 characters", "Необязательно": "Optional",
+    "Зимняя почта": "Winter mail", "Новый диалог": "New conversation", "Мой профиль": "My profile",
+    "Фото будет видно собеседникам": "Your photo will be visible to chat partners",
+    "Например, Саша": "For example, Alex", "Статус": "Status",
+    "Без эмодзи": "No emoji", "Добавить историю": "Add a story",
+    "Найдите пользователя по username": "Find a user by username",
+    "Отправить сообщение": "Send message", "Отправить фото": "Send photo", "Открыть стикеры": "Open stickers",
+    "Настройки сохранены": "Settings saved"
+  });
+  Object.assign(translations.es, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Regala estrellas a tus amigos y comparte alegría.",
+    "Посмотреть доступные звёзды": "Ver estrellas disponibles",
+    "Войдите в аккаунт, чтобы получать FloxStars": "Inicia sesión para obtener FloxStars",
+    "Больше возможностей и персонализации для ваших чатов.": "Más funciones y personalización para tus chats.",
+    "Статус подписки": "Estado de la suscripción", "Подписка Flox Pro не активна": "La suscripción Flox Pro no está activa",
+    "Купить Flox Pro за 300 ⭐": "Comprar Flox Pro por 300 ⭐", "Фон аватарки": "Fondo del avatar",
+    "Управляйте временными файлами и хранением медиа.": "Gestiona los archivos temporales y el almacenamiento.",
+    "Очищать временные файлы автоматически": "Limpiar archivos temporales automáticamente",
+    "Срок хранения медиа": "Conservación de archivos",
+    "Введите уникальный username в строке поиска слева, чтобы начать личный чат.": "Introduce un nombre de usuario único en la búsqueda para iniciar un chat privado.",
+    "❄️ сообщения приходят в реальном времени": "❄️ los mensajes llegan en tiempo real",
+    "Уже есть аккаунт? Войти": "¿Ya tienes una cuenta? Inicia sesión",
+    "Нет аккаунта? Зарегистрироваться": "¿No tienes cuenta? Regístrate",
+    "Не менее 8 символов": "Al menos 8 caracteres", "Необязательно": "Opcional",
+    "Зимняя почта": "Correo de invierno", "Новый диалог": "Nueva conversación", "Мой профиль": "Mi perfil",
+    "Фото будет видно собеседникам": "Tu foto será visible para tus contactos",
+    "Например, Саша": "Por ejemplo, Alex", "Статус": "Estado",
+    "Без эмодзи": "Sin emoji", "Найдите пользователя по username": "Busca un usuario por nombre",
+    "Отправить сообщение": "Enviar mensaje", "Отправить фото": "Enviar foto", "Открыть стикеры": "Abrir stickers"
+  });
+  Object.assign(translations.de, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Verschenke Sterne an Freunde und teile gute Laune.",
+    "Посмотреть доступные звёзды": "Verfügbare Sterne ansehen",
+    "Войдите в аккаунт, чтобы получать FloxStars": "Melde dich an, um FloxStars zu erhalten",
+    "Больше возможностей и персонализации для ваших чатов.": "Mehr Funktionen und Personalisierung für deine Chats.",
+    "Статус подписки": "Abonnementstatus", "Подписка Flox Pro не активна": "Flox-Pro-Abo ist nicht aktiv",
+    "Купить Flox Pro за 300 ⭐": "Flox Pro für 300 ⭐ kaufen", "Фон аватарки": "Avatar-Hintergrund",
+    "Управляйте временными файлами и хранением медиа.": "Verwalte temporäre Dateien und Medienspeicher.",
+    "Очищать временные файлы автоматически": "Temporäre Dateien automatisch löschen",
+    "Срок хранения медиа": "Medienspeicherdauer",
+    "Введите уникальный username в строке поиска слева, чтобы начать личный чат.": "Gib einen eindeutigen Benutzernamen in die Suche ein, um einen privaten Chat zu beginnen.",
+    "❄️ сообщения приходят в реальном времени": "❄️ Nachrichten kommen in Echtzeit an",
+    "Уже есть аккаунт? Войти": "Du hast schon ein Konto? Anmelden",
+    "Нет аккаунта? Зарегистрироваться": "Noch kein Konto? Registrieren",
+    "Не менее 8 символов": "Mindestens 8 Zeichen", "Необязательно": "Optional",
+    "Зимняя почта": "Winterpost", "Новый диалог": "Neuer Chat", "Мой профиль": "Mein Profil",
+    "Фото будет видно собеседникам": "Dein Foto ist für Chatpartner sichtbar",
+    "Например, Саша": "Zum Beispiel Alex", "Статус": "Status",
+    "Без эмодзи": "Kein Emoji", "Найдите пользователя по username": "Finde Nutzer über den Benutzernamen",
+    "Отправить сообщение": "Nachricht senden", "Отправить фото": "Foto senden", "Открыть стикеры": "Sticker öffnen"
+  });
+  Object.assign(translations.fr, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Offrez des étoiles à vos amis et partagez votre bonne humeur.",
+    "Посмотреть доступные звёзды": "Voir les étoiles disponibles",
+    "Войдите в аккаунт, чтобы получать FloxStars": "Connectez-vous pour obtenir des FloxStars",
+    "Больше возможностей и персонализации для ваших чатов.": "Plus de fonctionnalités et de personnalisation pour vos discussions.",
+    "Статус подписки": "État de l’abonnement", "Подписка Flox Pro не активна": "L’abonnement Flox Pro est inactif",
+    "Купить Flox Pro за 300 ⭐": "Acheter Flox Pro pour 300 ⭐", "Фон аватарки": "Arrière-plan de l’avatar",
+    "Управляйте временными файлами и хранением медиа.": "Gérez les fichiers temporaires et le stockage des médias.",
+    "Очищать временные файлы автоматически": "Nettoyer automatiquement les fichiers temporaires",
+    "Срок хранения медиа": "Durée de conservation des médias",
+    "Введите уникальный username в строке поиска слева, чтобы начать личный чат.": "Saisissez un nom d’utilisateur unique dans la recherche pour démarrer une discussion privée.",
+    "❄️ сообщения приходят в реальном времени": "❄️ les messages arrivent en temps réel",
+    "Уже есть аккаунт? Войти": "Vous avez déjà un compte ? Connexion",
+    "Нет аккаунта? Зарегистрироваться": "Pas de compte ? Inscription",
+    "Не менее 8 символов": "8 caractères minimum", "Необязательно": "Facultatif",
+    "Зимняя почта": "Courrier d’hiver", "Новый диалог": "Nouvelle discussion", "Мой профиль": "Mon profil",
+    "Фото будет видно собеседникам": "Votre photo sera visible par vos contacts",
+    "Например, Саша": "Par exemple, Alex", "Статус": "Statut",
+    "Без эмодзи": "Sans emoji", "Найдите пользователя по username": "Rechercher un utilisateur par nom",
+    "Отправить сообщение": "Envoyer le message", "Отправить фото": "Envoyer une photo", "Открыть стикеры": "Ouvrir les stickers"
+  });
+  Object.assign(translations.uk, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Даруйте зірки друзям і діліться гарним настроєм.",
+    "Посмотреть доступные звёзды": "Переглянути доступні зірки",
+    "Больше возможностей и персонализации для ваших чатов.": "Більше можливостей і персоналізації для ваших чатів.",
+    "Статус подписки": "Статус підписки", "Подписка Flox Pro не активна": "Підписка Flox Pro неактивна",
+    "Купить Flox Pro за 300 ⭐": "Придбати Flox Pro за 300 ⭐", "Фон аватарки": "Тло аватара",
+    "Управляйте временными файлами и хранением медиа.": "Керуйте тимчасовими файлами та зберіганням медіа.",
+    "Цвет исходящих сообщений и его яркость · сохраняется в аккаунте": "Колір вихідних повідомлень і його яскравість · зберігається в обліковому записі",
+    "Цвет входящих сообщений и его яркость · сохраняется в аккаунте": "Колір вхідних повідомлень і його яскравість · зберігається в обліковому записі",
+    "Темнее": "Темніше", "Светлее": "Світліше", "Тёмный": "Темний", "Оранжевый": "Помаранчевий",
+    "Зелёный": "Зелений", "Синий": "Синій", "Фиолетовый": "Фіолетовий", "Серый": "Сірий",
+    "Белый": "Білий", "Голубой": "Блакитний", "Розовый": "Рожевий",
+    "1 неделя": "1 тиждень", "1 месяц": "1 місяць", "Всегда": "Завжди",
+    "Flox Pro активен до": "Flox Pro активний до", "Flox Pro уже активен": "Flox Pro вже активний",
+    "Изменения профиля будут видны в поиске и чатах.": "Зміни профілю будуть видимі в пошуку та чатах.",
+    "Создайте аккаунт, чтобы найти друзей и общаться в реальном времени.": "Створіть обліковий запис, щоб знаходити друзів і спілкуватися в реальному часі.",
+    "Войдите, чтобы продолжить переписку.": "Увійдіть, щоб продовжити листування.",
+    "Вы вошли в аккаунт": "Ви увійшли в обліковий запис", "Аккаунт создан": "Обліковий запис створено",
+    "Подарков пока нет": "Подарунків поки немає", "Активных историй пока нет": "Активних історій поки немає",
+    "Чаты не найдены": "Чатів не знайдено", "Начните переписку": "Почніть листування", "Показать": "Показати", "Скрыть": "Приховати",
+    "Ваш баланс": "Ваш баланс", "📷 Фото": "📷 Фото", "🎁 Подарок": "🎁 Подарунок",
+    "Это официальный аккаунт разработчика": "Це офіційний обліковий запис розробника",
+    "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Увійдіть в обліковий запис, щоб зберегти кольори повідомлень",
+    "Цвета сообщений сохранены": "Кольори повідомлень збережено", "Настройки чатов сброшены": "Налаштування чатів скинуто"
+  });
+  Object.assign(translations.en, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Give stars to friends and share the joy.",
+    "Посмотреть доступные звёзды": "View available stars", "Больше возможностей и персонализации для ваших чатов.": "More features and personalization for your chats.",
+    "Статус подписки": "Subscription status", "Подписка Flox Pro не активна": "Flox Pro subscription is inactive",
+    "Купить Flox Pro за 300 ⭐": "Buy Flox Pro for 300 ⭐", "Фон аватарки": "Avatar background",
+    "Управляйте временными файлами и хранением медиа.": "Manage temporary files and media storage.",
+    "Цвет исходящих сообщений и его яркость · сохраняется в аккаунте": "Outgoing message color and brightness · saved to your account",
+    "Цвет входящих сообщений и его яркость · сохраняется в аккаунте": "Incoming message color and brightness · saved to your account",
+    "Темнее": "Darker", "Светлее": "Lighter", "Тёмный": "Dark", "Оранжевый": "Orange", "Зелёный": "Green",
+    "Синий": "Blue", "Фиолетовый": "Purple", "Серый": "Gray", "Белый": "White", "Голубой": "Sky blue", "Розовый": "Pink",
+    "1 неделя": "1 week", "1 месяц": "1 month", "Всегда": "Always", "ежедневно": "daily", "еженедельно": "weekly",
+    "Flox Pro активен до": "Flox Pro active until", "Flox Pro уже активен": "Flox Pro is already active",
+    "Изменения профиля будут видны в поиске и чатах.": "Profile changes will appear in search and chats.",
+    "Создайте аккаунт, чтобы найти друзей и общаться в реальном времени.": "Create an account to find friends and chat in real time.",
+    "Войдите, чтобы продолжить переписку.": "Sign in to continue chatting.",
+    "Вы вошли в аккаунт": "You are signed in", "Аккаунт создан": "Account created",
+    "Подарков пока нет": "No gifts yet", "Активных историй пока нет": "No active stories yet",
+    "Чаты не найдены": "No chats found", "Начните переписку": "Start chatting", "Показать": "Show", "Скрыть": "Hide",
+    "Новый чат": "New chat", "Изменить профиль": "Edit profile", "Найти чат": "Find chat",
+    "Удалить это сообщение у всех участников чата?": "Delete this message for everyone in the chat?",
+    "Сбросить настройки чатов?": "Reset chat settings?", "Цвета сообщений сохранены": "Message colors saved",
+    "Настройки чатов сброшены": "Chat settings reset", "Обои чата обновлены": "Chat wallpaper updated",
+    "Фон аватарки обновлён": "Avatar background updated", "Доступно только для Flox Pro": "Available with Flox Pro only",
+    "Ваш баланс": "Your balance", "📷 Фото": "📷 Photo", "🎁 Подарок": "🎁 Gift",
+    "Это официальный аккаунт разработчика": "This is the official developer account",
+    "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Sign in to save message colors",
+    "Подписка Flox Pro завершилась": "Flox Pro subscription has ended", "История истекла или фото недоступно": "Story expired or photo unavailable"
+  });
+  Object.assign(translations.es, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Regala estrellas a tus amigos y comparte alegría.",
+    "Посмотреть доступные звёзды": "Ver estrellas disponibles", "Больше возможностей и персонализации для ваших чатов.": "Más funciones y personalización para tus chats.",
+    "Статус подписки": "Estado de la suscripción", "Подписка Flox Pro не активна": "La suscripción Flox Pro no está activa",
+    "Купить Flox Pro за 300 ⭐": "Comprar Flox Pro por 300 ⭐", "Фон аватарки": "Fondo del avatar",
+    "Управляйте временными файлами и хранением медиа.": "Gestiona los archivos temporales y el almacenamiento.",
+    "Темнее": "Más oscuro", "Светлее": "Más claro", "Тёмный": "Oscuro", "Оранжевый": "Naranja", "Зелёный": "Verde",
+    "Синий": "Azul", "Фиолетовый": "Morado", "Серый": "Gris", "Белый": "Blanco", "Голубой": "Celeste", "Розовый": "Rosa",
+    "1 неделя": "1 semana", "1 месяц": "1 mes", "Всегда": "Siempre", "ежедневно": "diariamente", "еженедельно": "semanalmente",
+    "Flox Pro активен до": "Flox Pro activo hasta", "Flox Pro уже активен": "Flox Pro ya está activo",
+    "Войдите, чтобы продолжить переписку.": "Inicia sesión para continuar el chat.",
+    "Вы вошли в аккаунт": "Has iniciado sesión", "Аккаунт создан": "Cuenta creada",
+    "Подарков пока нет": "Aún no hay regalos", "Активных историй пока нет": "No hay historias activas",
+    "Чаты не найдены": "No se encontraron chats", "Начните переписку": "Empieza a chatear",
+    "Показать": "Mostrar", "Скрыть": "Ocultar", "Новый чат": "Nuevo chat", "Изменить профиль": "Editar perfil",
+    "Удалить это сообщение у всех участников чата?": "¿Eliminar este mensaje para todos los participantes?",
+    "Сбросить настройки чатов?": "¿Restablecer los ajustes del chat?", "Цвета сообщений сохранены": "Colores de mensajes guardados",
+    "Настройки чатов сброшены": "Ajustes del chat restablecidos", "Обои чата обновлены": "Fondo del chat actualizado",
+    "Фон аватарки обновлён": "Fondo del avatar actualizado", "Доступно только для Flox Pro": "Solo disponible con Flox Pro",
+    "Ваш баланс": "Tu saldo", "📷 Фото": "📷 Foto", "🎁 Подарок": "🎁 Regalo",
+    "Это официальный аккаунт разработчика": "Esta es la cuenta oficial del desarrollador",
+    "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Inicia sesión para guardar los colores de los mensajes",
+    "Подписка Flox Pro завершилась": "La suscripción Flox Pro ha terminado", "История истекла или фото недоступно": "La historia ha caducado o la foto no está disponible"
+  });
+  Object.assign(translations.de, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Verschenke Sterne an Freunde und teile gute Laune.",
+    "Посмотреть доступные звёзды": "Verfügbare Sterne ansehen", "Больше возможностей и персонализации для ваших чатов.": "Mehr Funktionen und Personalisierung für deine Chats.",
+    "Статус подписки": "Abonnementstatus", "Подписка Flox Pro не активна": "Flox-Pro-Abo ist nicht aktiv",
+    "Купить Flox Pro за 300 ⭐": "Flox Pro für 300 ⭐ kaufen", "Фон аватарки": "Avatar-Hintergrund",
+    "Управляйте временными файлами и хранением медиа.": "Verwalte temporäre Dateien und Medienspeicher.",
+    "Темнее": "Dunkler", "Светлее": "Heller", "Тёмный": "Dunkel", "Оранжевый": "Orange", "Зелёный": "Grün",
+    "Синий": "Blau", "Фиолетовый": "Violett", "Серый": "Grau", "Белый": "Weiß", "Голубой": "Hellblau", "Розовый": "Rosa",
+    "1 неделя": "1 Woche", "1 месяц": "1 Monat", "Всегда": "Immer", "ежедневно": "täglich", "еженедельно": "wöchentlich",
+    "Flox Pro активен до": "Flox Pro aktiv bis", "Flox Pro уже активен": "Flox Pro ist bereits aktiv",
+    "Войдите, чтобы продолжить переписку.": "Melde dich an, um weiterzuchatten.",
+    "Вы вошли в аккаунт": "Du bist angemeldet", "Аккаунт создан": "Konto erstellt",
+    "Подарков пока нет": "Noch keine Geschenke", "Активных историй пока нет": "Keine aktiven Stories",
+    "Чаты не найдены": "Keine Chats gefunden", "Начните переписку": "Chat starten",
+    "Показать": "Anzeigen", "Скрыть": "Ausblenden", "Новый чат": "Neuer Chat", "Изменить профиль": "Profil bearbeiten",
+    "Удалить это сообщение у всех участников чата?": "Diese Nachricht für alle Chatteilnehmer löschen?",
+    "Сбросить настройки чатов?": "Chat-Einstellungen zurücksetzen?", "Цвета сообщений сохранены": "Nachrichtenfarben gespeichert",
+    "Настройки чатов сброшены": "Chat-Einstellungen zurückgesetzt", "Обои чата обновлены": "Chat-Hintergrund aktualisiert",
+    "Фон аватарки обновлён": "Avatar-Hintergrund aktualisiert", "Доступно только для Flox Pro": "Nur mit Flox Pro verfügbar",
+    "Ваш баланс": "Dein Guthaben", "📷 Фото": "📷 Foto", "🎁 Подарок": "🎁 Geschenk",
+    "Это официальный аккаунт разработчика": "Dies ist das offizielle Entwicklerkonto",
+    "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Melde dich an, um Nachrichtenfarben zu speichern",
+    "Подписка Flox Pro завершилась": "Das Flox-Pro-Abo ist abgelaufen", "История истекла или фото недоступно": "Story abgelaufen oder Foto nicht verfügbar"
+  });
+  Object.assign(translations.fr, {
+    "Дарите звёзды друзьям и делитесь хорошим настроением.": "Offrez des étoiles à vos amis et partagez votre bonne humeur.",
+    "Посмотреть доступные звёзды": "Voir les étoiles disponibles", "Больше возможностей и персонализации для ваших чатов.": "Plus de fonctionnalités et de personnalisation pour vos discussions.",
+    "Статус подписки": "État de l’abonnement", "Подписка Flox Pro не активна": "L’abonnement Flox Pro est inactif",
+    "Купить Flox Pro за 300 ⭐": "Acheter Flox Pro pour 300 ⭐", "Фон аватарки": "Arrière-plan de l’avatar",
+    "Управляйте временными файлами и хранением медиа.": "Gérez les fichiers temporaires et le stockage des médias.",
+    "Темнее": "Plus sombre", "Светлее": "Plus clair", "Тёмный": "Sombre", "Оранжевый": "Orange", "Зелёный": "Vert",
+    "Синий": "Bleu", "Фиолетовый": "Violet", "Серый": "Gris", "Белый": "Blanc", "Голубой": "Bleu ciel", "Розовый": "Rose",
+    "1 неделя": "1 semaine", "1 месяц": "1 mois", "Всегда": "Toujours", "ежедневно": "quotidien", "еженедельно": "hebdomadaire",
+    "Flox Pro активен до": "Flox Pro actif jusqu’au", "Flox Pro уже активен": "Flox Pro est déjà actif",
+    "Войдите, чтобы продолжить переписку.": "Connectez-vous pour continuer la discussion.",
+    "Вы вошли в аккаунт": "Vous êtes connecté", "Аккаунт создан": "Compte créé",
+    "Подарков пока нет": "Aucun cadeau pour le moment", "Активных историй пока нет": "Aucune story active",
+    "Чаты не найдены": "Aucune discussion trouvée", "Начните переписку": "Commencez à discuter",
+    "Показать": "Afficher", "Скрыть": "Masquer", "Новый чат": "Nouvelle discussion", "Изменить профиль": "Modifier le profil",
+    "Удалить это сообщение у всех участников чата?": "Supprimer ce message pour tous les participants ?",
+    "Сбросить настройки чатов?": "Réinitialiser les paramètres des discussions ?", "Цвета сообщений сохранены": "Couleurs des messages enregistrées",
+    "Настройки чатов сброшены": "Paramètres des discussions réinitialisés", "Обои чата обновлены": "Fond de discussion mis à jour",
+    "Фон аватарки обновлён": "Arrière-plan de l’avatar mis à jour", "Доступно только для Flox Pro": "Disponible uniquement avec Flox Pro",
+    "Ваш баланс": "Votre solde", "📷 Фото": "📷 Photo", "🎁 Подарок": "🎁 Cadeau",
+    "Это официальный аккаунт разработчика": "Ceci est le compte officiel du développeur",
+    "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Connectez-vous pour enregistrer les couleurs des messages",
+    "Подписка Flox Pro завершилась": "L’abonnement Flox Pro a expiré", "История истекла или фото недоступно": "Story expirée ou photo indisponible"
+  });
+  const localeByLanguage = { ru: "ru-RU", uk: "uk-UA", en: "en", es: "es", de: "de", fr: "fr" };
+  const chatCountForms = {
+    ru: { one: "чат", few: "чата", many: "чатов", other: "чатов" },
+    uk: { one: "чат", few: "чати", many: "чатів", other: "чатів" },
+    en: { one: "chat", other: "chats" },
+    es: { one: "chat", other: "chats" },
+    de: { one: "Chat", other: "Chats" },
+    fr: { one: "discussion", other: "discussions" }
+  };
   const elements = {
     chatList: document.getElementById("chatList"),
     chatCount: document.getElementById("chatCount"),
@@ -67,6 +448,7 @@
   let dailyClickRefreshTimer = null;
   let chatSettingsSaving = false;
   const defaultSettings = {
+    language: "ru",
     messageTextSize: 16,
     wallpaper: "mint",
     snowEnabled: false,
@@ -105,6 +487,50 @@
   let wallpaperImageUrl = "";
   let activeWallpaper = "mint";
   let systemThemeQuery = null;
+  let currentLanguage = "ru";
+  const originalTranslations = new WeakMap();
+
+  function translateText(value) {
+    return translations[currentLanguage]?.[value] || value;
+  }
+
+  function translateNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (!originalTranslations.has(node)) originalTranslations.set(node, node.nodeValue);
+      const original = originalTranslations.get(node);
+      const leading = original.match(/^\s*/)[0];
+      const trailing = original.match(/\s*$/)[0];
+      const content = original.trim();
+      const translated = translateText(content);
+      if (translated !== content) node.nodeValue = `${leading}${translated}${trailing}`;
+      else if (node.nodeValue !== original) node.nodeValue = original;
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    for (const attribute of ["aria-label", "title", "placeholder"]) {
+      if (!node.hasAttribute(attribute)) continue;
+      let originals = originalTranslations.get(node);
+      if (!originals) {
+        originals = new Map();
+        originalTranslations.set(node, originals);
+      }
+      const current = node.getAttribute(attribute);
+      const previous = originals.get(attribute);
+      const source = previous && current === previous.translated ? previous.source : current;
+      const translated = translateText(source);
+      originals.set(attribute, { source, translated });
+      if (current !== translated) node.setAttribute(attribute, translated);
+    }
+    node.childNodes.forEach(translateNode);
+  }
+
+  function applyLanguage() {
+    if (!supportedLanguages.includes(appSettings.language)) appSettings.language = "ru";
+    currentLanguage = appSettings.language;
+    document.documentElement.lang = appSettings.language;
+    document.getElementById("languageSelect").value = appSettings.language;
+    translateNode(document.body);
+  }
 
   function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -153,7 +579,7 @@
   function formatProExpiration(dateValue) {
     const date = new Date(dateValue);
     if (Number.isNaN(date.getTime())) return "";
-    return new Intl.DateTimeFormat("ru", { dateStyle: "long", timeStyle: "short" }).format(date);
+    return new Intl.DateTimeFormat(localeByLanguage[appSettings.language], { dateStyle: "long", timeStyle: "short" }).format(date);
   }
 
   function verifiedBadgeMarkup(person, interactive = false) {
@@ -182,14 +608,14 @@
   }
 
   function showToast(message) {
-    elements.toast.textContent = message;
+    elements.toast.textContent = translateText(message);
     elements.toast.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => elements.toast.classList.remove("show"), 2800);
   }
 
   function renderFloxStarsBalance() {
-    document.getElementById("floxstarsBalance").textContent = `Ваш баланс ${floxStarsBalance} ⭐️`;
+    document.getElementById("floxstarsBalance").textContent = `${translateText("Ваш баланс")} ${floxStarsBalance} ⭐️`;
     const balanceLabel = document.getElementById("giftPanelBalance");
     if (balanceLabel) balanceLabel.textContent = `${floxStarsBalance} ⭐`;
   }
@@ -274,6 +700,7 @@
       return {
         ...defaultSettings,
         ...saved,
+        language: supportedLanguages.includes(saved.language) ? saved.language : defaultSettings.language,
         messageTextSize: Number.isInteger(saved.messageTextSize) && saved.messageTextSize >= 12 && saved.messageTextSize <= 30
           ? saved.messageTextSize : defaultSettings.messageTextSize,
         wallpaper: wallpaperPresets.some(item => item.id === saved.wallpaper) ? saved.wallpaper : defaultSettings.wallpaper,
@@ -299,6 +726,18 @@
   }
 
   let appSettings = readSettings();
+  const translationObserver = new MutationObserver(records => {
+    records.forEach(record => {
+      if (record.type === "attributes") translateNode(record.target);
+      else record.addedNodes.forEach(translateNode);
+    });
+  });
+  translationObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["aria-label", "title", "placeholder"]
+  });
 
   function saveSettings() {
     try {
@@ -444,7 +883,8 @@
       const preset = wallpaperPresets.find(item => item.id === button.dataset.wallpaper);
       button.disabled = Boolean(preset?.proOnly && !proFeaturesAvailable);
     });
-    document.getElementById("cacheSize").textContent = `${appSettings.cacheSize} МБ`;
+    const cacheUnit = ["ru", "uk"].includes(appSettings.language) ? "МБ" : "MB";
+    document.getElementById("cacheSize").textContent = `${appSettings.cacheSize} ${cacheUnit}`;
     document.getElementById("cacheCleanupToggle").setAttribute("aria-checked", String(appSettings.autoCleanup));
     document.getElementById("snowToggle").setAttribute("aria-checked", String(appSettings.snowEnabled));
     document.querySelector(".chat-area").classList.toggle("snow-enabled", appSettings.snowEnabled);
@@ -453,6 +893,7 @@
     document.getElementById("mediaRetention").value = appSettings.mediaRetention;
     applyTheme();
     applyWallpaper();
+    applyLanguage();
   }
 
   function adjustedMessageColor(color, brightness) {
@@ -511,7 +952,7 @@
     document.getElementById("stickerButton").disabled = !enabled;
     document.getElementById("giftButton").disabled = !enabled;
     elements.imageButton.disabled = !enabled;
-    elements.messageInput.placeholder = enabled ? "Написать сообщение..." : "Сначала выберите собеседника";
+    elements.messageInput.placeholder = translateText(enabled ? "Написать сообщение..." : "Сначала выберите собеседника");
   }
 
   function renderProfile() {
@@ -659,7 +1100,7 @@
   function formatGiftDate(dateValue) {
     const date = new Date(dateValue);
     if (Number.isNaN(date.getTime())) return "";
-    return new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    return new Intl.DateTimeFormat(localeByLanguage[appSettings.language], { dateStyle: "medium", timeStyle: "short" }).format(date);
   }
 
   function renderGiftList(container, gifts, isOwner) {
@@ -716,10 +1157,10 @@
     const status = document.getElementById("floxProStatus");
     const button = document.getElementById("purchaseFloxPro");
     status.textContent = active
-      ? `Flox Pro активен до ${formatProExpiration(user.proExpiresAt)}`
-      : "Подписка Flox Pro не активна";
+      ? `${translateText("Flox Pro активен до")} ${formatProExpiration(user.proExpiresAt)}`
+      : translateText("Подписка Flox Pro не активна");
     button.disabled = active || !user;
-    button.textContent = active ? "Flox Pro уже активен" : "Купить Flox Pro за 300 ⭐";
+    button.textContent = translateText(active ? "Flox Pro уже активен" : "Купить Flox Pro за 300 ⭐");
   }
 
   function renderAvatarBackgroundChoices() {
@@ -742,11 +1183,13 @@
     if (!dateValue) return "";
     const date = new Date(dateValue);
     if (Number.isNaN(date.getTime())) return "";
-    return new Intl.DateTimeFormat("ru", { hour: "2-digit", minute: "2-digit" }).format(date);
+    return new Intl.DateTimeFormat(localeByLanguage[appSettings.language], { hour: "2-digit", minute: "2-digit" }).format(date);
   }
 
   function renderChats() {
-    elements.chatCount.textContent = `${chats.length} ${chats.length === 1 ? "чат" : "чатов"}`;
+    const countCategory = new Intl.PluralRules(localeByLanguage[appSettings.language]).select(chats.length);
+    const countLabel = chatCountForms[appSettings.language][countCategory] || chatCountForms[appSettings.language].other;
+    elements.chatCount.textContent = `${new Intl.NumberFormat(localeByLanguage[appSettings.language]).format(chats.length)} ${countLabel}`;
     elements.chatList.innerHTML = chats.map(chat => `
       <button type="button" class="chat-item${String(chat.conversationId) === selectedConversationId ? " active" : ""}" data-conversation="${escapeHTML(chat.conversationId)}">
         <div class="avatar mint">${avatarMarkup(chat)}</div>
@@ -1339,6 +1782,11 @@
         elements.overlay.hidden = true;
         showToast("Профиль обновлён");
       } else {
+        if (authMode === "register") {
+          appSettings.language = "ru";
+          saveSettings();
+          applyLanguage();
+        }
         applyUser(result.user);
         showToast(authMode === "login" ? "Вы вошли в аккаунт" : "Аккаунт создан");
       }
@@ -1453,6 +1901,15 @@
   });
   renderWallpaperChoices();
   applySettings();
+  document.getElementById("languageSelect").addEventListener("change", event => {
+    appSettings.language = supportedLanguages.includes(event.target.value) ? event.target.value : "ru";
+    saveSettings();
+    applySettings();
+    renderChats();
+    if (currentMessages.length) renderMessages(currentMessages, false);
+    renderPinnedMessages();
+    if (user) renderFloxProStatus();
+  });
 
   document.getElementById("settingsButton").addEventListener("click", () => {
     document.getElementById("settingsOverlay").hidden = false;
@@ -1630,7 +2087,8 @@
   });
   document.getElementById("clearCache").addEventListener("click", () => {
     appSettings.cacheSize = 0;
-    document.getElementById("cacheSize").textContent = "0 МБ";
+    const cacheUnit = ["ru", "uk"].includes(appSettings.language) ? "МБ" : "MB";
+    document.getElementById("cacheSize").textContent = `0 ${cacheUnit}`;
     saveSettings();
     showToast("Кэш Floxgram очищен");
   });

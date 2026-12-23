@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   status TEXT NOT NULL DEFAULT '',
   avatar TEXT,
   avatar_bg VARCHAR(24),
+  avatar_frame VARCHAR(24),
   password_salt VARCHAR(32) NOT NULL,
   password_hash VARCHAR(128) NOT NULL,
   is_pro BOOLEAN NOT NULL DEFAULT false,
@@ -23,6 +24,9 @@ ALTER TABLE public.users
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS avatar_bg VARCHAR(24);
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS avatar_frame VARCHAR(24);
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT '';

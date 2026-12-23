@@ -17,7 +17,7 @@ const MAX_STORY_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_STORY_BODY_BYTES = Math.ceil(MAX_STORY_IMAGE_BYTES * 4 / 3) + 4096;
 const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
-const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, is_verified, collectible_usernames, is_pro, pro_expires_at";
+const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, avatar_frame, is_verified, collectible_usernames, is_pro, pro_expires_at";
 const CHAT_SETTINGS_COLUMNS = "msg_color_own, msg_color_other, msg_brightness_own, msg_brightness_other";
 const AUTH_USER_COLUMNS = `${PUBLIC_USER_COLUMNS}, ${CHAT_SETTINGS_COLUMNS}`;
 const ALLOWED_MESSAGE_COLORS = new Set([
@@ -28,6 +28,7 @@ const ALLOWED_STICKERS = new Set(["🎄", "❄️", "☃️", "🎁", "✨", "�
 const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "🔥", "😮", "😢"]);
 const ALLOWED_STATUS_EMOJIS = new Set(["😎", "🔥", "🎮", "📚", "😴", "🎧", "💼", "🏖️", "🍕", "✈️", "💪", "🌟", "❤️", "☕️", "🎨", "🐾"]);
 const ALLOWED_AVATAR_BACKGROUNDS = new Set(["blue", "gray", "orange", "green", "snowflakes", "bears", "hearts", "stars", "flowers"]);
+const ALLOWED_AVATAR_FRAMES = new Set(["winter", "cats", "candy", "garland", "snowflakes"]);
 const FLOXSTARS_GIFTS = new Map([
   ["rose", { starsCost: 15 }],
   ["heart", { starsCost: 25 }],
@@ -37,6 +38,7 @@ const FLOXSTARS_GIFTS = new Map([
 const SESSION_COOKIE = "floxgram_session";
 const USERNAME_TAKEN_MESSAGE = "Этот username уже занят";
 const activeSockets = new Map();
+const activeSocketUsers = new WeakMap();
 let supabase;
 
 class HttpError extends Error {
@@ -76,6 +78,7 @@ function publicUser(row) {
     status: row.status || "",
     avatar: row.avatar,
     avatarBg: row.avatar_bg || null,
+    avatarFrame: row.avatar_frame || null,
     isVerified: row.is_verified === true,
     collectibleUsernames: collectibleUsernamesFor(row),
     isPro: Boolean(isPro),
@@ -312,6 +315,7 @@ function safeUserQuery(row) {
     status: row.status || "",
     avatar: row.avatar,
     avatarBg: row.avatar_bg || null,
+    avatarFrame: row.avatar_frame || null,
     isVerified: row.is_verified === true,
     collectibleUsernames: collectibleUsernamesFor(row),
     isPro: Boolean(row.is_pro === true && row.pro_expires_at && Date.parse(row.pro_expires_at) > Date.now()),
@@ -583,6 +587,34 @@ async function handleApi(request, response, url) {
       .single();
     if (error) throw error;
     return sendJson(response, 200, { user: authenticatedUser(data) });
+  }
+
+  if (method === "PUT" && route === "/api/me/avatar-frame") {
+    const input = await readJson(request);
+    const avatarFrame = input.avatarFrame === "" || input.avatarFrame === null ? null : input.avatarFrame;
+    if (avatarFrame !== null && (typeof avatarFrame !== "string" || !ALLOWED_AVATAR_FRAMES.has(avatarFrame))) {
+      throw new HttpError(400, "Неизвестная рамка аватарки");
+    }
+    if (avatarFrame !== null && !user.isPro) {
+      throw new HttpError(403, "Доступно только для Flox Pro");
+    }
+    const { data, error } = await supabase
+      .from("users")
+      .update({ avatar_frame: avatarFrame })
+      .eq("id", user.id)
+      .select(AUTH_USER_COLUMNS)
+      .single();
+    if (error) throw error;
+    const updatedUser = authenticatedUser(data);
+    const frameUpdate = { type: "user_avatar_frame", userId: user.id, avatarFrame: updatedUser.avatarFrame };
+    for (const socket of activeSockets.get(user.id) || []) {
+      const socketUser = activeSocketUsers.get(socket);
+      if (socketUser) socketUser.avatarFrame = updatedUser.avatarFrame;
+    }
+    for (const sockets of activeSockets.values()) {
+      for (const socket of sockets) sendSocketJson(socket, frameUpdate);
+    }
+    return sendJson(response, 200, { user: updatedUser });
   }
 
   if (method === "GET" && route === "/api/floxstars") {
@@ -1274,6 +1306,7 @@ function handleSocketConnection(socket, user) {
   const userId = String(user.id);
   if (!activeSockets.has(userId)) activeSockets.set(userId, new Set());
   activeSockets.get(userId).add(socket);
+  activeSocketUsers.set(socket, user);
   sendSocketJson(socket, { type: "ready" });
   socket.on("message", data => {
     handleSocketMessage(user, socket, data).catch(error => {

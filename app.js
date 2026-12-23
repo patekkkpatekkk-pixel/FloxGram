@@ -13,6 +13,7 @@
   const avatarBackgrounds = new Set([
     "blue", "gray", "orange", "green", "snowflakes", "bears", "hearts", "stars", "flowers"
   ]);
+  const avatarFrames = new Set(["winter", "cats", "candy", "garland", "snowflakes"]);
   const messageColors = new Set([
     "#243447", "#3b4c63", "#b85c38", "#4b8c68", "#3974ad", "#7654a5",
     "#d9e2ec", "#616b78", "#f0e8db", "#e48a4a", "#bd5c55", "#536b84"
@@ -389,6 +390,36 @@
     "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Connectez-vous pour enregistrer les couleurs des messages",
     "Подписка Flox Pro завершилась": "L’abonnement Flox Pro a expiré", "История истекла или фото недоступно": "Story expirée ou photo indisponible"
   });
+  const avatarFrameTranslations = {
+    uk: {
+      "Рамки аватарки": "Рамки аватара", "Праздничные детали вокруг фото": "Святкові деталі навколо фото",
+      "Без рамки": "Без рамки", "Зимняя": "Зимова", "Котики": "Котики", "Леденцы": "Льодяники",
+      "Гирлянда": "Гірлянда", "Снежинки": "Сніжинки", "Рамка аватарки обновлена": "Рамку аватара оновлено"
+    },
+    en: {
+      "Рамки аватарки": "Avatar frames", "Праздничные детали вокруг фото": "Festive decorations around your photo",
+      "Без рамки": "No frame", "Зимняя": "Winter", "Котики": "Cats", "Леденцы": "Candy",
+      "Гирлянда": "Garland", "Снежинки": "Snowflakes", "Рамка аватарки обновлена": "Avatar frame updated"
+    },
+    es: {
+      "Рамки аватарки": "Marcos de avatar", "Праздничные детали вокруг фото": "Detalles festivos alrededor de tu foto",
+      "Без рамки": "Sin marco", "Зимняя": "Invernal", "Котики": "Gatos", "Леденцы": "Caramelos",
+      "Гирлянда": "Guirnalda", "Снежинки": "Copos de nieve", "Рамка аватарки обновлена": "Marco de avatar actualizado"
+    },
+    de: {
+      "Рамки аватарки": "Avatar-Rahmen", "Праздничные детали вокруг фото": "Festliche Details um dein Foto",
+      "Без рамки": "Kein Rahmen", "Зимняя": "Winter", "Котики": "Katzen", "Леденцы": "Bonbons",
+      "Гирлянда": "Girlande", "Снежинки": "Schneeflocken", "Рамка аватарки обновлена": "Avatar-Rahmen aktualisiert"
+    },
+    fr: {
+      "Рамки аватарки": "Cadres d’avatar", "Праздничные детали вокруг фото": "Décorations festives autour de votre photo",
+      "Без рамки": "Sans cadre", "Зимняя": "Hiver", "Котики": "Chats", "Леденцы": "Bonbons",
+      "Гирлянда": "Guirlande", "Снежинки": "Flocons", "Рамка аватарки обновлена": "Cadre d’avatar mis à jour"
+    }
+  };
+  for (const [language, entries] of Object.entries(avatarFrameTranslations)) {
+    Object.assign(translations[language], entries);
+  }
   const localeByLanguage = { ru: "ru-RU", uk: "uk-UA", en: "en", es: "es", de: "de", fr: "fr" };
   const chatCountForms = {
     ru: { one: "чат", few: "чата", many: "чатов", other: "чатов" },
@@ -445,6 +476,7 @@
   let dailyClicksToday = 0;
   let dailyClickPending = false;
   let avatarBgPending = false;
+  let avatarFramePending = false;
   let dailyClickRefreshTimer = null;
   let chatSettingsSaving = false;
   const defaultSettings = {
@@ -602,9 +634,12 @@
       ? `<img src="${photo}" alt="">`
       : `<span>${escapeHTML(initial || fallback)}</span>`;
     const background = isProUser(person) && avatarBackgrounds.has(person.avatarBg);
-    return background
+    const avatar = background
       ? `<span class="avatar-frame" data-avatar-bg="${person.avatarBg}"><span class="avatar-core">${content}</span></span>`
       : content;
+    return isProUser(person) && avatarFrames.has(person.avatarFrame)
+      ? `<span class="avatar-decoration" data-avatar-frame="${person.avatarFrame}">${avatar}</span>`
+      : avatar;
   }
 
   function showToast(message) {
@@ -978,6 +1013,7 @@
     renderStoryAccess();
     renderFloxProStatus();
     renderAvatarBackgroundChoices();
+    renderAvatarFrameChoices();
   }
 
   function currentUserStories() {
@@ -1170,6 +1206,15 @@
       button.setAttribute("aria-pressed", String((button.dataset.avatarBgChoice || null) === (user?.avatarBg || null)));
     });
     document.getElementById("avatarBgLocked").hidden = active;
+  }
+
+  function renderAvatarFrameChoices() {
+    const active = isProUser();
+    document.querySelectorAll("[data-avatar-frame-choice]").forEach(button => {
+      button.disabled = !active || avatarFramePending;
+      button.setAttribute("aria-pressed", String((button.dataset.avatarFrameChoice || null) === (user?.avatarFrame || null)));
+    });
+    document.getElementById("avatarFrameLocked").hidden = active;
   }
 
   function chatPreview(chat) {
@@ -1573,6 +1618,8 @@
         applyPinnedMessages(payload.conversationId, payload.pinnedMessages);
       } else if (payload.type === "user_status") {
         applyUserStatus(payload.userId, payload.status);
+      } else if (payload.type === "user_avatar_frame") {
+        applyUserAvatarFrame(payload.userId, payload.avatarFrame);
       } else if (payload.type === "error") {
         showToast(payload.message || "Не удалось отправить сообщение");
       }
@@ -1753,6 +1800,34 @@
       peerProfileStatus.hidden = !status;
     }
     renderChats();
+  }
+
+  function applyUserAvatarFrame(userId, avatarFrame) {
+    const normalizedId = String(userId);
+    if (user && String(user.id) === normalizedId) {
+      user.avatarFrame = avatarFrame;
+      renderProfile();
+    }
+    chats.forEach(chat => {
+      if (String(chat.id) === normalizedId) chat.avatarFrame = avatarFrame;
+    });
+    if (selectedPeer && String(selectedPeer.id) === normalizedId) {
+      selectedPeer.avatarFrame = avatarFrame;
+      document.getElementById("contactAvatar").innerHTML = avatarMarkup(selectedPeer);
+      document.getElementById("peerProfileAvatar").innerHTML = avatarMarkup(selectedPeer);
+    }
+    storyGroups.forEach(group => {
+      if (String(group.user.id) === normalizedId) group.user.avatarFrame = avatarFrame;
+    });
+    currentMessages.forEach(message => {
+      if (String(message.sender?.id) === normalizedId) message.sender.avatarFrame = avatarFrame;
+    });
+    forwardPeopleById.forEach(person => {
+      if (String(person.id) === normalizedId) person.avatarFrame = avatarFrame;
+    });
+    renderChats();
+    renderStories();
+    if (selectedConversationId) renderMessages(currentMessages, false);
   }
 
   async function submitAuth(event) {
@@ -1999,6 +2074,32 @@
     } finally {
       avatarBgPending = false;
       renderAvatarBackgroundChoices();
+    }
+  });
+  document.getElementById("avatarFrameChoices").addEventListener("click", async event => {
+    const button = event.target.closest("[data-avatar-frame-choice]");
+    if (!button) return;
+    if (!isProUser()) {
+      showToast("Доступно только для Flox Pro");
+      return;
+    }
+    avatarFramePending = true;
+    renderAvatarFrameChoices();
+    try {
+      const avatarFrame = button.dataset.avatarFrameChoice || null;
+      const result = await api("/api/me/avatar-frame", {
+        method: "PUT",
+        body: JSON.stringify({ avatarFrame })
+      });
+      user = result.user;
+      renderProfile();
+      await loadChats();
+      showToast("Рамка аватарки обновлена");
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      avatarFramePending = false;
+      renderAvatarFrameChoices();
     }
   });
   document.getElementById("chooseWallpaperPhoto").addEventListener("click", () => {

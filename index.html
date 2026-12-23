@@ -258,8 +258,42 @@
     .avatar-frame[data-avatar-bg="stars"] { --avatar-bg-color: #b58bdf; --avatar-bg-pattern: "✨ ✨"; }
     .avatar-frame[data-avatar-bg="flowers"] { --avatar-bg-color: #e38eac; --avatar-bg-pattern: "🌸 🌸"; }
     .avatar-core { z-index: 1; display: grid; width: 74%; height: 74%; overflow: hidden; place-items: center; border-radius: 28%; background: #39435a; }
+    .avatar-decoration {
+      position: relative;
+      display: grid;
+      width: 100%;
+      height: 100%;
+      place-items: center;
+      overflow: hidden;
+      padding: 4px;
+      border: 2px solid var(--avatar-decoration-color);
+      border-radius: inherit;
+      background: var(--avatar-decoration-background);
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 28%);
+    }
+    .avatar-decoration::before, .avatar-decoration::after {
+      position: absolute;
+      z-index: 2;
+      right: 0;
+      left: 0;
+      display: flex;
+      justify-content: space-around;
+      content: var(--avatar-decoration-pattern);
+      font-size: clamp(7px, 22%, 11px);
+      line-height: 1;
+      pointer-events: none;
+      text-shadow: 0 1px 2px rgb(0 0 0 / 55%);
+    }
+    .avatar-decoration::before { top: 0; }
+    .avatar-decoration::after { bottom: 0; }
+    .avatar-decoration[data-avatar-frame="winter"] { --avatar-decoration-color: #8ed8ff; --avatar-decoration-background: linear-gradient(135deg, #2875a8, #b8eaff); --avatar-decoration-pattern: "❄️ ✨ ❄️"; }
+    .avatar-decoration[data-avatar-frame="cats"] { --avatar-decoration-color: #f1ad6b; --avatar-decoration-background: linear-gradient(135deg, #8b5a44, #e5b879); --avatar-decoration-pattern: "🐱 🐾 🐱"; }
+    .avatar-decoration[data-avatar-frame="candy"] { --avatar-decoration-color: #ff9aaf; --avatar-decoration-background: linear-gradient(135deg, #d94f74, #f8d3df); --avatar-decoration-pattern: "🍬 🍭 🍬"; }
+    .avatar-decoration[data-avatar-frame="garland"] { --avatar-decoration-color: #f3cf75; --avatar-decoration-background: linear-gradient(135deg, #17684d, #d84b56); --avatar-decoration-pattern: "✨ 🎄 ✨"; }
+    .avatar-decoration[data-avatar-frame="snowflakes"] { --avatar-decoration-color: #c9efff; --avatar-decoration-background: linear-gradient(135deg, #527bb9, #dcefff); --avatar-decoration-pattern: "❄️ ⛄ ❄️"; }
     .avatar img, .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .avatar-core img { border-radius: inherit; }
+    .avatar-decoration > img, .avatar-decoration > span:not(.avatar-frame) { position: relative; z-index: 1; }
     .chat-copy { min-width: 0; flex: 1; }
     .chat-title-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
     .chat-name { display: inline-flex; min-width: 0; align-items: center; gap: 5px; overflow: hidden; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
@@ -1463,6 +1497,7 @@
             <li>Увеличенный размер текста сообщений — до 30 px</li>
             <li>Расширенная палитра цветов имени</li>
             <li>Фоны аватарки</li>
+            <li>Рамки аватарки</li>
             <li>Подписка на 30 дней за 300 ⭐</li>
           </ul>
           <div class="setting-row">
@@ -1482,6 +1517,17 @@
               <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="hearts" style="--avatar-bg-swatch:#d86e8b" aria-label="Сердечки" title="Сердечки">❤️</button>
               <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="stars" style="--avatar-bg-swatch:#b58bdf" aria-label="Звёзды" title="Звёзды">✨</button>
               <button class="avatar-bg-choice" type="button" data-avatar-bg-choice="flowers" style="--avatar-bg-swatch:#e38eac" aria-label="Цветы" title="Цветы">🌸</button>
+            </div>
+          </div>
+          <div class="setting-row avatar-bg-setting">
+            <div class="setting-copy"><span class="setting-label">Рамки аватарки</span><span class="setting-hint">Праздничные детали вокруг фото</span><span class="avatar-bg-locked" id="avatarFrameLocked" hidden>Доступно только для Flox Pro</span></div>
+            <div class="setting-control avatar-bg-options" id="avatarFrameChoices" role="group" aria-label="Рамки аватарки">
+              <button class="avatar-bg-choice" type="button" data-avatar-frame-choice="" style="--avatar-bg-swatch:#39435a" aria-label="Без рамки" title="Без рамки" aria-pressed="false"></button>
+              <button class="avatar-bg-choice" type="button" data-avatar-frame-choice="winter" style="--avatar-bg-swatch:#2875a8" aria-label="Зимняя" title="Зимняя">❄️</button>
+              <button class="avatar-bg-choice" type="button" data-avatar-frame-choice="cats" style="--avatar-bg-swatch:#8b5a44" aria-label="Котики" title="Котики">🐱</button>
+              <button class="avatar-bg-choice" type="button" data-avatar-frame-choice="candy" style="--avatar-bg-swatch:#d94f74" aria-label="Леденцы" title="Леденцы">🍬</button>
+              <button class="avatar-bg-choice" type="button" data-avatar-frame-choice="garland" style="--avatar-bg-swatch:#17684d" aria-label="Гирлянда" title="Гирлянда">🎄</button>
+              <button class="avatar-bg-choice" type="button" data-avatar-frame-choice="snowflakes" style="--avatar-bg-swatch:#527bb9" aria-label="Снежинки" title="Снежинки">⛄</button>
             </div>
           </div>
         </div>

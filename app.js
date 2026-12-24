@@ -339,7 +339,8 @@
     "Подарков пока нет": "Подарунків поки немає", "Активных историй пока нет": "Активних історій поки немає",
     "Чаты не найдены": "Чатів не знайдено", "Начните переписку": "Почніть листування", "Показать": "Показати", "Скрыть": "Приховати",
     "Ваш баланс": "Ваш баланс", "📷 Фото": "📷 Фото", "🎁 Подарок": "🎁 Подарунок",
-    "Это официальный аккаунт разработчика": "Це офіційний обліковий запис розробника",
+    "Официальный аккаунт Floxgram": "Офіційний обліковий запис Floxgram",
+    "Играть в Сапёра": "Грати в Сапера",
     "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Увійдіть в обліковий запис, щоб зберегти кольори повідомлень",
     "Цвета сообщений сохранены": "Кольори повідомлень збережено", "Настройки чатов сброшены": "Налаштування чатів скинуто"
   });
@@ -367,7 +368,8 @@
     "Настройки чатов сброшены": "Chat settings reset", "Обои чата обновлены": "Chat wallpaper updated",
     "Фон аватарки обновлён": "Avatar background updated", "Доступно только для Flox Pro": "Available with Flox Pro only",
     "Ваш баланс": "Your balance", "📷 Фото": "📷 Photo", "🎁 Подарок": "🎁 Gift",
-    "Это официальный аккаунт разработчика": "This is the official developer account",
+    "Официальный аккаунт Floxgram": "Official Floxgram account",
+    "Играть в Сапёра": "Play Minesweeper",
     "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Sign in to save message colors",
     "Подписка Flox Pro завершилась": "Flox Pro subscription has ended", "История истекла или фото недоступно": "Story expired or photo unavailable"
   });
@@ -391,7 +393,8 @@
     "Настройки чатов сброшены": "Ajustes del chat restablecidos", "Обои чата обновлены": "Fondo del chat actualizado",
     "Фон аватарки обновлён": "Fondo del avatar actualizado", "Доступно только для Flox Pro": "Solo disponible con Flox Pro",
     "Ваш баланс": "Tu saldo", "📷 Фото": "📷 Foto", "🎁 Подарок": "🎁 Regalo",
-    "Это официальный аккаунт разработчика": "Esta es la cuenta oficial del desarrollador",
+    "Официальный аккаунт Floxgram": "Cuenta oficial de Floxgram",
+    "Играть в Сапёра": "Jugar al buscaminas",
     "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Inicia sesión para guardar los colores de los mensajes",
     "Подписка Flox Pro завершилась": "La suscripción Flox Pro ha terminado", "История истекла или фото недоступно": "La historia ha caducado o la foto no está disponible"
   });
@@ -415,7 +418,8 @@
     "Настройки чатов сброшены": "Chat-Einstellungen zurückgesetzt", "Обои чата обновлены": "Chat-Hintergrund aktualisiert",
     "Фон аватарки обновлён": "Avatar-Hintergrund aktualisiert", "Доступно только для Flox Pro": "Nur mit Flox Pro verfügbar",
     "Ваш баланс": "Dein Guthaben", "📷 Фото": "📷 Foto", "🎁 Подарок": "🎁 Geschenk",
-    "Это официальный аккаунт разработчика": "Dies ist das offizielle Entwicklerkonto",
+    "Официальный аккаунт Floxgram": "Offizielles Floxgram-Konto",
+    "Играть в Сапёра": "Minesweeper spielen",
     "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Melde dich an, um Nachrichtenfarben zu speichern",
     "Подписка Flox Pro завершилась": "Das Flox-Pro-Abo ist abgelaufen", "История истекла или фото недоступно": "Story abgelaufen oder Foto nicht verfügbar"
   });
@@ -439,7 +443,8 @@
     "Настройки чатов сброшены": "Paramètres des discussions réinitialisés", "Обои чата обновлены": "Fond de discussion mis à jour",
     "Фон аватарки обновлён": "Arrière-plan de l’avatar mis à jour", "Доступно только для Flox Pro": "Disponible uniquement avec Flox Pro",
     "Ваш баланс": "Votre solde", "📷 Фото": "📷 Photo", "🎁 Подарок": "🎁 Cadeau",
-    "Это официальный аккаунт разработчика": "Ceci est le compte officiel du développeur",
+    "Официальный аккаунт Floxgram": "Compte officiel Floxgram",
+    "Играть в Сапёра": "Jouer au démineur",
     "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Connectez-vous pour enregistrer les couleurs des messages",
     "Подписка Flox Pro завершилась": "L’abonnement Flox Pro a expiré", "История истекла или фото недоступно": "Story expirée ou photo indisponible"
   });
@@ -802,7 +807,7 @@
       .filter((name, index, all) => all.indexOf(name) === index);
   }
 
-  function isDeveloperAccount(person) {
+  function isVerifiedAccount(person) {
     return person?.isVerified === true;
   }
 
@@ -824,10 +829,10 @@
   }
 
   function verifiedBadgeMarkup(person, interactive = false) {
-    if (!isDeveloperAccount(person)) return "";
+    if (!isVerifiedAccount(person)) return "";
     const tag = interactive ? "button" : "span";
     const type = interactive ? ' type="button"' : "";
-    return `<${tag} class="verified-badge"${type} data-verified="true" aria-label="Официальный аккаунт разработчика" title="Официальный аккаунт разработчика"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.2 2.5 2.5L12 5.4"/></svg></${tag}>`;
+    return `<${tag} class="verified-badge"${type} data-verified="true" aria-label="${escapeHTML(translateText("Официальный аккаунт Floxgram"))}" title="${escapeHTML(translateText("Официальный аккаунт Floxgram"))}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.2 2.5 2.5L12 5.4"/></svg></${tag}>`;
   }
 
   function collectibleUsernamesMarkup(person) {
@@ -1197,6 +1202,11 @@
     document.getElementById("giftButton").disabled = !enabled;
     elements.imageButton.disabled = !enabled;
     elements.messageInput.placeholder = translateText(enabled ? "Написать сообщение..." : "Сначала выберите собеседника");
+    const isBotChat = enabled && selectedPeer?.isBot === true;
+    document.getElementById("botCommandHint").hidden = !isBotChat;
+    document.getElementById("stickerButton").hidden = isBotChat;
+    document.getElementById("giftButton").hidden = isBotChat;
+    elements.imageButton.hidden = isBotChat;
   }
 
   function renderProfile() {
@@ -1559,7 +1569,7 @@
           ? image
             ? `<div class="bubble image-bubble"><img src="${image}" alt="Фото" loading="lazy"></div>`
             : `<div class="bubble">Фото недоступно</div>`
-          : `<div class="bubble">${escapeHTML(message.body)}</div>`;
+          : `<div class="bubble${!mine && selectedPeer?.isBot ? " bot-bubble" : ""}">${escapeHTML(message.body)}</div>`;
       const reactions = (message.reactions || []).map(reaction => `
         <button class="reaction-chip${reaction.reactedByMe ? " active" : ""}" type="button" data-reaction-emoji="${escapeHTML(reaction.emoji)}" aria-label="${escapeHTML(reaction.emoji)} ${reaction.count}">
             <span>${escapeHTML(reaction.emoji)}</span><span>${reaction.count}</span>
@@ -1890,7 +1900,7 @@
 
   function updateTyping() {
     clearTimeout(typingTimer);
-    if (!selectedPeer || !socket || socket.readyState !== WebSocket.OPEN) return;
+    if (!selectedPeer || selectedPeer.isBot || !socket || socket.readyState !== WebSocket.OPEN) return;
     const peerId = String(selectedPeer.id);
     if (elements.messageInput.value.trim()) {
       if (typingTargetId !== peerId || Date.now() - lastTypingSentAt >= 1000) {
@@ -2615,7 +2625,7 @@
     if (verifiedBadge && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       event.stopPropagation();
-      showToast("Это официальный аккаунт разработчика");
+      showToast("Официальный аккаунт Floxgram");
       return;
     }
     if (event.key !== "Escape") return;
@@ -2745,7 +2755,7 @@
     if (!event.target.closest?.("[data-verified]")) return;
     event.preventDefault();
     event.stopPropagation();
-    showToast("Это официальный аккаунт разработчика");
+    showToast("Официальный аккаунт Floxgram");
   }, true);
   document.getElementById("searchFocus").addEventListener("click", () => {
     if (window.matchMedia("(max-width: 700px)").matches && appShell.classList.contains("chat-selected")) {
@@ -2754,6 +2764,19 @@
     elements.search.focus();
   });
   document.getElementById("newChat").addEventListener("click", () => elements.search.focus());
+  document.getElementById("playMinesweeper").addEventListener("click", async () => {
+    const button = document.getElementById("playMinesweeper");
+    button.disabled = true;
+    try {
+      const result = await api("/api/bots/minesweeper/chat", { method: "POST" });
+      await loadChats();
+      await selectChat(result.conversationId);
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   elements.search.addEventListener("input", () => {
     clearTimeout(searchTimer);
@@ -2838,7 +2861,33 @@
   document.getElementById("messageForm").addEventListener("submit", event => {
     event.preventDefault();
     const body = elements.messageInput.value.trim();
-    if (!body || !selectedPeer || !socket || socket.readyState !== WebSocket.OPEN) {
+    if (!body || !selectedPeer) return;
+    if (selectedPeer.isBot) {
+      const conversationId = selectedConversationId;
+      const submitButton = document.querySelector("#messageForm [type=submit]");
+      submitButton.disabled = true;
+      elements.messageInput.disabled = true;
+      api("/api/bots/minesweeper/command", {
+        method: "POST",
+        body: JSON.stringify({ conversationId, command: body })
+      }).then(result => {
+        if (selectedConversationId === String(result.conversationId)) {
+          for (const message of result.messages) {
+            if (!currentMessages.some(item => String(item.id) === String(message.id))) {
+              currentMessages.push(message);
+              updateChatPreview(result.conversationId, message);
+            }
+          }
+          renderMessages(currentMessages);
+          elements.messageInput.value = "";
+        }
+      }).catch(error => showToast(error.message)).finally(() => {
+        submitButton.disabled = !selectedPeer;
+        elements.messageInput.disabled = !selectedPeer;
+      });
+      return;
+    }
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
       if (body && socket?.readyState !== WebSocket.OPEN) showToast("Нет соединения. Переподключаемся…");
       return;
     }

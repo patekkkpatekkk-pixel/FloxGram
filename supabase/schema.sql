@@ -42,6 +42,9 @@ ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT false;
 
 ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS is_bot BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS msg_color_own VARCHAR(7) NOT NULL DEFAULT '#3974ad'
     CHECK (msg_color_own IN ('#243447', '#3b4c63', '#b85c38', '#4b8c68', '#3974ad', '#7654a5', '#d9e2ec', '#616b78', '#f0e8db', '#e48a4a', '#bd5c55', '#536b84'));
 
@@ -392,6 +395,16 @@ CREATE TABLE IF NOT EXISTS public.stories (
 CREATE INDEX IF NOT EXISTS stories_expiry_idx ON public.stories (expires_at);
 CREATE INDEX IF NOT EXISTS stories_user_created_idx ON public.stories (user_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS public.bot_games (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  bot_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  game_type VARCHAR(32) NOT NULL CHECK (game_type IN ('minesweeper')),
+  state JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS bot_games_user_latest_idx ON public.bot_games (user_id, bot_id, id DESC);
+
 CREATE OR REPLACE FUNCTION public.send_floxstars_gift(
   p_sender_id BIGINT,
   p_recipient_id BIGINT,
@@ -479,6 +492,7 @@ ALTER TABLE public.floxstars ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gifts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.daily_clicks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bot_games ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.users, public.sessions, public.conversations, public.messages TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_privacy_settings TO service_role;
@@ -487,7 +501,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.reactions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.floxstars, public.gifts TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.daily_clicks TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.stories TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.bot_games TO service_role;
 GRANT SELECT ON public.conversation_last_messages TO service_role;
-GRANT USAGE, SELECT ON SEQUENCE public.users_id_seq, public.conversations_id_seq, public.messages_id_seq, public.pinned_messages_id_seq, public.gifts_id_seq, public.stories_id_seq TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.users_id_seq, public.conversations_id_seq, public.messages_id_seq, public.pinned_messages_id_seq, public.gifts_id_seq, public.stories_id_seq, public.bot_games_id_seq TO service_role;
 
 NOTIFY pgrst, 'reload schema';

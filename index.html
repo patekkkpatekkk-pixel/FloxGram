@@ -331,6 +331,9 @@
     }
     .verified-badge svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; }
     .verified-badge:hover { background: #1176d6; }
+    .bot-shortcut { display: flex; width: 100%; min-height: 36px; align-items: center; gap: 7px; margin-top: 9px; padding: 0 11px; border: 1px solid rgb(136 224 208 / 20%); border-radius: 11px; background: rgb(136 224 208 / 7%); color: var(--accent); font: inherit; font-size: 11px; font-weight: 650; text-align: left; cursor: pointer; }
+    .bot-shortcut:hover { background: rgb(136 224 208 / 13%); }
+    .bot-shortcut:disabled { opacity: .6; cursor: wait; }
     .flox-pro-badge { display: inline-block; flex: 0 0 auto; font-size: 13px; line-height: 1; vertical-align: middle; }
     .collectible-username { color: #55b8ff; }
     .collectible-usernames {
@@ -435,6 +438,7 @@
       box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
       overflow-wrap: anywhere;
     }
+    .bot-bubble { white-space: pre-wrap; }
     .mine .bubble { border-color: rgb(124 205 255 / 13%); border-radius: 18px 18px 5px 18px; background: #315f85; }
     .message-meta { display: flex; width: 100%; justify-content: flex-end; gap: 5px; align-items: center; margin-top: 4px; color: #93a6b8; font-size: 9px; }
     .mine .message-meta { color: #b7ddd5; }
@@ -484,6 +488,8 @@
       border-top: 1px solid var(--line);
       background: rgb(16 24 41 / 88%);
     }
+    .bot-command-hint { padding: 7px 20px 0; color: var(--muted); font-size: 10px; text-align: center; }
+    .bot-command-hint[hidden] { display: none; }
     .sticker-panel {
       position: absolute;
       z-index: 4;
@@ -1172,6 +1178,8 @@
       .side-top { padding: 16px 10px 10px; }
       .brand-row { justify-content: center; margin-bottom: 16px; }
       .brand-copy, .brand-row > .icon-button, .list-heading, .chat-copy, .profile-copy { display: none; }
+      .bot-shortcut { justify-content: center; padding: 0; }
+      .bot-shortcut-label { display: none; }
       .chat-list { padding: 0 8px; }
       .chat-item { justify-content: center; padding: 10px 3px; }
       .chat-item .avatar { width: 46px; height: 46px; }
@@ -1488,6 +1496,7 @@
           <input class="search" id="search" type="search" placeholder="Найти по @username" aria-label="Найти пользователя по username" autocomplete="off">
           <div class="search-results" id="searchResults" role="listbox" aria-label="Найденные пользователи"></div>
         </div>
+        <button class="bot-shortcut" id="playMinesweeper" type="button"><span aria-hidden="true">🎮</span><span class="bot-shortcut-label">Играть в Сапёра</span></button>
       </div>
       <div class="list-heading"><span>Сообщения</span><span id="chatCount">0 чатов</span></div>
       <div class="stories-strip" id="storiesStrip" aria-label="Истории"></div>
@@ -1548,6 +1557,7 @@
         </div>
         <div class="sticker-panel" id="stickerPanel" aria-label="Панель стикеров"></div>
         <div class="gift-panel" id="giftPanel" aria-label="Подарки"></div>
+        <div class="bot-command-hint" id="botCommandHint" hidden>Команды: /start · /game · /move A1</div>
         <form class="composer" id="messageForm">
           <input id="imageInput" type="file" accept="image/*" hidden>
           <button class="icon-button" id="imageButton" type="button" aria-label="Отправить фото" title="Отправить фото" disabled>

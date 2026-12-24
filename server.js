@@ -8,6 +8,7 @@ const { promisify } = require("node:util");
 const { Client } = require("pg");
 const { createClient } = require("@supabase/supabase-js");
 const { WebSocketServer, WebSocket } = require("ws");
+const { createMinesweeperState, formatMinesweeperBoard, revealMinesweeperCell } = require("./minesweeper");
 
 const scrypt = promisify(crypto.scrypt);
 const PORT = Number(process.env.PORT || 3000);
@@ -17,7 +18,8 @@ const MAX_STORY_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_STORY_BODY_BYTES = Math.ceil(MAX_STORY_IMAGE_BYTES * 4 / 3) + 4096;
 const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
-const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, avatar_frame, is_verified, collectible_usernames, is_pro, pro_expires_at";
+const BOT_USERNAME = "minesweeper_bot";
+const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, avatar_frame, is_verified, is_bot, collectible_usernames, is_pro, pro_expires_at";
 const CHAT_SETTINGS_COLUMNS = "msg_color_own, msg_color_other, msg_brightness_own, msg_brightness_other";
 const AUTH_USER_COLUMNS = `${PUBLIC_USER_COLUMNS}, ${CHAT_SETTINGS_COLUMNS}`;
 const PRIVACY_SETTINGS = [
@@ -49,6 +51,7 @@ const activeSockets = new Map();
 const activeSocketUsers = new WeakMap();
 const activeTyping = new Map();
 let supabase;
+let minesweeperBot;
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -89,6 +92,7 @@ function publicUser(row) {
     avatarBg: row.avatar_bg || null,
     avatarFrame: row.avatar_frame || null,
     isVerified: row.is_verified === true,
+    isBot: row.is_bot === true,
     collectibleUsernames: collectibleUsernamesFor(row),
     isPro: Boolean(isPro),
     proExpiresAt: row.pro_expires_at || null
@@ -343,6 +347,7 @@ function safeUserQuery(row) {
     avatarBg: row.avatar_bg || null,
     avatarFrame: row.avatar_frame || null,
     isVerified: row.is_verified === true,
+    isBot: row.is_bot === true,
     collectibleUsernames: collectibleUsernamesFor(row),
     isPro: Boolean(row.is_pro === true && row.pro_expires_at && Date.parse(row.pro_expires_at) > Date.now()),
     proExpiresAt: row.pro_expires_at || null,
@@ -398,6 +403,105 @@ async function getOrCreateConversation(userId, peerId) {
     .single();
   if (error) throw error;
   return String(data.id);
+}
+
+async function runMinesweeperCommand(userId, conversationId, command) {
+  let reply;
+  if (command === "/start") {
+    reply = "Привет! Я бот «Сапёр» ✅\n\nПоле 5×5, на нём 5 мин. Открывайте клетки и избегайте мин. Координаты: столбцы A–E, строки 1–5.\n\n/game — новая партия\n/move A1 — открыть клетку";
+  } else if (command === "/game") {
+    const { data: previousGame, error: previousError } = await supabase
+      .from("bot_games")
+      .select("id, state")
+      .eq("user_id", userId)
+      .eq("bot_id", minesweeperBot.id)
+      .eq("game_type", "minesweeper")
+      .order("id", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (previousError) throw previousError;
+    if (previousGame?.state.status === "active") {
+      const { error } = await supabase
+        .from("bot_games")
+        .update({ state: { ...previousGame.state, status: "abandoned" } })
+        .eq("id", previousGame.id)
+        .eq("user_id", userId)
+        .eq("bot_id", minesweeperBot.id);
+      if (error) throw error;
+    }
+    const state = createMinesweeperState();
+    const { error } = await supabase.from("bot_games").insert({
+      user_id: userId,
+      bot_id: minesweeperBot.id,
+      game_type: "minesweeper",
+      state
+    });
+    if (error) throw error;
+    reply = `Новая партия! Найдите 20 безопасных клеток и не наступите на одну из 5 мин.\n\n${formatMinesweeperBoard(state)}\n\nСделайте ход: /move A1`;
+  } else {
+    const move = command.match(/^\/move\s+([^\s]+)$/i);
+    if (!move) {
+      reply = "Команды: /start — правила, /game — новая партия, /move A1 — открыть клетку.";
+    } else {
+      const { data: game, error } = await supabase
+        .from("bot_games")
+        .select("id, state")
+        .eq("user_id", userId)
+        .eq("bot_id", minesweeperBot.id)
+        .eq("game_type", "minesweeper")
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      if (!game || game.state.status !== "active") {
+        reply = "Активной партии нет. Начните новую командой /game.";
+      } else {
+        const result = revealMinesweeperCell(game.state, move[1]);
+        reply = result.error || result.result;
+        if (result.state) {
+          const { error: updateError } = await supabase
+            .from("bot_games")
+            .update({ state: result.state })
+            .eq("id", game.id)
+            .eq("user_id", userId)
+            .eq("bot_id", minesweeperBot.id);
+          if (updateError) throw updateError;
+        }
+      }
+    }
+  }
+
+  const { data: userMessage, error: userMessageError } = await supabase
+    .from("messages")
+    .insert({ conversation_id: conversationId, sender_id: userId, kind: "text", body: command })
+    .select("id, sender_id, kind, body, created_at")
+    .single();
+  if (userMessageError) throw userMessageError;
+  const { data: botMessage, error: botMessageError } = await supabase
+    .from("messages")
+    .insert({ conversation_id: conversationId, sender_id: minesweeperBot.id, kind: "text", body: reply })
+    .select("id, sender_id, kind, body, created_at")
+    .single();
+  if (botMessageError) throw botMessageError;
+
+  const messages = [
+    { ...userMessage, sender: null },
+    { ...botMessage, sender: minesweeperBot }
+  ].map(row => ({
+    id: String(row.id),
+    senderId: String(row.sender_id),
+    sender: row.sender,
+    kind: row.kind,
+    body: row.body,
+    createdAt: row.created_at
+  }));
+  const notification = { type: "message", conversationId, message: messages[0] };
+  for (const socket of activeSockets.get(String(userId)) || []) sendSocketJson(socket, notification);
+  for (const message of messages.slice(1)) {
+    const botNotification = { type: "message", conversationId, message };
+    for (const socket of activeSockets.get(String(userId)) || []) sendSocketJson(socket, botNotification);
+  }
+  return messages;
 }
 
 async function fetchPinnedMessages(conversationId) {
@@ -942,6 +1046,35 @@ async function handleApi(request, response, url) {
       if (data.length >= 15) break;
     }
     return sendJson(response, 200, { users: data.map(safeUserQuery) });
+  }
+
+  if (method === "POST" && route === "/api/bots/minesweeper/chat") {
+    const conversationId = await getOrCreateConversation(user.id, minesweeperBot.id);
+    return sendJson(response, 201, { conversationId });
+  }
+
+  if (method === "POST" && route === "/api/bots/minesweeper/command") {
+    const input = await readJson(request);
+    if (typeof input.command !== "string" || !input.command.trim() || input.command.length > 2000) {
+      throw new HttpError(400, "Введите команду боту");
+    }
+    const command = input.command.trim();
+    const conversationId = String(input.conversationId || "");
+    if (!/^\d{1,19}$/.test(conversationId) || BigInt(conversationId) > 9_223_372_036_854_775_807n) {
+      throw new HttpError(400, "Откройте чат с ботом «Сапёр»");
+    }
+    const { data: conversation, error } = await supabase
+      .from("conversations")
+      .select("id")
+      .eq("id", conversationId)
+      .eq("member_a", BigInt(user.id) < BigInt(minesweeperBot.id) ? user.id : minesweeperBot.id)
+      .eq("member_b", BigInt(user.id) < BigInt(minesweeperBot.id) ? minesweeperBot.id : user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!conversation) throw new HttpError(404, "Чат с ботом не найден");
+
+    const messages = await runMinesweeperCommand(user.id, conversationId, command);
+    return sendJson(response, 200, { conversationId, messages });
   }
 
   if (method === "GET" && route === "/api/chats") {
@@ -1603,6 +1736,20 @@ async function start() {
   await database.connect();
   try {
     await database.query(fs.readFileSync(path.join(__dirname, "supabase/schema.sql"), "utf8"));
+    await database.query(
+      `INSERT INTO public.users (
+         username, first_name, last_name, status, password_salt, password_hash, is_verified, is_bot, avatar
+       ) VALUES ($1, $2, '', $3, $4, $5, true, true, $6)
+       ON CONFLICT (username) DO NOTHING`,
+      [
+        BOT_USERNAME,
+        "Сапёр",
+        "Бот Floxgram",
+        crypto.randomBytes(16).toString("hex"),
+        crypto.randomBytes(64).toString("hex"),
+        "💣"
+      ]
+    );
   } finally {
     await database.end();
   }
@@ -1613,7 +1760,7 @@ async function start() {
   let schemaError;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const schemaResults = await Promise.all(
-      ["users", "user_privacy_settings", "sessions", "conversations", "messages", "pinned_messages", "reactions", "floxstars", "daily_clicks", "gifts", "stories", "conversation_last_messages"]
+      ["users", "user_privacy_settings", "sessions", "conversations", "messages", "pinned_messages", "reactions", "floxstars", "daily_clicks", "gifts", "stories", "bot_games", "conversation_last_messages"]
         .map(table => supabase.from(table).select("*").limit(0))
     );
     schemaError = schemaResults.find(result => result.error)?.error;
@@ -1623,6 +1770,28 @@ async function start() {
   if (schemaError) {
     if (schemaError.code === "PGRST205") throw new Error("Supabase schema cache did not refresh after schema setup", { cause: schemaError });
     throw schemaError;
+  }
+  const { data: botAccount, error: botAccountError } = await supabase
+    .from("users")
+    .select(PUBLIC_USER_COLUMNS)
+    .eq("username", BOT_USERNAME)
+    .maybeSingle();
+  if (botAccountError) throw botAccountError;
+  if (!botAccount || botAccount.is_bot !== true) {
+    throw new Error(`@${BOT_USERNAME} is already in use by a non-bot account`);
+  }
+  if (!botAccount.is_verified) {
+    const { data: verifiedBot, error: verifyError } = await supabase
+      .from("users")
+      .update({ is_verified: true })
+      .eq("id", botAccount.id)
+      .eq("is_bot", true)
+      .select(PUBLIC_USER_COLUMNS)
+      .single();
+    if (verifyError) throw verifyError;
+    minesweeperBot = safeUserQuery(verifiedBot);
+  } else {
+    minesweeperBot = safeUserQuery(botAccount);
   }
   const { error: cleanupError } = await supabase
     .from("sessions")

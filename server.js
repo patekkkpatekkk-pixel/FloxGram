@@ -1045,7 +1045,15 @@ async function handleApi(request, response, url) {
       }
       if (data.length >= 15) break;
     }
-    return sendJson(response, 200, { users: data.map(safeUserQuery) });
+    const users = data.map(safeUserQuery);
+    if (
+      minesweeperBot &&
+      minesweeperBot.username.includes(query) &&
+      !users.some(person => person.id === minesweeperBot.id)
+    ) {
+      users.unshift(minesweeperBot);
+    }
+    return sendJson(response, 200, { users: users.slice(0, 15) });
   }
 
   if (method === "POST" && route === "/api/bots/minesweeper/chat") {

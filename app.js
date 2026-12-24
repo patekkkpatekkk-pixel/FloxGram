@@ -8,6 +8,7 @@
     { type: "rose", name: "Роза", emoji: "🌹", starsCost: 15 },
     { type: "heart", name: "Сердце", emoji: "💝", starsCost: 25 },
     { type: "teddy_bear", name: "Мишка", emoji: "🧸", starsCost: 50 },
+    { type: "angelic_plush_guardian", name: "Небесный плюшевый хранитель", subtitle: "Angelic Plush Guardian", description: "Редкий защитник", image: "/angelic-plush-guardian.svg", starsCost: 50 },
     { type: "diamond", name: "Бриллиант", emoji: "💎", starsCost: 100 },
     { type: "christmas_tree", name: "Ёлка", emoji: "🎄", starsCost: 50 },
     { type: "santa", name: "Санта", emoji: "🎅", starsCost: 60 },
@@ -1335,16 +1336,13 @@
   }
 
   function giftEmoji(giftType) {
-    return ({
-      rose: "🌹",
-      heart: "💖",
-      teddy_bear: "🧸",
-      diamond: "💎",
-      christmas_tree: "🎄",
-      santa: "🎅",
-      snowman: "⛄",
-      reindeer: "🦌"
-    })[giftType] || "🎁";
+    return floxStarsGifts.find(gift => gift.type === giftType)?.emoji || "🎁";
+  }
+
+  function giftIcon(gift, className) {
+    return gift?.image
+      ? `<img class="${className} gift-illustration" src="${gift.image}" alt="" loading="lazy">`
+      : `<span class="${className}" aria-hidden="true">${gift?.emoji || "🎁"}</span>`;
   }
 
   function giftName(giftType) {
@@ -1362,7 +1360,7 @@
       const senderName = [gift.sender.firstName, gift.sender.lastName].filter(Boolean).join(" ");
       return `
         <article class="profile-gift${gift.isVisible ? "" : " hidden-gift"}">
-          <span class="profile-gift-emoji" aria-hidden="true">${giftEmoji(gift.giftType)}</span>
+          ${giftIcon(floxStarsGifts.find(item => item.type === gift.giftType), "profile-gift-emoji")}
           <span class="profile-gift-copy">
             <span class="profile-gift-sender">От ${escapeHTML(senderName)} · @${escapeHTML(gift.sender.username)}</span>
             <span class="profile-gift-meta">${escapeHTML(giftName(gift.giftType))} · ${escapeHTML(formatGiftDate(gift.createdAt))} · ${escapeHTML(gift.starsCost)} ⭐ FloxStars${gift.isVisible ? "" : " · Скрыт"}</span>
@@ -1555,7 +1553,7 @@
       const gift = message.kind === "gift" ? parseGift(message.body) : null;
       const content = message.kind === "gift"
         ? gift
-          ? `<div class="bubble gift-bubble"><span class="gift-card-emoji">${gift.emoji}</span><span class="gift-card-copy"><span class="gift-card-title">${mine ? "Вы подарили" : "Вам подарили"}: ${escapeHTML(gift.name)}</span><span class="gift-card-cost">${gift.starsCost} ⭐ FloxStars</span></span></div>`
+          ? `<div class="bubble gift-bubble">${giftIcon(gift, "gift-card-emoji")}<span class="gift-card-copy"><span class="gift-card-title">${mine ? "Вы подарили" : "Вам подарили"}: ${escapeHTML(gift.name)}</span>${gift.subtitle ? `<span class="gift-card-subtitle">${escapeHTML(gift.subtitle)}</span>` : ""}<span class="gift-card-cost">${gift.starsCost} ⭐ FloxStars</span></span></div>`
           : `<div class="bubble gift-bubble">🎁 Подарок</div>`
         : message.kind === "sticker"
         ? `<div class="bubble sticker-bubble">${escapeHTML(message.body)}</div>`
@@ -2952,8 +2950,8 @@
       <div class="gift-panel-heading"><span>Подарок для ${escapeHTML(recipient)}</span><span class="gift-panel-balance" id="giftPanelBalance">${escapeHTML(floxStarsBalance)} ⭐</span></div>
       ${floxStarsGifts.map(gift => `
         <button class="gift-option" type="button" data-gift="${gift.type}"${Number(floxStarsBalance) < gift.starsCost ? " disabled" : ""}>
-          <span class="gift-option-emoji">${gift.emoji}</span>
-          <span class="gift-option-copy"><span>${escapeHTML(gift.name)}</span><span class="gift-option-cost">${gift.starsCost} ⭐</span></span>
+          ${giftIcon(gift, "gift-option-emoji")}
+          <span class="gift-option-copy"><span>${escapeHTML(gift.name)}</span>${gift.subtitle ? `<span class="gift-option-subtitle">${escapeHTML(gift.subtitle)}</span>` : ""}${gift.description ? `<span class="gift-option-subtitle">${escapeHTML(gift.description)}</span>` : ""}<span class="gift-option-cost">${gift.starsCost} ⭐</span></span>
         </button>
       `).join("")}`;
   }

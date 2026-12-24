@@ -154,9 +154,10 @@
     }
     .search-result:hover { background: rgb(255 255 255 / 7%); }
     .search-result .avatar { width: 38px; height: 38px; border-radius: 13px; font-size: 17px; }
-    .search-result-copy { min-width: 0; }
-    .search-result-name { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
+    .search-result-copy { flex: 1; min-width: 0; overflow: hidden; }
+    .search-result-name { display: flex; align-items: center; gap: 5px; overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
     .search-result-handle { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .search-result-type { flex: 0 0 auto; padding: 2px 5px; border-radius: 6px; background: rgb(136 224 208 / 12%); color: var(--accent); font-size: 9px; font-weight: 650; }
     .search-icon { position: absolute; top: 50%; left: 13px; color: #8593b0; transform: translateY(-50%); }
     .search {
       width: 100%;

@@ -1005,6 +1005,10 @@ async function handleApi(request, response, url) {
   if (method === "GET" && route === "/api/users") {
     const query = normalizeUsername(url.searchParams.get("q") || "");
     if (!/^[a-z0-9_]{2,24}$/.test(query)) return sendJson(response, 200, { users: [] });
+    if (query === BOT_USERNAME) {
+      const users = minesweeperBot && minesweeperBot.id !== user.id ? [minesweeperBot] : [];
+      return sendJson(response, 200, { users });
+    }
     const [exactResult, aliasResult, matchesResult] = await Promise.all([
       supabase
         .from("users")

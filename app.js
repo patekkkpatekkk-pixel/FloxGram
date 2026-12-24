@@ -601,6 +601,7 @@
   let reconnectTimer = null;
   let toastTimer = null;
   let searchTimer = null;
+  let searchRequestId = 0;
   let avatarData = "";
   let authMode = "register";
   let editingProfile = false;
@@ -2011,7 +2012,7 @@
         <button type="button" class="search-result" data-user="${escapeHTML(person.id)}">
           <div class="avatar mint">${avatarMarkup(person)}</div>
           <div class="search-result-copy">
-            <div class="search-result-name">${escapeHTML([person.firstName, person.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(person)}${proBadgeMarkup(person)}</div>
+            <div class="search-result-name">${escapeHTML([person.firstName, person.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(person)}${proBadgeMarkup(person)}${person.isBot ? '<span class="search-result-type">бот</span>' : ""}</div>
             <div class="search-result-handle">@${escapeHTML(person.username)}</div>
             ${aliasNames.length
               ? `<div class="search-result-usernames">а также ${collectibleUsernamesMarkup(person)}</div>`
@@ -2036,6 +2037,7 @@
 
   async function searchUsers() {
     const query = elements.search.value.trim().replace(/^@/, "").toLowerCase();
+    const requestId = ++searchRequestId;
     if (!/^[a-z0-9_]{2,24}$/.test(query)) {
       closeSearchResults();
       return;
@@ -2043,11 +2045,11 @@
     renderSearchResults([], "Ищем аккаунты…");
     try {
       const result = await api(`/api/users?q=${encodeURIComponent(query)}`);
-      if (elements.search.value.trim().replace(/^@/, "").toLowerCase() === query) {
+      if (requestId === searchRequestId && elements.search.value.trim().replace(/^@/, "").toLowerCase() === query) {
         renderSearchResults(result.users);
       }
     } catch (error) {
-      renderSearchResults([], error.message);
+      if (requestId === searchRequestId) renderSearchResults([], error.message);
     }
   }
 

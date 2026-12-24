@@ -8,7 +8,6 @@
     { type: "rose", name: "Роза", emoji: "🌹", starsCost: 15 },
     { type: "heart", name: "Сердце", emoji: "💝", starsCost: 25 },
     { type: "teddy_bear", name: "Мишка", emoji: "🧸", starsCost: 50 },
-    { type: "angelic_plush_guardian", name: "Небесный плюшевый хранитель", subtitle: "Angelic Plush Guardian", description: "Редкий защитник", emoji: "🧸", image: "/angelic-plush-guardian.svg", starsCost: 50 },
     { type: "diamond", name: "Бриллиант", emoji: "💎", starsCost: 100 },
     { type: "christmas_tree", name: "Ёлка", emoji: "🎄", starsCost: 50 },
     { type: "santa", name: "Санта", emoji: "🎅", starsCost: 60 },

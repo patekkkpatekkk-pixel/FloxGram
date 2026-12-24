@@ -38,7 +38,6 @@ const FLOXSTARS_GIFTS = new Map([
   ["rose", { starsCost: 15 }],
   ["heart", { starsCost: 25 }],
   ["teddy_bear", { starsCost: 50 }],
-  ["angelic_plush_guardian", { starsCost: 50 }],
   ["diamond", { starsCost: 100 }],
   ["christmas_tree", { starsCost: 50 }],
   ["santa", { starsCost: 60 }],
@@ -1548,8 +1547,7 @@ const server = http.createServer(async (request, response) => {
     const staticFiles = {
       "/": ["index.html", "text/html; charset=utf-8"],
       "/index.html": ["index.html", "text/html; charset=utf-8"],
-      "/app.js": ["app.js", "text/javascript; charset=utf-8"],
-      "/angelic-plush-guardian.svg": ["angelic-plush-guardian.svg", "image/svg+xml"]
+      "/app.js": ["app.js", "text/javascript; charset=utf-8"]
     };
     if (staticFiles[url.pathname] && request.method === "GET") {
       const [fileName, contentType] = staticFiles[url.pathname];

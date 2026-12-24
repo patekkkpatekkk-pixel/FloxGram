@@ -8,7 +8,11 @@
     { type: "rose", name: "Роза", emoji: "🌹", starsCost: 15 },
     { type: "heart", name: "Сердце", emoji: "💝", starsCost: 25 },
     { type: "teddy_bear", name: "Мишка", emoji: "🧸", starsCost: 50 },
-    { type: "diamond", name: "Бриллиант", emoji: "💎", starsCost: 100 }
+    { type: "diamond", name: "Бриллиант", emoji: "💎", starsCost: 100 },
+    { type: "christmas_tree", name: "Ёлка", emoji: "🎄", starsCost: 50 },
+    { type: "santa", name: "Санта", emoji: "🎅", starsCost: 60 },
+    { type: "snowman", name: "Снеговик", emoji: "⛄", starsCost: 80 },
+    { type: "reindeer", name: "Олень", emoji: "🦌", starsCost: 90 }
   ];
   const avatarBackgrounds = new Set([
     "blue", "gray", "orange", "green", "snowflakes", "bears", "hearts", "stars", "flowers"
@@ -1335,8 +1339,16 @@
       rose: "🌹",
       heart: "💖",
       teddy_bear: "🧸",
-      diamond: "💎"
+      diamond: "💎",
+      christmas_tree: "🎄",
+      santa: "🎅",
+      snowman: "⛄",
+      reindeer: "🦌"
     })[giftType] || "🎁";
+  }
+
+  function giftName(giftType) {
+    return floxStarsGifts.find(gift => gift.type === giftType)?.name || "Подарок";
   }
 
   function formatGiftDate(dateValue) {
@@ -1353,7 +1365,7 @@
           <span class="profile-gift-emoji" aria-hidden="true">${giftEmoji(gift.giftType)}</span>
           <span class="profile-gift-copy">
             <span class="profile-gift-sender">От ${escapeHTML(senderName)} · @${escapeHTML(gift.sender.username)}</span>
-            <span class="profile-gift-meta">${escapeHTML(formatGiftDate(gift.createdAt))} · ${escapeHTML(gift.starsCost)} ⭐ FloxStars${gift.isVisible ? "" : " · Скрыт"}</span>
+            <span class="profile-gift-meta">${escapeHTML(giftName(gift.giftType))} · ${escapeHTML(formatGiftDate(gift.createdAt))} · ${escapeHTML(gift.starsCost)} ⭐ FloxStars${gift.isVisible ? "" : " · Скрыт"}</span>
           </span>
           ${isOwner ? `<button class="profile-gift-visibility" type="button" data-gift-visibility="${escapeHTML(gift.id)}" data-visible="${gift.isVisible}">${gift.isVisible ? "Скрыть" : "Показать"}</button>` : ""}
         </article>`;
@@ -2939,7 +2951,7 @@
     elements.giftPanel.innerHTML = `
       <div class="gift-panel-heading"><span>Подарок для ${escapeHTML(recipient)}</span><span class="gift-panel-balance" id="giftPanelBalance">${escapeHTML(floxStarsBalance)} ⭐</span></div>
       ${floxStarsGifts.map(gift => `
-        <button class="gift-option" type="button" data-gift="${gift.type}">
+        <button class="gift-option" type="button" data-gift="${gift.type}"${Number(floxStarsBalance) < gift.starsCost ? " disabled" : ""}>
           <span class="gift-option-emoji">${gift.emoji}</span>
           <span class="gift-option-copy"><span>${escapeHTML(gift.name)}</span><span class="gift-option-cost">${gift.starsCost} ⭐</span></span>
         </button>

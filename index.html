@@ -507,7 +507,7 @@
       right: 22px;
       bottom: calc(var(--composer-height) + env(safe-area-inset-bottom));
       display: none;
-      width: min(330px, calc(100% - 24px));
+      width: min(495px, calc(100% - 24px));
       max-height: calc(100% - var(--composer-height) - env(safe-area-inset-bottom) - 12px);
       overflow-y: auto;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -519,14 +519,14 @@
       box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
     }
     .gift-panel.open { display: grid; }
-    .gift-panel-heading { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; color: #f2f5fc; font-size: 12px; font-weight: 750; }
-    .gift-panel-balance { color: var(--gold); font-size: 10px; font-weight: 600; }
+    .gift-panel-heading { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; color: #f2f5fc; font-size: 14px; font-weight: 750; }
+    .gift-panel-balance { color: var(--gold); font-size: 12px; font-weight: 600; }
     .gift-option {
       display: flex;
-      min-height: 60px;
+      min-height: 74px;
       align-items: center;
-      gap: 8px;
-      padding: 8px;
+      gap: 10px;
+      padding: 10px;
       border: 1px solid var(--line);
       border-radius: 12px;
       background: rgb(255 255 255 / 4%);
@@ -535,9 +535,9 @@
     }
     .gift-option:hover { border-color: rgb(244 203 131 / 45%); background: rgb(244 203 131 / 8%); }
     .gift-option:disabled { opacity: .6; cursor: wait; }
-    .gift-option-emoji { font-size: 25px; }
-    .gift-option-copy { display: grid; gap: 4px; font-size: 10px; font-weight: 700; }
-    .gift-option-cost { color: var(--gold); font-size: 9px; font-weight: 600; }
+    .gift-option-emoji { font-size: 29px; }
+    .gift-option-copy { display: grid; gap: 4px; font-size: 12px; font-weight: 700; }
+    .gift-option-cost { color: var(--gold); font-size: 10px; font-weight: 600; }
     .gift-bubble { display: flex; min-width: 190px; align-items: center; gap: 11px; border-color: rgb(244 203 131 / 28%); background: linear-gradient(135deg, rgb(114 80 46 / 85%), rgb(72 60 60 / 92%)); }
     .gift-card-emoji { font-size: 31px; }
     .gift-card-copy { display: grid; gap: 4px; }

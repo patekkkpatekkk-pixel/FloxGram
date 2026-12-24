@@ -38,7 +38,11 @@ const FLOXSTARS_GIFTS = new Map([
   ["rose", { starsCost: 15 }],
   ["heart", { starsCost: 25 }],
   ["teddy_bear", { starsCost: 50 }],
-  ["diamond", { starsCost: 100 }]
+  ["diamond", { starsCost: 100 }],
+  ["christmas_tree", { starsCost: 50 }],
+  ["santa", { starsCost: 60 }],
+  ["snowman", { starsCost: 80 }],
+  ["reindeer", { starsCost: 90 }]
 ]);
 const SESSION_COOKIE = "floxgram_session";
 const USERNAME_TAKEN_MESSAGE = "Этот username уже занят";

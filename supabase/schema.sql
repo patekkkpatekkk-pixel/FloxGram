@@ -366,11 +366,19 @@ CREATE TABLE IF NOT EXISTS public.gifts (
   stars_cost INTEGER NOT NULL,
   is_visible BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CHECK (sender_id <> recipient_id),
-  CHECK ((gift_type, stars_cost) IN (('rose', 15), ('heart', 25), ('teddy_bear', 50), ('diamond', 100)))
+  CHECK (sender_id <> recipient_id)
 );
 ALTER TABLE public.gifts
   ADD COLUMN IF NOT EXISTS is_visible BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE public.gifts DROP CONSTRAINT IF EXISTS gifts_check1;
+ALTER TABLE public.gifts DROP CONSTRAINT IF EXISTS gifts_type_cost_check;
+ALTER TABLE public.gifts
+  ADD CONSTRAINT gifts_type_cost_check CHECK (
+    (gift_type, stars_cost) IN (
+      ('rose', 15), ('heart', 25), ('teddy_bear', 50), ('diamond', 100),
+      ('christmas_tree', 50), ('santa', 60), ('snowman', 80), ('reindeer', 90)
+    )
+  );
 CREATE INDEX IF NOT EXISTS gifts_recipient_idx ON public.gifts (recipient_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS public.stories (
@@ -412,7 +420,8 @@ BEGIN
     RAISE EXCEPTION 'CANNOT_GIFT_SELF' USING ERRCODE = 'P0001';
   END IF;
   IF (p_gift_type, p_stars_cost) NOT IN (
-    ('rose', 15), ('heart', 25), ('teddy_bear', 50), ('diamond', 100)
+    ('rose', 15), ('heart', 25), ('teddy_bear', 50), ('diamond', 100),
+    ('christmas_tree', 50), ('santa', 60), ('snowman', 80), ('reindeer', 90)
   ) THEN
     RAISE EXCEPTION 'INVALID_GIFT' USING ERRCODE = 'P0001';
   END IF;

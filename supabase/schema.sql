@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   avatar TEXT,
   avatar_bg VARCHAR(24),
   avatar_frame VARCHAR(24),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   password_salt VARCHAR(32) NOT NULL,
   password_hash VARCHAR(128) NOT NULL,
   is_pro BOOLEAN NOT NULL DEFAULT false,
@@ -27,6 +28,9 @@ ALTER TABLE public.users
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS avatar_frame VARCHAR(24);
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT '';
@@ -223,10 +227,33 @@ CREATE TABLE IF NOT EXISTS public.conversations (
   id BIGSERIAL PRIMARY KEY,
   member_a BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   member_b BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  last_read_a_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_read_b_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  unread_a_count INTEGER NOT NULL DEFAULT 0 CHECK (unread_a_count >= 0),
+  unread_b_count INTEGER NOT NULL DEFAULT 0 CHECK (unread_b_count >= 0),
+  is_typing_a BOOLEAN NOT NULL DEFAULT false,
+  is_typing_b BOOLEAN NOT NULL DEFAULT false,
+  typing_a_until TIMESTAMPTZ,
+  typing_b_until TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CHECK (member_a < member_b),
   UNIQUE (member_a, member_b)
 );
+ALTER TABLE public.conversations
+  ADD COLUMN IF NOT EXISTS last_read_a_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ADD COLUMN IF NOT EXISTS last_read_b_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ADD COLUMN IF NOT EXISTS unread_a_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS unread_b_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS is_typing_a BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS is_typing_b BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS typing_a_until TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS typing_b_until TIMESTAMPTZ;
+ALTER TABLE public.conversations DROP CONSTRAINT IF EXISTS conversations_unread_a_count_check;
+ALTER TABLE public.conversations
+  ADD CONSTRAINT conversations_unread_a_count_check CHECK (unread_a_count >= 0);
+ALTER TABLE public.conversations DROP CONSTRAINT IF EXISTS conversations_unread_b_count_check;
+ALTER TABLE public.conversations
+  ADD CONSTRAINT conversations_unread_b_count_check CHECK (unread_b_count >= 0);
 
 CREATE TABLE IF NOT EXISTS public.messages (
   id BIGSERIAL PRIMARY KEY,
@@ -243,6 +270,65 @@ ALTER TABLE public.messages DROP CONSTRAINT IF EXISTS messages_kind_check;
 ALTER TABLE public.messages
   ADD CONSTRAINT messages_kind_check CHECK (kind IN ('text', 'sticker', 'image', 'gift'));
 CREATE INDEX IF NOT EXISTS messages_conversation_idx ON public.messages (conversation_id, id DESC);
+
+CREATE OR REPLACE FUNCTION public.track_conversation_unread_count()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    UPDATE public.conversations
+    SET unread_a_count = unread_a_count + CASE
+          WHEN NEW.sender_id <> member_a AND NEW.created_at > last_read_a_at THEN 1 ELSE 0
+        END,
+        unread_b_count = unread_b_count + CASE
+          WHEN NEW.sender_id <> member_b AND NEW.created_at > last_read_b_at THEN 1 ELSE 0
+        END
+    WHERE id = NEW.conversation_id;
+    RETURN NEW;
+  END IF;
+
+  UPDATE public.conversations
+  SET unread_a_count = GREATEST(0, unread_a_count - CASE
+        WHEN OLD.sender_id <> member_a AND OLD.created_at > last_read_a_at THEN 1 ELSE 0
+      END),
+      unread_b_count = GREATEST(0, unread_b_count - CASE
+        WHEN OLD.sender_id <> member_b AND OLD.created_at > last_read_b_at THEN 1 ELSE 0
+      END)
+  WHERE id = OLD.conversation_id;
+  RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS messages_track_unread_count ON public.messages;
+CREATE TRIGGER messages_track_unread_count
+AFTER INSERT OR DELETE ON public.messages
+FOR EACH ROW EXECUTE FUNCTION public.track_conversation_unread_count();
+
+CREATE OR REPLACE FUNCTION public.mark_conversation_read(p_conversation_id BIGINT, p_user_id BIGINT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  UPDATE public.conversations
+  SET unread_a_count = CASE WHEN member_a = p_user_id THEN 0 ELSE unread_a_count END,
+      unread_b_count = CASE WHEN member_b = p_user_id THEN 0 ELSE unread_b_count END,
+      last_read_a_at = CASE WHEN member_a = p_user_id THEN clock_timestamp() ELSE last_read_a_at END,
+      last_read_b_at = CASE WHEN member_b = p_user_id THEN clock_timestamp() ELSE last_read_b_at END
+  WHERE id = p_conversation_id
+    AND (member_a = p_user_id OR member_b = p_user_id);
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'CONVERSATION_NOT_FOUND' USING ERRCODE = 'P0001';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.mark_conversation_read(BIGINT, BIGINT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mark_conversation_read(BIGINT, BIGINT) TO service_role;
 
 CREATE TABLE IF NOT EXISTS public.pinned_messages (
   id BIGSERIAL PRIMARY KEY,

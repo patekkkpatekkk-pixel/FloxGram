@@ -162,6 +162,36 @@
     }
   };
   Object.assign(translations.uk, {
+    "В сети": "У мережі",
+    "Был(а) недавно": "Був(ла) нещодавно",
+    "печатает...": "друкує...",
+    "непрочитанных сообщений": "непрочитаних повідомлень"
+  });
+  Object.assign(translations.en, {
+    "В сети": "Online",
+    "Был(а) недавно": "Last seen recently",
+    "печатает...": "typing...",
+    "непрочитанных сообщений": "unread messages"
+  });
+  Object.assign(translations.es, {
+    "В сети": "En línea",
+    "Был(а) недавно": "Visto recientemente",
+    "печатает...": "escribiendo...",
+    "непрочитанных сообщений": "mensajes sin leer"
+  });
+  Object.assign(translations.de, {
+    "В сети": "Online",
+    "Был(а) недавно": "Kürzlich gesehen",
+    "печатает...": "schreibt...",
+    "непрочитанных сообщений": "ungelesene Nachrichten"
+  });
+  Object.assign(translations.fr, {
+    "В сети": "En ligne",
+    "Был(а) недавно": "Vu récemment",
+    "печатает...": "écrit...",
+    "непрочитанных сообщений": "messages non lus"
+  });
+  Object.assign(translations.uk, {
     "Дарите звёзды друзьям и делитесь хорошим настроением.": "Даруйте зірки друзям і діліться гарним настроєм.",
     "Посмотреть доступные звёзды": "Переглянути доступні зірки",
     "Войдите в аккаунт, чтобы получать FloxStars": "Увійдіть в обліковий запис, щоб отримувати FloxStars",
@@ -479,6 +509,11 @@
   let avatarFramePending = false;
   let dailyClickRefreshTimer = null;
   let chatSettingsSaving = false;
+  let typingTimer = null;
+  let peerTypingTimer = null;
+  let lastTypingSentAt = 0;
+  let typingTargetId = null;
+  let presenceRefreshTimer = null;
   const defaultSettings = {
     language: "ru",
     messageTextSize: 16,
@@ -1218,6 +1253,7 @@
   }
 
   function chatPreview(chat) {
+    if (chat.isTyping) return translateText("печатает...");
     if (!chat.lastMessage) return "Начните переписку";
     if (chat.lastMessageKind === "image") return "📷 Фото";
     if (chat.lastMessageKind === "gift") return "🎁 Подарок";
@@ -1231,6 +1267,40 @@
     return new Intl.DateTimeFormat(localeByLanguage[appSettings.language], { hour: "2-digit", minute: "2-digit" }).format(date);
   }
 
+  function presenceLabel(chat) {
+    if (chat.isOnline) return translateText("В сети");
+    if (!chat.lastSeenAt) return translateText("Был(а) недавно");
+    const lastSeen = new Date(chat.lastSeenAt);
+    if (Number.isNaN(lastSeen.getTime())) return translateText("Был(а) недавно");
+    const elapsed = Date.now() - lastSeen.getTime();
+    const locale = localeByLanguage[appSettings.language];
+    if (elapsed < 60_000) return translateText("Был(а) недавно");
+    if (elapsed < 24 * 60 * 60_000) {
+      const minutes = Math.max(1, Math.floor(elapsed / 60_000));
+      return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-minutes, "minute");
+    }
+    const lastSeenDay = new Date(lastSeen);
+    lastSeenDay.setHours(0, 0, 0, 0);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const daysAgo = Math.floor((today - lastSeenDay) / 86_400_000);
+    if (daysAgo <= 1) {
+      const connector = { ru: " в ", uk: " о ", en: " at ", es: " a las ", de: " um ", fr: " à " }[appSettings.language];
+      return `${new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-1, "day")}${connector}${timeLabel(lastSeen)}`;
+    }
+    return new Intl.DateTimeFormat(locale, {
+      day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
+    }).format(lastSeen);
+  }
+
+  function renderContactPresence(chat = selectedPeer) {
+    const onlineDot = document.getElementById("contactOnlineDot");
+    const presence = document.getElementById("contactPresence");
+    onlineDot.hidden = !chat?.isOnline;
+    presence.textContent = chat?.isTyping ? translateText("печатает...") : chat ? presenceLabel(chat) : "";
+    presence.classList.toggle("typing", Boolean(chat?.isTyping));
+  }
+
   function renderChats() {
     const countCategory = new Intl.PluralRules(localeByLanguage[appSettings.language]).select(chats.length);
     const countLabel = chatCountForms[appSettings.language][countCategory] || chatCountForms[appSettings.language].other;
@@ -1239,8 +1309,8 @@
       <button type="button" class="chat-item${String(chat.conversationId) === selectedConversationId ? " active" : ""}" data-conversation="${escapeHTML(chat.conversationId)}">
         <div class="avatar mint">${avatarMarkup(chat)}</div>
         <div class="chat-copy">
-          <div class="chat-title-row"><span class="chat-name">${escapeHTML([chat.firstName, chat.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(chat)}${proBadgeMarkup(chat)}${userStatusMarkup(chat.status)}</span><span class="chat-time">${escapeHTML(timeLabel(chat.lastMessageAt))}</span></div>
-          <div class="chat-preview-row"><span class="chat-preview">${escapeHTML(chatPreview(chat))}</span></div>
+          <div class="chat-title-row"><span class="chat-name">${escapeHTML([chat.firstName, chat.lastName].filter(Boolean).join(" "))}${verifiedBadgeMarkup(chat)}${proBadgeMarkup(chat)}${userStatusMarkup(chat.status)}</span>${chat.unreadCount > 0 && String(chat.conversationId) !== selectedConversationId ? `<span class="unread" aria-label="${escapeHTML(String(chat.unreadCount))} ${escapeHTML(translateText("непрочитанных сообщений"))}">${escapeHTML(new Intl.NumberFormat(localeByLanguage[appSettings.language]).format(chat.unreadCount))}</span>` : ""}<span class="chat-time">${escapeHTML(timeLabel(chat.lastMessageAt))}</span></div>
+          <div class="chat-preview-row"><span class="chat-preview${chat.isTyping ? " typing" : ""}">${escapeHTML(chatPreview(chat))}</span></div>
         </div>
       </button>`).join("");
     elements.chatList.querySelectorAll("[data-conversation]").forEach(button => {
@@ -1262,6 +1332,7 @@
     elements.giftPanel.classList.remove("open");
     document.getElementById("contactName").textContent = "Новый диалог";
     document.getElementById("contactStatus").textContent = "найдите пользователя по username";
+    renderContactPresence(null);
     document.getElementById("contactUserStatus").textContent = "";
     document.getElementById("contactUserStatus").hidden = true;
     document.getElementById("contactAliases").hidden = true;
@@ -1467,7 +1538,7 @@
     }
   }
 
-  function applyMessageDeletion(conversationId, messageId, lastMessage, pinnedMessages) {
+  function applyMessageDeletion(conversationId, messageId, lastMessage, pinnedMessages, unreadCount) {
     const conversation = String(conversationId);
     if (selectedConversationId === conversation) {
       currentMessages = currentMessages.filter(message => String(message.id) !== String(messageId));
@@ -1482,6 +1553,7 @@
       chat.lastMessage = lastMessage?.body || "";
       chat.lastMessageKind = lastMessage?.kind || "text";
       chat.lastMessageAt = lastMessage?.createdAt || null;
+      if (unreadCount !== undefined) chat.unreadCount = Number(unreadCount || 0);
       chats.sort((left, right) => new Date(right.lastMessageAt || 0) - new Date(left.lastMessageAt || 0));
       renderChats();
     }
@@ -1492,7 +1564,7 @@
     button.disabled = true;
     try {
       const result = await api(`/api/messages/${encodeURIComponent(messageId)}`, { method: "DELETE" });
-      applyMessageDeletion(result.conversationId, result.messageId, result.lastMessage, result.pinnedMessages);
+      applyMessageDeletion(result.conversationId, result.messageId, result.lastMessage, result.pinnedMessages, result.unreadCount);
     } catch (error) {
       button.disabled = false;
       showToast(error.message);
@@ -1524,7 +1596,11 @@
   async function selectChat(conversationId) {
     const chat = chats.find(item => String(item.conversationId) === String(conversationId));
     if (!chat) return;
+    stopTyping();
+    clearTimeout(peerTypingTimer);
+    chat.isTyping = false;
     selectedConversationId = String(conversationId);
+    chat.unreadCount = 0;
     currentPinnedMessages = [];
     currentMessages = [];
     renderPinnedMessages();
@@ -1534,6 +1610,7 @@
     selectedPeer = chat;
     document.getElementById("contactName").textContent = [chat.firstName, chat.lastName].filter(Boolean).join(" ");
     document.getElementById("contactStatus").textContent = `@${chat.username}`;
+    renderContactPresence(chat);
     const contactUserStatus = document.getElementById("contactUserStatus");
     contactUserStatus.textContent = chat.status || "";
     contactUserStatus.hidden = !chat.status;
@@ -1579,15 +1656,89 @@
     chat.lastMessage = message.kind === "gift" ? "🎁 Подарок" : message.body;
     chat.lastMessageKind = message.kind;
     chat.lastMessageAt = message.createdAt;
+    if (String(message.senderId) !== String(user.id) && String(conversationId) !== selectedConversationId) {
+      chat.unreadCount = Number(chat.unreadCount || 0) + 1;
+    }
     chats.sort((left, right) => new Date(right.lastMessageAt || 0) - new Date(left.lastMessageAt || 0));
     renderChats();
+  }
+
+  async function markChatRead(conversationId) {
+    const chat = chats.find(item => String(item.conversationId) === String(conversationId));
+    if (chat) chat.unreadCount = 0;
+    renderChats();
+    try {
+      await api(`/api/chats/${encodeURIComponent(conversationId)}/read`, { method: "POST" });
+    } catch (error) {
+      showToast(error.message);
+    }
+  }
+
+  function updatePeerPresence(userId, isOnline, lastSeenAt) {
+    const peer = chats.find(chat => String(chat.id) === String(userId));
+    if (!peer) return;
+    peer.isOnline = isOnline;
+    peer.lastSeenAt = lastSeenAt;
+    if (selectedPeer && String(selectedPeer.id) === String(userId)) {
+      selectedPeer.isOnline = isOnline;
+      selectedPeer.lastSeenAt = lastSeenAt;
+      renderContactPresence(selectedPeer);
+    }
+    renderChats();
+  }
+
+  function updatePeerTyping(conversationId, userId, isTyping) {
+    const chat = chats.find(item => String(item.conversationId) === String(conversationId));
+    if (!chat || String(chat.id) !== String(userId)) return;
+    chat.isTyping = isTyping;
+    if (selectedConversationId === String(conversationId)) {
+      clearTimeout(peerTypingTimer);
+      if (isTyping) {
+        peerTypingTimer = setTimeout(() => updatePeerTyping(conversationId, userId, false), 5000);
+      }
+      renderContactPresence(chat);
+    }
+    renderChats();
+  }
+
+  function stopTyping() {
+    clearTimeout(typingTimer);
+    if (typingTargetId && socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: "typing", to: typingTargetId, isTyping: false }));
+    }
+    typingTargetId = null;
+  }
+
+  function updateTyping() {
+    clearTimeout(typingTimer);
+    if (!selectedPeer || !socket || socket.readyState !== WebSocket.OPEN) return;
+    const peerId = String(selectedPeer.id);
+    if (elements.messageInput.value.trim()) {
+      if (typingTargetId !== peerId || Date.now() - lastTypingSentAt >= 1000) {
+        socket.send(JSON.stringify({ type: "typing", to: peerId, isTyping: true }));
+        typingTargetId = peerId;
+        lastTypingSentAt = Date.now();
+      }
+      typingTimer = setTimeout(stopTyping, 3000);
+    } else {
+      stopTyping();
+    }
   }
 
   function connectSocket() {
     if (!user) return;
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
     socket = new WebSocket(`${protocol}//${location.host}/ws`);
-    socket.addEventListener("open", () => { reconnectDelay = 1000; });
+    socket.addEventListener("open", () => {
+      const reconnected = reconnectDelay > 1000;
+      reconnectDelay = 1000;
+      if (reconnected) {
+        loadChats().then(() => {
+          selectedPeer = chats.find(chat => String(chat.conversationId) === selectedConversationId) || selectedPeer;
+          renderContactPresence();
+        }).catch(error => showToast(error.message));
+      }
+    });
     socket.addEventListener("message", event => {
       let payload;
       try {
@@ -1603,6 +1754,19 @@
             currentMessages.push(payload.message);
             renderMessages(currentMessages);
           }
+          if (String(payload.message.senderId) !== String(user.id)) {
+            markChatRead(payload.conversationId);
+          }
+        }
+      } else if (payload.type === "presence") {
+        updatePeerPresence(payload.userId, payload.isOnline, payload.lastSeenAt);
+      } else if (payload.type === "typing") {
+        updatePeerTyping(payload.conversationId, payload.userId, payload.isTyping);
+      } else if (payload.type === "unread_count") {
+        const chat = chats.find(item => String(item.conversationId) === String(payload.conversationId));
+        if (chat) {
+          chat.unreadCount = Number(payload.unreadCount || 0);
+          renderChats();
         }
       } else if (payload.type === "reaction") {
         if (selectedConversationId === String(payload.conversationId)) {
@@ -1613,7 +1777,7 @@
           }
         }
       } else if (payload.type === "message_deleted") {
-        applyMessageDeletion(payload.conversationId, payload.messageId, payload.lastMessage, payload.pinnedMessages);
+        applyMessageDeletion(payload.conversationId, payload.messageId, payload.lastMessage, payload.pinnedMessages, payload.unreadCount);
       } else if (payload.type === "pinned_messages") {
         applyPinnedMessages(payload.conversationId, payload.pinnedMessages);
       } else if (payload.type === "user_status") {
@@ -1768,6 +1932,11 @@
 
   function applyUser(nextUser) {
     user = nextUser;
+    clearInterval(presenceRefreshTimer);
+    presenceRefreshTimer = setInterval(() => {
+      renderChats();
+      renderContactPresence();
+    }, 60_000);
     setAccountChatSettings(user.chatSettings);
     clearTimeout(dailyClickRefreshTimer);
     elements.overlay.hidden = true;
@@ -2448,6 +2617,8 @@
     elements.giftPanel.classList.remove("open");
     requestAnimationFrame(scrollMessagesToBottom);
   });
+  elements.messageInput.addEventListener("input", updateTyping);
+  elements.messageInput.addEventListener("blur", stopTyping);
 
   document.getElementById("messageForm").addEventListener("submit", event => {
     event.preventDefault();
@@ -2456,6 +2627,7 @@
       if (body && socket?.readyState !== WebSocket.OPEN) showToast("Нет соединения. Переподключаемся…");
       return;
     }
+    stopTyping();
     socket.send(JSON.stringify({ type: "send", to: selectedPeer.id, kind: "text", body }));
     elements.messageInput.value = "";
   });
@@ -2603,6 +2775,10 @@
       await api("/api/auth/logout", { method: "POST" });
       user = null;
       clearTimeout(dailyClickRefreshTimer);
+      clearTimeout(typingTimer);
+      clearTimeout(peerTypingTimer);
+      clearInterval(presenceRefreshTimer);
+      typingTargetId = null;
       dailyClicksToday = 0;
       renderDailyClicks();
       socket?.close();

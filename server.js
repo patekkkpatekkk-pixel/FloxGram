@@ -39,6 +39,7 @@ const SESSION_COOKIE = "floxgram_session";
 const USERNAME_TAKEN_MESSAGE = "Этот username уже занят";
 const activeSockets = new Map();
 const activeSocketUsers = new WeakMap();
+const activeTyping = new Map();
 let supabase;
 
 class HttpError extends Error {
@@ -194,7 +195,16 @@ async function getAuthenticatedUser(request) {
     .maybeSingle();
   if (userError) throw userError;
   if (!user) throw new HttpError(401, "Сессия истекла, войдите снова");
+  await recordUserActivity(session.user_id);
   return authenticatedUser(user);
+}
+
+async function recordUserActivity(userId) {
+  const { error } = await supabase
+    .from("users")
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq("id", userId);
+  if (error) throw error;
 }
 
 async function readJson(request, maxBytes = MAX_BODY_BYTES) {
@@ -288,6 +298,7 @@ async function ensureUsernameAvailable(username, excludingUserId) {
 async function createSession(response, userId) {
   const token = crypto.randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400_000);
+  await recordUserActivity(userId);
   const { error } = await supabase.from("sessions").insert({
     token_hash: hashToken(token),
     user_id: userId,
@@ -307,8 +318,9 @@ function sendJson(response, status, value) {
 }
 
 function safeUserQuery(row) {
+  const userId = String(row.user_id ?? row.id);
   return {
-    id: String(row.user_id ?? row.id),
+    id: userId,
     username: row.username,
     firstName: row.first_name,
     lastName: row.last_name,
@@ -323,7 +335,11 @@ function safeUserQuery(row) {
     conversationId: row.conversation_id ? String(row.conversation_id) : null,
     lastMessage: row.last_message || "",
     lastMessageKind: row.last_message_kind || "text",
-    lastMessageAt: row.last_message_at || null
+    lastMessageAt: row.last_message_at || null,
+    lastSeenAt: row.last_seen_at || null,
+    isOnline: Boolean(activeSockets.get(userId)?.size),
+    isTyping: row.is_typing === true,
+    unreadCount: Number(row.unread_count || 0)
   };
 }
 
@@ -463,8 +479,14 @@ async function handleApi(request, response, url) {
   if (method === "POST" && route === "/api/auth/logout") {
     const token = getCookie(request, SESSION_COOKIE);
     if (token) {
-      const { error } = await supabase.from("sessions").delete().eq("token_hash", hashToken(token));
+      const { data: session, error } = await supabase
+        .from("sessions")
+        .delete()
+        .eq("token_hash", hashToken(token))
+        .select("user_id")
+        .maybeSingle();
       if (error) throw error;
+      if (session) await recordUserActivity(session.user_id);
     }
     clearSessionCookie(response);
     return sendJson(response, 200, { ok: true });
@@ -878,7 +900,7 @@ async function handleApi(request, response, url) {
   if (method === "GET" && route === "/api/chats") {
     const { data: conversations, error: conversationsError } = await supabase
       .from("conversations")
-      .select("id, member_a, member_b")
+      .select("id, member_a, member_b, unread_a_count, unread_b_count, is_typing_a, is_typing_b, typing_a_until, typing_b_until")
       .or(`member_a.eq.${user.id},member_b.eq.${user.id}`);
     if (conversationsError) throw conversationsError;
     if (conversations.length === 0) return sendJson(response, 200, { chats: [] });
@@ -888,7 +910,7 @@ async function handleApi(request, response, url) {
       String(conversation.member_a) === user.id ? conversation.member_b : conversation.member_a
     );
     const [usersResult, messagesResult] = await Promise.all([
-      supabase.from("users").select(PUBLIC_USER_COLUMNS).in("id", peerIds),
+      supabase.from("users").select(`${PUBLIC_USER_COLUMNS}, last_seen_at`).in("id", peerIds),
       supabase.from("conversation_last_messages").select("conversation_id, body, kind, created_at").in("conversation_id", conversationIds)
     ]);
     if (usersResult.error) throw usersResult.error;
@@ -906,7 +928,13 @@ async function handleApi(request, response, url) {
         user_id: peerId,
         last_message: message?.body,
         last_message_kind: message?.kind,
-        last_message_at: message?.created_at
+        last_message_at: message?.created_at,
+        is_typing: String(conversation.member_a) === user.id
+          ? conversation.is_typing_b && Date.parse(conversation.typing_b_until) > Date.now()
+          : conversation.is_typing_a && Date.parse(conversation.typing_a_until) > Date.now(),
+        unread_count: String(conversation.member_a) === user.id
+          ? conversation.unread_a_count
+          : conversation.unread_b_count
       });
     }).sort((a, b) => {
       if (a.lastMessageAt && b.lastMessageAt) {
@@ -928,6 +956,12 @@ async function handleApi(request, response, url) {
     return sendJson(response, 201, { conversationId });
   }
 
+  const readRoute = route.match(/^\/api\/chats\/(\d+)\/read$/);
+  if (method === "POST" && readRoute) {
+    await markConversationRead(readRoute[1], user.id);
+    return sendJson(response, 200, { ok: true, unreadCount: 0 });
+  }
+
   const messageRoute = route.match(/^\/api\/chats\/(\d+)\/messages$/);
   if (method === "GET" && messageRoute) {
     const { data: conversation, error: conversationError } = await supabase
@@ -938,6 +972,7 @@ async function handleApi(request, response, url) {
       .maybeSingle();
     if (conversationError) throw conversationError;
     if (!conversation) return sendJson(response, 200, { messages: [], pinnedMessages: [] });
+    await markConversationRead(conversation.id, user.id);
     const { data: messages, error } = await supabase
       .from("messages")
       .select("id, sender_id, kind, body, forwarded_from, created_at")
@@ -1052,7 +1087,7 @@ async function handleApi(request, response, url) {
 
     const { data: conversation, error: conversationError } = await supabase
       .from("conversations")
-      .select("member_a, member_b")
+      .select("id, member_a, member_b")
       .eq("id", message.conversation_id)
       .maybeSingle();
     if (conversationError) throw conversationError;
@@ -1071,6 +1106,12 @@ async function handleApi(request, response, url) {
     if (deleteError) throw deleteError;
     if (!deletedMessage) throw new HttpError(404, "Сообщение не найдено");
 
+    const { data: updatedConversation, error: unreadError } = await supabase
+      .from("conversations")
+      .select("member_a, member_b, unread_a_count, unread_b_count")
+      .eq("id", conversation.id)
+      .single();
+    if (unreadError) throw unreadError;
     const { data: lastMessage, error: lastMessageError } = await supabase
       .from("messages")
       .select("kind, body, created_at")
@@ -1090,15 +1131,24 @@ async function handleApi(request, response, url) {
       lastMessage: latestMessage,
       pinnedMessages
     };
-    for (const userId of [String(conversation.member_a), String(conversation.member_b)]) {
-      for (const socket of activeSockets.get(userId) || []) sendSocketJson(socket, deletion);
+    for (const userId of [String(updatedConversation.member_a), String(updatedConversation.member_b)]) {
+      const userDeletion = {
+        ...deletion,
+        unreadCount: userId === String(updatedConversation.member_a)
+          ? updatedConversation.unread_a_count
+          : updatedConversation.unread_b_count
+      };
+      for (const socket of activeSockets.get(userId) || []) sendSocketJson(socket, userDeletion);
     }
     return sendJson(response, 200, {
       deleted: true,
       conversationId: deletion.conversationId,
       messageId: deletion.messageId,
       lastMessage: latestMessage,
-      pinnedMessages
+      pinnedMessages,
+      unreadCount: user.id === String(updatedConversation.member_a)
+        ? updatedConversation.unread_a_count
+        : updatedConversation.unread_b_count
     });
   }
 
@@ -1247,6 +1297,99 @@ function sendSocketJson(socket, payload) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(payload));
 }
 
+async function markConversationRead(conversationId, userId) {
+  const { error } = await supabase.rpc("mark_conversation_read", {
+    p_conversation_id: conversationId,
+    p_user_id: userId
+  });
+  if (error) throw error;
+  const update = {
+    type: "unread_count",
+    conversationId: String(conversationId),
+    unreadCount: 0
+  };
+  for (const socket of activeSockets.get(String(userId)) || []) sendSocketJson(socket, update);
+}
+
+async function setTypingState(conversationId, userId, peerId, isTyping, memberColumn) {
+  const key = `${conversationId}:${userId}`;
+  const existing = activeTyping.get(key);
+  if (existing) clearTimeout(existing.timer);
+  const typingColumn = memberColumn === "member_a" ? "is_typing_a" : "is_typing_b";
+  const expiresColumn = memberColumn === "member_a" ? "typing_a_until" : "typing_b_until";
+  const { error } = await supabase
+    .from("conversations")
+    .update({
+      [typingColumn]: isTyping,
+      [expiresColumn]: isTyping ? new Date(Date.now() + 4000).toISOString() : null
+    })
+    .eq("id", conversationId)
+    .eq(memberColumn, userId);
+  if (error) throw error;
+  if (!isTyping && !existing) return;
+  if (isTyping) {
+    const timer = setTimeout(() => {
+      setTypingState(conversationId, userId, peerId, false, memberColumn)
+        .catch(error => console.error("Typing status update failed:", error));
+    }, 4000);
+    activeTyping.set(key, { timer, peerId, memberColumn });
+  } else {
+    activeTyping.delete(key);
+  }
+  const update = { type: "typing", conversationId, userId, isTyping };
+  for (const socket of activeSockets.get(peerId) || []) sendSocketJson(socket, update);
+}
+
+async function handleTyping(user, payload) {
+  const peerId = String(payload.to || "");
+  if (!/^\d{1,19}$/.test(peerId) || BigInt(peerId) > 9_223_372_036_854_775_807n ||
+    peerId === String(user.id) || typeof payload.isTyping !== "boolean") {
+    throw new HttpError(400, "Некорректный статус набора текста");
+  }
+  const { data: conversation, error } = await supabase
+    .from("conversations")
+    .select("id, member_a")
+    .or(`and(member_a.eq.${user.id},member_b.eq.${peerId}),and(member_a.eq.${peerId},member_b.eq.${user.id})`)
+    .maybeSingle();
+  if (error) throw error;
+  if (!conversation) return;
+  const memberColumn = String(conversation.member_a) === String(user.id) ? "member_a" : "member_b";
+  await setTypingState(String(conversation.id), String(user.id), peerId, payload.isTyping, memberColumn);
+}
+
+async function broadcastPresence(userId) {
+  const [{ data: account, error: accountError }, { data: conversations, error: conversationsError }] = await Promise.all([
+    supabase.from("users").select("last_seen_at").eq("id", userId).single(),
+    supabase.from("conversations").select("member_a, member_b").or(`member_a.eq.${userId},member_b.eq.${userId}`)
+  ]);
+  if (accountError) throw accountError;
+  if (conversationsError) throw conversationsError;
+  const recipients = new Set([userId]);
+  for (const conversation of conversations) {
+    recipients.add(String(conversation.member_a) === userId
+      ? String(conversation.member_b)
+      : String(conversation.member_a));
+  }
+  const update = {
+    type: "presence",
+    userId,
+    isOnline: Boolean(activeSockets.get(userId)?.size),
+    lastSeenAt: account.last_seen_at
+  };
+  for (const recipient of recipients) {
+    for (const socket of activeSockets.get(recipient) || []) sendSocketJson(socket, update);
+  }
+}
+
+function clearTypingForUser(userId) {
+  for (const [key, state] of activeTyping) {
+    if (!key.endsWith(`:${userId}`)) continue;
+    const [conversationId] = key.split(":");
+    setTypingState(conversationId, userId, state.peerId, false, state.memberColumn)
+      .catch(error => console.error("Typing status update failed:", error));
+  }
+}
+
 async function persistAndSendMessage(sender, payload) {
   if (!payload || !["text", "sticker", "image"].includes(payload.kind)) throw new HttpError(400, "Некорректный тип сообщения");
   const to = String(payload.to || "");
@@ -1259,6 +1402,8 @@ async function persistAndSendMessage(sender, payload) {
   )) throw new HttpError(400, "Фото должно быть JPEG и не превышать 600 КБ после сжатия");
 
   const conversationId = await getOrCreateConversation(sender.id, to);
+  const senderColumn = BigInt(sender.id) < BigInt(to) ? "member_a" : "member_b";
+  await setTypingState(String(conversationId), String(sender.id), to, false, senderColumn);
   const { data: row, error } = await supabase
     .from("messages")
     .insert({
@@ -1298,8 +1443,10 @@ async function handleSocketMessage(user, socket, data) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new HttpError(400, "Некорректный формат сообщения");
   }
-  if (payload.type !== "send") throw new HttpError(400, "Неизвестная команда");
-  await persistAndSendMessage(user, payload);
+  await recordUserActivity(user.id);
+  if (payload.type === "send") return persistAndSendMessage(user, payload);
+  if (payload.type === "typing") return handleTyping(user, payload);
+  throw new HttpError(400, "Неизвестная команда");
 }
 
 function handleSocketConnection(socket, user) {
@@ -1308,6 +1455,9 @@ function handleSocketConnection(socket, user) {
   activeSockets.get(userId).add(socket);
   activeSocketUsers.set(socket, user);
   sendSocketJson(socket, { type: "ready" });
+  recordUserActivity(userId)
+    .then(() => broadcastPresence(userId))
+    .catch(error => console.error("Presence update failed:", error));
   socket.on("message", data => {
     handleSocketMessage(user, socket, data).catch(error => {
       if (error instanceof HttpError) sendSocketJson(socket, { type: "error", message: error.message });
@@ -1320,7 +1470,13 @@ function handleSocketConnection(socket, user) {
   socket.on("close", () => {
     const sockets = activeSockets.get(userId);
     sockets?.delete(socket);
-    if (sockets?.size === 0) activeSockets.delete(userId);
+    if (sockets?.size === 0) {
+      activeSockets.delete(userId);
+      clearTypingForUser(userId);
+      recordUserActivity(userId)
+        .then(() => broadcastPresence(userId))
+        .catch(error => console.error("Presence update failed:", error));
+    }
   });
 }
 

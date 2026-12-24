@@ -375,11 +375,14 @@
     .contact-name-button:disabled { cursor: default; }
     .contact-name { display: block; overflow: hidden; font-size: 14px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
     .contact-status { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: #93a2bb; font-size: 11px; }
+    .contact-presence { max-width: 180px; overflow: hidden; color: #a7b6cb; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .contact-presence.typing, .chat-preview.typing { color: #7de1bd; }
+    .online-dot[hidden] { display: none; }
     .contact-user-status { max-width: 220px; overflow: hidden; color: #c4d2e6; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
     .contact-user-status[hidden] { display: none; }
     .contact-aliases { margin-top: 3px; color: #93a2bb; font-size: 10px; }
     .contact-aliases[hidden] { display: none; }
-    .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #7de1bd; box-shadow: 0 0 10px #7de1bd; }
+    .online-dot { display: inline-block; width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: #7de1bd; box-shadow: 0 0 10px #7de1bd; }
     .top-actions { display: flex; gap: 9px; }
     .chat-area {
       position: relative;
@@ -1270,7 +1273,7 @@
               <span id="contactVerifiedBadge"></span>
               <span class="contact-user-status" id="contactUserStatus" hidden></span>
             </div>
-            <div class="contact-status"><span class="online-dot"></span><span id="contactStatus">найдите пользователя по username</span></div>
+            <div class="contact-status"><span id="contactStatus">найдите пользователя по username</span><span class="online-dot" id="contactOnlineDot" hidden></span><span class="contact-presence" id="contactPresence"></span></div>
             <div class="contact-aliases" id="contactAliases" hidden></div>
           </div>
         </div>

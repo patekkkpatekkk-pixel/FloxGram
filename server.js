@@ -1548,7 +1548,8 @@ const server = http.createServer(async (request, response) => {
     const staticFiles = {
       "/": ["index.html", "text/html; charset=utf-8"],
       "/index.html": ["index.html", "text/html; charset=utf-8"],
-      "/app.js": ["app.js", "text/javascript; charset=utf-8"]
+      "/app.js": ["app.js", "text/javascript; charset=utf-8"],
+      "/assets/angel-bear.svg": ["assets/angel-bear.svg", "image/svg+xml; charset=utf-8"]
     };
     if (staticFiles[url.pathname] && request.method === "GET") {
       const [fileName, contentType] = staticFiles[url.pathname];

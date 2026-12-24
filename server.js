@@ -37,8 +37,6 @@ const ALLOWED_AVATAR_FRAMES = new Set(["winter", "cats", "candy", "garland", "sn
 const FLOXSTARS_GIFTS = new Map([
   ["rose", { starsCost: 15 }],
   ["heart", { starsCost: 25 }],
-  ["teddy_bear", { starsCost: 50 }],
-  ["angel_bear", { starsCost: 50 }],
   ["diamond", { starsCost: 100 }],
   ["christmas_tree", { starsCost: 50 }],
   ["santa", { starsCost: 60 }],
@@ -1549,7 +1547,6 @@ const server = http.createServer(async (request, response) => {
       "/": ["index.html", "text/html; charset=utf-8"],
       "/index.html": ["index.html", "text/html; charset=utf-8"],
       "/app.js": ["app.js", "text/javascript; charset=utf-8"],
-      "/assets/angel-bear.svg": ["assets/angel-bear.svg", "image/svg+xml; charset=utf-8"]
     };
     if (staticFiles[url.pathname] && request.method === "GET") {
       const [fileName, contentType] = staticFiles[url.pathname];

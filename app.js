@@ -7,8 +7,6 @@
   const floxStarsGifts = [
     { type: "rose", name: "Роза", emoji: "🌹", starsCost: 15 },
     { type: "heart", name: "Сердце", emoji: "💝", starsCost: 25 },
-    { type: "teddy_bear", name: "Мишка", emoji: "🧸", starsCost: 50 },
-    { type: "angel_bear", name: "Мишка-Ангел", emoji: "🧸✨", image: "/assets/angel-bear.svg", starsCost: 50, description: "Редкий плюшевый мишка-ангел в белом облачении с золотой окантовкой. На голове — золотой нимб, за спиной — расправленные золотистые крылья. На груди — сияющая золотая звезда-восьмиконечник, от которой исходит тёплый свет. Через плечо перекинут голубой шёлковый шарф. Лапы с коричневыми подушечками, добрая улыбка, чёрные глаза-бусины." },
     { type: "diamond", name: "Бриллиант", emoji: "💎", starsCost: 100 },
     { type: "christmas_tree", name: "Ёлка", emoji: "🎄", starsCost: 50 },
     { type: "santa", name: "Санта", emoji: "🎅", starsCost: 60 },
@@ -1341,7 +1339,7 @@
 
   function giftIcon(gift, className) {
     return gift?.image
-      ? `<img class="${className} gift-illustration${gift.type === "angel_bear" ? " angel-bear-illustration" : ""}" src="${gift.image}" alt="${escapeHTML(gift.name || "")}" loading="eager" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: '${className}', textContent: '${gift.emoji || "🎁"}'}))">`
+      ? `<img class="${className} gift-illustration" src="${gift.image}" alt="${escapeHTML(gift.name || "")}" loading="eager" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: '${className}', textContent: '${gift.emoji || "🎁"}'}))">`
       : `<span class="${className}" aria-hidden="true">${gift?.emoji || "🎁"}</span>`;
   }
 

@@ -8,7 +8,7 @@
     { type: "rose", name: "Роза", emoji: "🌹", starsCost: 15 },
     { type: "heart", name: "Сердце", emoji: "💝", starsCost: 25 },
     { type: "teddy_bear", name: "Мишка", emoji: "🧸", starsCost: 50 },
-    { type: "angelic_plush_guardian", name: "Небесный плюшевый хранитель", subtitle: "Angelic Plush Guardian", description: "Редкий защитник", image: "/angelic-plush-guardian.svg", starsCost: 50 },
+    { type: "angelic_plush_guardian", name: "Небесный плюшевый хранитель", subtitle: "Angelic Plush Guardian", description: "Редкий защитник", emoji: "🧸", image: "/angelic-plush-guardian.svg", starsCost: 50 },
     { type: "diamond", name: "Бриллиант", emoji: "💎", starsCost: 100 },
     { type: "christmas_tree", name: "Ёлка", emoji: "🎄", starsCost: 50 },
     { type: "santa", name: "Санта", emoji: "🎅", starsCost: 60 },
@@ -1341,7 +1341,7 @@
 
   function giftIcon(gift, className) {
     return gift?.image
-      ? `<img class="${className} gift-illustration" src="${gift.image}" alt="" loading="lazy">`
+      ? `<img class="${className} gift-illustration" src="${gift.image}" alt="${escapeHTML(gift.name || "")}" loading="eager" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: '${className}', textContent: '${gift.emoji || "🎁"}'}))">`
       : `<span class="${className}" aria-hidden="true">${gift?.emoji || "🎁"}</span>`;
   }
 

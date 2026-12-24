@@ -20,6 +20,11 @@ const MAX_MESSAGE_BYTES = 900_000;
 const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, avatar_frame, is_verified, collectible_usernames, is_pro, pro_expires_at";
 const CHAT_SETTINGS_COLUMNS = "msg_color_own, msg_color_other, msg_brightness_own, msg_brightness_other";
 const AUTH_USER_COLUMNS = `${PUBLIC_USER_COLUMNS}, ${CHAT_SETTINGS_COLUMNS}`;
+const PRIVACY_SETTINGS = [
+  "phone", "last_seen", "profile_photos", "forwarding", "calls",
+  "voice_messages", "messages", "birthday", "gifts", "about"
+];
+const PRIVACY_VISIBILITIES = new Set(["everyone", "contacts", "nobody"]);
 const ALLOWED_MESSAGE_COLORS = new Set([
   "#243447", "#3b4c63", "#b85c38", "#4b8c68", "#3974ad", "#7654a5",
   "#d9e2ec", "#616b78", "#f0e8db", "#e48a4a", "#bd5c55", "#536b84"
@@ -166,6 +171,12 @@ function validateDatabaseUrl(value) {
     throw new Error("DATABASE_URL must be a PostgreSQL connection string using Supabase pooler port 5432 or 6543");
   }
   return value;
+}
+
+function privacySettingsFromRows(rows) {
+  const settings = Object.fromEntries(PRIVACY_SETTINGS.map(setting => [setting, "everyone"]));
+  for (const row of rows) settings[row.setting] = row.visibility;
+  return settings;
 }
 
 async function getAuthenticatedUser(request) {
@@ -506,6 +517,39 @@ async function handleApi(request, response, url) {
       .single();
     if (error) throw error;
     return sendJson(response, 200, { chatSettings: authenticatedUser(data).chatSettings });
+  }
+
+  if (method === "GET" && route === "/api/me/privacy-settings") {
+    const { data, error } = await supabase
+      .from("user_privacy_settings")
+      .select("setting, visibility")
+      .eq("user_id", user.id);
+    if (error) throw error;
+    return sendJson(response, 200, { privacySettings: privacySettingsFromRows(data) });
+  }
+
+  if (method === "PUT" && route === "/api/me/privacy-settings") {
+    const input = await readJson(request);
+    if (!input || typeof input !== "object" || Array.isArray(input) || !PRIVACY_SETTINGS.includes(input.setting)) {
+      throw new HttpError(400, "Выберите настройку конфиденциальности");
+    }
+    if (!PRIVACY_VISIBILITIES.has(input.visibility)) {
+      throw new HttpError(400, "Выберите уровень доступа");
+    }
+    const { error: updateError } = await supabase
+      .from("user_privacy_settings")
+      .upsert({
+        user_id: user.id,
+        setting: input.setting,
+        visibility: input.visibility
+      }, { onConflict: "user_id,setting" });
+    if (updateError) throw updateError;
+    const { data, error } = await supabase
+      .from("user_privacy_settings")
+      .select("setting, visibility")
+      .eq("user_id", user.id);
+    if (error) throw error;
+    return sendJson(response, 200, { privacySettings: privacySettingsFromRows(data) });
   }
 
   if (method === "GET" && route === "/api/stories") {
@@ -1566,7 +1610,7 @@ async function start() {
   let schemaError;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const schemaResults = await Promise.all(
-      ["users", "sessions", "conversations", "messages", "pinned_messages", "reactions", "floxstars", "daily_clicks", "gifts", "stories", "conversation_last_messages"]
+      ["users", "user_privacy_settings", "sessions", "conversations", "messages", "pinned_messages", "reactions", "floxstars", "daily_clicks", "gifts", "stories", "conversation_last_messages"]
         .map(table => supabase.from(table).select("*").limit(0))
     );
     schemaError = schemaResults.find(result => result.error)?.error;

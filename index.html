@@ -904,6 +904,23 @@
     .settings-kicker { color: var(--accent); font-size: 10px; font-weight: 750; letter-spacing: 1.3px; text-transform: uppercase; }
     .settings-title { margin: 6px 0 0; font-size: 27px; letter-spacing: -.7px; }
     .settings-close { flex: 0 0 auto; }
+    .settings-back { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; margin: -6px 0 14px; padding: 0 8px; border: 0; border-radius: 9px; background: transparent; color: var(--accent); font-size: 11px; cursor: pointer; }
+    .settings-back:hover { background: rgb(136 224 208 / 8%); }
+    .privacy-nav-row { display: flex; width: 100%; min-height: 62px; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 16px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+    .privacy-nav-row + .privacy-nav-row { border-top: 1px solid var(--line); }
+    .privacy-nav-row:hover { background: rgb(255 255 255 / 4%); }
+    .privacy-nav-copy { display: grid; min-width: 0; gap: 4px; }
+    .privacy-nav-label { color: #edf2ff; font-size: 12px; font-weight: 650; }
+    .privacy-nav-value { color: #8997b1; font-size: 10px; }
+    .privacy-nav-arrow { color: #8997b1; font-size: 18px; }
+    .privacy-choice { display: flex; width: 100%; min-height: 58px; align-items: center; gap: 13px; padding: 12px 16px; border: 0; background: transparent; color: #edf2ff; text-align: left; cursor: pointer; }
+    .privacy-choice + .privacy-choice { border-top: 1px solid var(--line); }
+    .privacy-choice:hover { background: rgb(255 255 255 / 4%); }
+    .privacy-choice:disabled { cursor: wait; opacity: .6; }
+    .privacy-choice-indicator { display: grid; width: 19px; height: 19px; flex: 0 0 auto; place-items: center; border: 1px solid #728099; border-radius: 50%; }
+    .privacy-choice[aria-checked="true"] .privacy-choice-indicator { border: 5px solid var(--accent-dark); }
+    body.light-theme .privacy-nav-label, body.light-theme .privacy-choice { color: #34434a; }
+    body.light-theme .privacy-nav-value, body.light-theme .privacy-nav-arrow { color: #738078; }
     .settings-section { margin-top: 21px; }
     .settings-section-heading { margin: 0 0 4px; font-size: 15px; font-weight: 750; }
     .settings-section-hint { margin: 0 0 12px; color: #8f9db6; font-size: 11px; line-height: 1.5; }
@@ -1448,6 +1465,7 @@
   </div>
   <div class="settings-overlay" id="settingsOverlay" hidden>
     <section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div id="settingsMainView">
       <header class="settings-header">
         <div>
           <div class="settings-kicker">Floxgram · персонализация</div>
@@ -1533,6 +1551,31 @@
               <button class="avatar-bg-choice" type="button" data-avatar-frame-choice="snowflakes" style="--avatar-bg-swatch:#527bb9" aria-label="Снежинки" title="Снежинки">⛄</button>
             </div>
           </div>
+        </div>
+      </section>
+      <section class="settings-section" aria-labelledby="securitySettingsHeading">
+        <h2 class="settings-section-heading" id="securitySettingsHeading">Безопасность</h2>
+        <p class="settings-section-hint">Защитите аккаунт и управляйте доступом.</p>
+        <div class="settings-group">
+          <div class="setting-row"><div class="setting-copy"><span class="setting-label">Облачный пароль</span><span class="setting-hint">Дополнительная защита аккаунта</span></div></div>
+          <div class="setting-row"><div class="setting-copy"><span class="setting-label">Чёрный список</span><span class="setting-hint">Заблокированные пользователи</span></div></div>
+          <div class="setting-row"><div class="setting-copy"><span class="setting-label">Устройства</span><span class="setting-hint">Активные сеансы аккаунта</span></div></div>
+        </div>
+      </section>
+      <section class="settings-section" aria-labelledby="privacySettingsHeading">
+        <h2 class="settings-section-heading" id="privacySettingsHeading">Конфиденциальность</h2>
+        <p class="settings-section-hint">Выберите, кому доступны ваши данные и действия.</p>
+        <div class="settings-group" id="privacySettingsList">
+          <button class="privacy-nav-row" type="button" data-privacy-setting="phone"><span class="privacy-nav-copy"><span class="privacy-nav-label">Номер телефона</span><span class="privacy-nav-value" data-privacy-summary="phone">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
+          <button class="privacy-nav-row" type="button" data-privacy-setting="last_seen"><span class="privacy-nav-copy"><span class="privacy-nav-label">Время захода</span><span class="privacy-nav-value" data-privacy-summary="last_seen">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
+          <button class="privacy-nav-row" type="button" data-privacy-setting="profile_photos"><span class="privacy-nav-copy"><span class="privacy-nav-label">Фотографии профиля</span><span class="privacy-nav-value" data-privacy-summary="profile_photos">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
+          <button class="privacy-nav-row" type="button" data-privacy-setting="forwarding"><span class="privacy-nav-copy"><span class="privacy-nav-label">Пересылка сообщений</span><span class="privacy-nav-value" data-privacy-summary="forwarding">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
+          <button class="privacy-nav-row" type="button" data-privacy-setting="calls"><span class="privacy-nav-copy"><span class="privacy-nav-label">Звонки</span><span class="privacy-nav-value" data-privacy-summary="calls">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
+          <button class="privacy-nav-row" type="button" data-privacy-setting="voice_messages"><span class="privacy-nav-copy"><span class="privacy-nav-label">Голосовые сообщения</span><span class="privacy-nav-value" data-privacy-summary="voice_messages">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
+          <button class="privacy-nav-row" type="button" data-privacy-setting="messages"><span class="privacy-nav-copy"><span class="privacy-nav-label">Сообщения</span><span class="privacy-nav-value" data-privacy-summary="messages">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
+          <button class="privacy-nav-row" type="button" data-privacy-setting="birthday"><span class="privacy-nav-copy"><span class="privacy-nav-label">День рождения</span><span class="privacy-nav-value" data-privacy-summary="birthday">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
+          <button class="privacy-nav-row" type="button" data-privacy-setting="gifts"><span class="privacy-nav-copy"><span class="privacy-nav-label">Подарки</span><span class="privacy-nav-value" data-privacy-summary="gifts">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
+          <button class="privacy-nav-row" type="button" data-privacy-setting="about"><span class="privacy-nav-copy"><span class="privacy-nav-label">О себе</span><span class="privacy-nav-value" data-privacy-summary="about">Все</span></span><span class="privacy-nav-arrow" aria-hidden="true">›</span></button>
         </div>
       </section>
       <section class="settings-section" aria-labelledby="chatSettingsHeading">
@@ -1631,6 +1674,22 @@
         </div>
       </section>
       <footer class="settings-footer"><button class="reset-settings" id="resetChatSettings" type="button">Сбросить настройки чатов</button></footer>
+      </div>
+      <div id="privacyDetailView" hidden>
+        <button class="settings-back" id="privacyBack" type="button"><span aria-hidden="true">‹</span> Настройки</button>
+        <header class="settings-header">
+          <div>
+            <div class="settings-kicker">Конфиденциальность</div>
+            <h2 class="settings-title" id="privacyDetailTitle"></h2>
+          </div>
+        </header>
+        <p class="settings-section-hint" id="privacyDetailHint">Кто может видеть эту информацию?</p>
+        <div class="settings-group" id="privacyChoices" role="radiogroup" aria-label="Кому доступно">
+          <button class="privacy-choice" type="button" role="radio" data-privacy-value="everyone" aria-checked="false"><span class="privacy-choice-indicator" aria-hidden="true"></span>Все</button>
+          <button class="privacy-choice" type="button" role="radio" data-privacy-value="contacts" aria-checked="false"><span class="privacy-choice-indicator" aria-hidden="true"></span>Контакты</button>
+          <button class="privacy-choice" type="button" role="radio" data-privacy-value="nobody" aria-checked="false"><span class="privacy-choice-indicator" aria-hidden="true"></span>Никто</button>
+        </div>
+      </div>
     </section>
   </div>
   <div class="floxstars-overlay" id="floxstarsOverlay" hidden>

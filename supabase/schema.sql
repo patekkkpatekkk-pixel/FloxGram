@@ -57,6 +57,16 @@ ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS msg_brightness_other SMALLINT NOT NULL DEFAULT 100
     CHECK (msg_brightness_other BETWEEN 50 AND 150);
 
+CREATE TABLE IF NOT EXISTS public.user_privacy_settings (
+  user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  setting VARCHAR(32) NOT NULL CHECK (setting IN (
+    'phone', 'last_seen', 'profile_photos', 'forwarding', 'calls',
+    'voice_messages', 'messages', 'birthday', 'gifts', 'about'
+  )),
+  visibility VARCHAR(16) NOT NULL CHECK (visibility IN ('everyone', 'contacts', 'nobody')),
+  PRIMARY KEY (user_id, setting)
+);
+
 CREATE TABLE IF NOT EXISTS public.floxstars (
   user_id BIGINT PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
   balance BIGINT NOT NULL DEFAULT 500 CHECK (balance >= 0)
@@ -450,6 +460,7 @@ FROM public.messages
 ORDER BY conversation_id, id DESC;
 
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_privacy_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
@@ -461,6 +472,7 @@ ALTER TABLE public.daily_clicks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stories ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.users, public.sessions, public.conversations, public.messages TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_privacy_settings TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.pinned_messages TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.reactions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.floxstars, public.gifts TO service_role;

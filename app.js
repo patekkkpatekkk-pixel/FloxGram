@@ -19,6 +19,26 @@
     "#d9e2ec", "#616b78", "#f0e8db", "#e48a4a", "#bd5c55", "#536b84"
   ]);
   const supportedLanguages = ["ru", "uk", "en", "es", "de", "fr"];
+  const privacySettingDefinitions = {
+    phone: { title: "Номер телефона" },
+    last_seen: { title: "Время захода" },
+    profile_photos: { title: "Фотографии профиля" },
+    forwarding: { title: "Пересылка сообщений" },
+    calls: { title: "Звонки" },
+    voice_messages: { title: "Голосовые сообщения" },
+    messages: { title: "Сообщения" },
+    birthday: { title: "День рождения" },
+    gifts: { title: "Подарки" },
+    about: { title: "О себе" }
+  };
+  const privacyVisibilityLabels = {
+    everyone: "Все",
+    contacts: "Контакты",
+    nobody: "Никто"
+  };
+  const defaultPrivacySettings = Object.fromEntries(
+    Object.keys(privacySettingDefinitions).map(setting => [setting, "everyone"])
+  );
   const translations = {
     uk: {
       "Настройки": "Налаштування", "Язык": "Мова", "Выберите язык интерфейса Floxgram.": "Виберіть мову інтерфейсу Floxgram.",
@@ -420,6 +440,81 @@
     "Войдите в аккаунт, чтобы сохранить цвета сообщений": "Connectez-vous pour enregistrer les couleurs des messages",
     "Подписка Flox Pro завершилась": "L’abonnement Flox Pro a expiré", "История истекла или фото недоступно": "Story expirée ou photo indisponible"
   });
+  Object.assign(translations.uk, {
+    "Безопасность": "Безпека", "Конфиденциальность": "Конфіденційність",
+    "Защитите аккаунт и управляйте доступом.": "Захистіть обліковий запис і керуйте доступом.",
+    "Облачный пароль": "Хмарний пароль", "Дополнительная защита аккаунта": "Додатковий захист облікового запису",
+    "Чёрный список": "Чорний список", "Заблокированные пользователи": "Заблоковані користувачі",
+    "Устройства": "Пристрої", "Активные сеансы аккаунта": "Активні сеанси облікового запису",
+    "Выберите, кому доступны ваши данные и действия.": "Виберіть, кому доступні ваші дані та дії.",
+    "Номер телефона": "Номер телефону", "Время захода": "Час відвідування",
+    "Фотографии профиля": "Фотографії профілю", "Пересылка сообщений": "Пересилання повідомлень",
+    "Звонки": "Дзвінки", "Голосовые сообщения": "Голосові повідомлення", "День рождения": "День народження",
+    "О себе": "Про себе", "Кто может видеть эту информацию?": "Хто може бачити цю інформацію?",
+    "Все": "Усі", "Контакты": "Контакти", "Никто": "Ніхто",
+    "Настройки сохранены": "Налаштування збережено",
+    "Войдите в аккаунт, чтобы сохранить настройки конфиденциальности": "Увійдіть в обліковий запис, щоб зберегти налаштування конфіденційності"
+  });
+  Object.assign(translations.en, {
+    "Безопасность": "Security", "Конфиденциальность": "Privacy",
+    "Защитите аккаунт и управляйте доступом.": "Protect your account and manage access.",
+    "Облачный пароль": "Cloud password", "Дополнительная защита аккаунта": "Additional account protection",
+    "Чёрный список": "Blocked users", "Заблокированные пользователи": "Blocked users",
+    "Устройства": "Devices", "Активные сеансы аккаунта": "Active account sessions",
+    "Выберите, кому доступны ваши данные и действия.": "Choose who can see your information and activity.",
+    "Номер телефона": "Phone number", "Время захода": "Last seen",
+    "Фотографии профиля": "Profile photos", "Пересылка сообщений": "Forwarded messages",
+    "Звонки": "Calls", "Голосовые сообщения": "Voice messages", "День рождения": "Birthday",
+    "О себе": "About", "Кто может видеть эту информацию?": "Who can see this information?",
+    "Все": "Everybody", "Контакты": "Contacts", "Никто": "Nobody",
+    "Настройки сохранены": "Settings saved",
+    "Войдите в аккаунт, чтобы сохранить настройки конфиденциальности": "Sign in to save privacy settings"
+  });
+  Object.assign(translations.es, {
+    "Безопасность": "Seguridad", "Конфиденциальность": "Privacidad",
+    "Защитите аккаунт и управляйте доступом.": "Protege tu cuenta y administra el acceso.",
+    "Облачный пароль": "Contraseña en la nube", "Дополнительная защита аккаунта": "Protección adicional de la cuenta",
+    "Чёрный список": "Lista de bloqueados", "Заблокированные пользователи": "Usuarios bloqueados",
+    "Устройства": "Dispositivos", "Активные сеансы аккаунта": "Sesiones activas de la cuenta",
+    "Выберите, кому доступны ваши данные и действия.": "Elige quién puede ver tu información y actividad.",
+    "Номер телефона": "Número de teléfono", "Время захода": "Última conexión",
+    "Фотографии профиля": "Fotos de perfil", "Пересылка сообщений": "Reenvío de mensajes",
+    "Звонки": "Llamadas", "Голосовые сообщения": "Mensajes de voz", "День рождения": "Cumpleaños",
+    "О себе": "Acerca de", "Кто может видеть эту информацию?": "¿Quién puede ver esta información?",
+    "Все": "Todos", "Контакты": "Contactos", "Никто": "Nadie",
+    "Настройки сохранены": "Ajustes guardados",
+    "Войдите в аккаунт, чтобы сохранить настройки конфиденциальности": "Inicia sesión para guardar los ajustes de privacidad"
+  });
+  Object.assign(translations.de, {
+    "Безопасность": "Sicherheit", "Конфиденциальность": "Datenschutz",
+    "Защитите аккаунт и управляйте доступом.": "Schütze dein Konto und verwalte den Zugriff.",
+    "Облачный пароль": "Cloud-Passwort", "Дополнительная защита аккаунта": "Zusätzlicher Kontoschutz",
+    "Чёрный список": "Blockierte Nutzer", "Заблокированные пользователи": "Blockierte Nutzer",
+    "Устройства": "Geräte", "Активные сеансы аккаунта": "Aktive Kontositzungen",
+    "Выберите, кому доступны ваши данные и действия.": "Wähle, wer deine Daten und Aktivitäten sehen kann.",
+    "Номер телефона": "Telefonnummer", "Время захода": "Zuletzt gesehen",
+    "Фотографии профиля": "Profilfotos", "Пересылка сообщений": "Weiterleiten von Nachrichten",
+    "Звонки": "Anrufe", "Голосовые сообщения": "Sprachnachrichten", "День рождения": "Geburtstag",
+    "О себе": "Über mich", "Кто может видеть эту информацию?": "Wer kann diese Informationen sehen?",
+    "Все": "Alle", "Контакты": "Kontakte", "Никто": "Niemand",
+    "Настройки сохранены": "Einstellungen gespeichert",
+    "Войдите в аккаунт, чтобы сохранить настройки конфиденциальности": "Melde dich an, um Datenschutzeinstellungen zu speichern"
+  });
+  Object.assign(translations.fr, {
+    "Безопасность": "Sécurité", "Конфиденциальность": "Confidentialité",
+    "Защитите аккаунт и управляйте доступом.": "Protégez votre compte et gérez les accès.",
+    "Облачный пароль": "Mot de passe cloud", "Дополнительная защита аккаунта": "Protection supplémentaire du compte",
+    "Чёрный список": "Liste des utilisateurs bloqués", "Заблокированные пользователи": "Utilisateurs bloqués",
+    "Устройства": "Appareils", "Активные сеансы аккаунта": "Sessions actives du compte",
+    "Выберите, кому доступны ваши данные и действия.": "Choisissez qui peut voir vos informations et votre activité.",
+    "Номер телефона": "Numéro de téléphone", "Время захода": "Dernière connexion",
+    "Фотографии профиля": "Photos de profil", "Пересылка сообщений": "Transfert des messages",
+    "Звонки": "Appels", "Голосовые сообщения": "Messages vocaux", "День рождения": "Anniversaire",
+    "О себе": "À propos", "Кто может видеть эту информацию?": "Qui peut voir ces informations ?",
+    "Все": "Tout le monde", "Контакты": "Contacts", "Никто": "Personne",
+    "Настройки сохранены": "Paramètres enregistrés",
+    "Войдите в аккаунт, чтобы сохранить настройки конфиденциальности": "Connectez-vous pour enregistrer les paramètres de confidentialité"
+  });
   const avatarFrameTranslations = {
     uk: {
       "Рамки аватарки": "Рамки аватара", "Праздничные детали вокруг фото": "Святкові деталі навколо фото",
@@ -483,6 +578,10 @@
   };
   const appShell = document.querySelector(".app-shell");
   let user = null;
+  let privacySettings = { ...defaultPrivacySettings };
+  let privacySettingsLoaded = false;
+  let privacySettingsSaving = false;
+  let selectedPrivacySetting = null;
   let chats = [];
   let storyGroups = [];
   let storyViewerUserId = null;
@@ -559,6 +658,78 @@
 
   function translateText(value) {
     return translations[currentLanguage]?.[value] || value;
+  }
+
+  function validatePrivacySettings(settings) {
+    if (!settings || typeof settings !== "object") return false;
+    return Object.keys(privacySettingDefinitions).every(setting =>
+      Object.hasOwn(settings, setting) && Object.hasOwn(privacyVisibilityLabels, settings[setting])
+    );
+  }
+
+  function renderPrivacySettings() {
+    document.querySelectorAll("[data-privacy-summary]").forEach(summary => {
+      const setting = summary.dataset.privacySummary;
+      summary.textContent = privacyVisibilityLabels[privacySettings[setting]] || privacyVisibilityLabels.everyone;
+    });
+    document.querySelectorAll("[data-privacy-value]").forEach(choice => {
+      choice.setAttribute("aria-checked", String(choice.dataset.privacyValue === privacySettings[selectedPrivacySetting]));
+      choice.disabled = !user || !privacySettingsLoaded || privacySettingsSaving;
+    });
+  }
+  renderPrivacySettings();
+
+  let privacySettingsLoadRequest = null;
+
+  function loadPrivacySettings() {
+    if (!user) return Promise.resolve();
+    const accountId = String(user.id);
+    if (privacySettingsLoadRequest?.accountId === accountId) return privacySettingsLoadRequest.promise;
+    privacySettingsLoaded = false;
+    renderPrivacySettings();
+    const promise = api("/api/me/privacy-settings").then(result => {
+      if (!user || String(user.id) !== accountId) return;
+      if (!validatePrivacySettings(result.privacySettings)) {
+        throw new Error("Сервер вернул некорректные настройки конфиденциальности");
+      }
+      privacySettings = result.privacySettings;
+      user.privacySettings = result.privacySettings;
+      privacySettingsLoaded = true;
+      renderPrivacySettings();
+    }).finally(() => {
+      if (privacySettingsLoadRequest?.promise === promise) privacySettingsLoadRequest = null;
+    });
+    privacySettingsLoadRequest = { accountId, promise };
+    return promise;
+  }
+
+  async function savePrivacySetting(setting, visibility) {
+    if (!user) {
+      showToast("Войдите в аккаунт, чтобы сохранить настройки конфиденциальности");
+      return;
+    }
+    if (!privacySettingsLoaded || privacySettingsSaving) return;
+    const accountId = String(user.id);
+    privacySettingsSaving = true;
+    renderPrivacySettings();
+    try {
+      const result = await api("/api/me/privacy-settings", {
+        method: "PUT",
+        body: JSON.stringify({ setting, visibility })
+      });
+      if (!validatePrivacySettings(result.privacySettings)) {
+        throw new Error("Сервер вернул некорректные настройки конфиденциальности");
+      }
+      if (!user || String(user.id) !== accountId) return;
+      privacySettings = result.privacySettings;
+      user.privacySettings = result.privacySettings;
+      showToast("Настройки сохранены");
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      privacySettingsSaving = false;
+      renderPrivacySettings();
+    }
   }
 
   function translateNode(node) {
@@ -1906,6 +2077,9 @@
 
   function showAuth(mode = "register") {
     user = null;
+    privacySettings = { ...defaultPrivacySettings };
+    privacySettingsLoaded = false;
+    renderPrivacySettings();
     setAccountChatSettings({
       msgColorOwn: defaultSettings.msgColorOwn,
       msgColorOther: defaultSettings.msgColorOther,
@@ -1943,6 +2117,7 @@
     renderProfile();
     renderWallpaperChoices();
     applySettings();
+    loadPrivacySettings().catch(error => showToast(error.message));
     loadFloxStarsBalance().catch(error => showToast(error.message));
     loadDailyClicks().catch(error => showToast(error.message));
     loadStories().catch(error => showToast(error.message));
@@ -2156,9 +2331,13 @@
   });
 
   document.getElementById("settingsButton").addEventListener("click", () => {
+    document.getElementById("settingsMainView").hidden = false;
+    document.getElementById("privacyDetailView").hidden = true;
+    document.querySelector(".settings-card[role='dialog']").setAttribute("aria-labelledby", "settingsTitle");
     document.getElementById("settingsOverlay").hidden = false;
     document.getElementById("closeSettings").focus();
     renderFloxProStatus();
+    if (user && !privacySettingsLoaded) loadPrivacySettings().catch(error => showToast(error.message));
     if (user) loadDailyClicks().catch(error => showToast(error.message));
     else renderDailyClicks();
   });
@@ -2169,6 +2348,34 @@
   });
   document.getElementById("settingsOverlay").addEventListener("click", event => {
     if (event.target.id === "settingsOverlay") document.getElementById("settingsOverlay").hidden = true;
+  });
+  document.getElementById("privacyBack").addEventListener("click", () => {
+    document.getElementById("privacyDetailView").hidden = true;
+    document.getElementById("settingsMainView").hidden = false;
+    document.querySelector(".settings-card[role='dialog']").setAttribute("aria-labelledby", "settingsTitle");
+    document.querySelector(`[data-privacy-setting="${selectedPrivacySetting}"]`)?.focus();
+  });
+  document.querySelectorAll("[data-privacy-setting]").forEach(button => {
+    button.addEventListener("click", () => {
+      const setting = button.dataset.privacySetting;
+      const definition = privacySettingDefinitions[setting];
+      if (!definition) return;
+      selectedPrivacySetting = setting;
+      document.getElementById("settingsMainView").hidden = true;
+      document.getElementById("privacyDetailView").hidden = false;
+      document.querySelector(".settings-card[role='dialog']").setAttribute("aria-labelledby", "privacyDetailTitle");
+      document.getElementById("privacyDetailTitle").textContent = definition.title;
+      document.getElementById("privacyChoices").setAttribute("aria-label", definition.title);
+      renderPrivacySettings();
+      document.querySelector(`[data-privacy-value="${privacySettings[setting]}"]`)?.focus();
+      if (user && !privacySettingsLoaded) loadPrivacySettings().catch(error => showToast(error.message));
+    });
+  });
+  document.querySelectorAll("[data-privacy-value]").forEach(choice => {
+    choice.addEventListener("click", () => {
+      if (!selectedPrivacySetting || !Object.hasOwn(privacySettingDefinitions, selectedPrivacySetting)) return;
+      savePrivacySetting(selectedPrivacySetting, choice.dataset.privacyValue);
+    });
   });
   document.getElementById("openFloxStars").addEventListener("click", async () => {
     document.getElementById("floxstarsOverlay").hidden = false;

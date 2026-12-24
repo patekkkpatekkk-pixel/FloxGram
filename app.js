@@ -8,6 +8,7 @@
     { type: "rose", name: "Роза", emoji: "🌹", starsCost: 15 },
     { type: "heart", name: "Сердце", emoji: "💝", starsCost: 25 },
     { type: "teddy_bear", name: "Мишка", emoji: "🧸", starsCost: 50 },
+    { type: "angel_bear", name: "Мишка-Ангел", emoji: "🧸✨", starsCost: 50, description: "Редкий плюшевый мишка-ангел в белом облачении с золотой окантовкой. На голове — золотой нимб, за спиной — расправленные золотистые крылья. На груди — сияющая золотая звезда-восьмиконечник, от которой исходит тёплый свет. Через плечо перекинут голубой шёлковый шарф. Лапы с коричневыми подушечками, добрая улыбка, чёрные глаза-бусины." },
     { type: "diamond", name: "Бриллиант", emoji: "💎", starsCost: 100 },
     { type: "christmas_tree", name: "Ёлка", emoji: "🎄", starsCost: 50 },
     { type: "santa", name: "Санта", emoji: "🎅", starsCost: 60 },

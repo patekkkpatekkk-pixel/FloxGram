@@ -376,6 +376,7 @@ ALTER TABLE public.gifts
   ADD CONSTRAINT gifts_type_cost_check CHECK (
     (gift_type, stars_cost) IN (
       ('rose', 15), ('heart', 25), ('teddy_bear', 50), ('diamond', 100),
+      ('angel_bear', 50),
       ('christmas_tree', 50), ('santa', 60), ('snowman', 80), ('reindeer', 90)
     )
   );
@@ -421,6 +422,7 @@ BEGIN
   END IF;
   IF (p_gift_type, p_stars_cost) NOT IN (
     ('rose', 15), ('heart', 25), ('teddy_bear', 50), ('diamond', 100),
+    ('angel_bear', 50),
     ('christmas_tree', 50), ('santa', 60), ('snowman', 80), ('reindeer', 90)
   ) THEN
     RAISE EXCEPTION 'INVALID_GIFT' USING ERRCODE = 'P0001';

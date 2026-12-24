@@ -38,6 +38,7 @@ const FLOXSTARS_GIFTS = new Map([
   ["rose", { starsCost: 15 }],
   ["heart", { starsCost: 25 }],
   ["teddy_bear", { starsCost: 50 }],
+  ["angel_bear", { starsCost: 50 }],
   ["diamond", { starsCost: 100 }],
   ["christmas_tree", { starsCost: 50 }],
   ["santa", { starsCost: 60 }],

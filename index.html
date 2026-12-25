@@ -1001,6 +1001,18 @@
     .avatar-bg-choice[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
     .avatar-bg-choice:disabled { cursor: not-allowed; opacity: .45; }
     .avatar-bg-locked { display: block; margin-top: 6px; color: #f0c77c; font-size: 10px; }
+    .avatar-bg-locked[hidden], .profile-tab-list[hidden] { display: none; }
+    .settings-quick-nav { display: flex; gap: 7px; overflow-x: auto; margin: -8px 0 20px; padding: 2px 1px 7px; scrollbar-width: thin; }
+    .settings-quick-nav a { flex: 0 0 auto; padding: 8px 11px; border: 1px solid var(--line); border-radius: 11px; background: rgb(255 255 255 / 4%); color: var(--text); font-size: 10px; font-weight: 650; text-decoration: none; }
+    .settings-quick-nav a:hover { border-color: var(--accent); }
+    .settings-quick-nav a:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+    .settings-section-heading { scroll-margin-top: 82px; }
+    .settings-card { scroll-behavior: smooth; }
+    .settings-streak-control { flex-wrap: wrap; }
+    .settings-streak-badge { margin: 0; white-space: nowrap; }
+    .daily-task-error { padding: 13px 15px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .daily-task-retry { display: inline-flex; min-height: 32px; align-items: center; margin-top: 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: rgb(255 255 255 / 5%); color: var(--text); font: inherit; cursor: pointer; }
+    .daily-task-retry:hover { border-color: var(--accent); }
     .theme-picker { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: rgb(0 0 0 / 12%); }
     .theme-choice { padding: 7px 10px; border: 0; border-radius: 9px; background: transparent; color: #9daac5; font-size: 10px; cursor: pointer; }
     .theme-choice[aria-pressed="true"] { background: var(--panel-soft); color: var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / 16%); }
@@ -1801,6 +1813,12 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m18 6-12 12M6 6l12 12"/></svg>
         </button>
       </header>
+      <nav class="settings-quick-nav" aria-label="Быстрый переход по настройкам">
+        <a href="#profileSettingsHeading">Профиль</a>
+        <a href="#dailyTasksHeading">Ежедневные задания</a>
+        <a href="#securitySettingsHeading">Безопасность</a>
+        <a href="#chatSettingsHeading">Оформление</a>
+      </nav>
       <section class="settings-section" aria-labelledby="languageSettingsHeading">
         <h2 class="settings-section-heading" id="languageSettingsHeading">Язык</h2>
         <p class="settings-section-hint">Выберите язык интерфейса Floxgram.</p>
@@ -1827,6 +1845,13 @@
           <div class="setting-row">
             <div class="setting-copy"><span class="setting-label">Информация профиля</span><span class="setting-hint">Имя, username, фото и «О себе»</span></div>
             <div class="setting-control"><button class="setting-action" id="editProfileFromSettings" type="button">Изменить профиль</button></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy"><span class="setting-label">Виртуальный огонёк</span><span class="setting-hint">Дни активности подряд в вашем профиле</span></div>
+            <div class="setting-control settings-streak-control">
+              <span class="streak-badge settings-streak-badge" id="settingsStreakBadge">🔥 0 дней подряд</span>
+              <button class="setting-action" id="openProfileDetailsFromSettings" type="button">Открыть профиль</button>
+            </div>
           </div>
         </div>
       </section>
@@ -1901,9 +1926,8 @@
         <h2 class="settings-section-heading" id="securitySettingsHeading">Безопасность</h2>
         <p class="settings-section-hint">Защитите аккаунт и управляйте доступом.</p>
         <div class="settings-group">
-          <div class="setting-row"><div class="setting-copy"><span class="setting-label">Облачный пароль</span><span class="setting-hint">Дополнительная защита аккаунта</span></div></div>
-          <div class="setting-row"><div class="setting-copy"><span class="setting-label">Чёрный список</span><span class="setting-hint">Заблокированные пользователи</span></div></div>
           <div class="setting-row"><div class="setting-copy"><span class="setting-label">Соединение</span><span class="setting-hint" id="connectionSecurityStatus">Проверяем защищённое соединение…</span></div></div>
+          <div class="setting-row"><div class="setting-copy"><span class="setting-label">Шифрование переписки</span><span class="setting-hint">Сквозное шифрование E2E не используется; HTTPS защищает данные при передаче.</span></div></div>
           <div class="setting-row"><div class="setting-copy"><span class="setting-label">Пароль</span><span class="setting-hint">Хранится в виде криптографического хеша · E2E-шифрование не используется</span></div></div>
           <div class="setting-row">
             <div class="setting-copy"><span class="setting-label">Выйти из аккаунта</span><span class="setting-hint">Завершить текущую сессию</span></div>

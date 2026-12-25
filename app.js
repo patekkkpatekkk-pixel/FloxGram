@@ -608,6 +608,51 @@
   for (const [language, entries] of Object.entries(featureTranslations)) {
     Object.assign(translations[language], entries);
   }
+  const settingsTranslations = {
+    uk: {
+      "Быстрый переход по настройкам": "Швидкий перехід до налаштувань",
+      "Виртуальный огонёк": "Віртуальний вогник", "Дни активности подряд в вашем профиле": "Дні активності поспіль у вашому профілі",
+      "Открыть профиль": "Відкрити профіль", "Безопасность": "Безпека", "Оформление": "Оформлення",
+      "Шифрование переписки": "Шифрування листування",
+      "Сквозное шифрование E2E не используется; HTTPS защищает данные при передаче.": "Наскрізне шифрування E2E не використовується; HTTPS захищає дані під час передавання.",
+      "Не удалось загрузить ежедневные задания": "Не вдалося завантажити щоденні завдання", "Повторить": "Повторити"
+    },
+    en: {
+      "Быстрый переход по настройкам": "Settings shortcuts",
+      "Виртуальный огонёк": "Activity streak", "Дни активности подряд в вашем профиле": "Consecutive active days on your profile",
+      "Открыть профиль": "Open profile", "Безопасность": "Security", "Оформление": "Appearance",
+      "Шифрование переписки": "Message encryption",
+      "Сквозное шифрование E2E не используется; HTTPS защищает данные при передаче.": "End-to-end encryption is not enabled; HTTPS protects data in transit.",
+      "Не удалось загрузить ежедневные задания": "Couldn't load daily tasks", "Повторить": "Retry"
+    },
+    es: {
+      "Быстрый переход по настройкам": "Accesos rápidos a ajustes",
+      "Виртуальный огонёк": "Racha de actividad", "Дни активности подряд в вашем профиле": "Días consecutivos de actividad en tu perfil",
+      "Открыть профиль": "Abrir perfil", "Безопасность": "Seguridad", "Оформление": "Apariencia",
+      "Шифрование переписки": "Cifrado de mensajes",
+      "Сквозное шифрование E2E не используется; HTTPS защищает данные при передаче.": "El cifrado de extremo a extremo no está habilitado; HTTPS protege los datos durante la transmisión.",
+      "Не удалось загрузить ежедневные задания": "No se pudieron cargar las tareas", "Повторить": "Reintentar"
+    },
+    de: {
+      "Быстрый переход по настройкам": "Schnellzugriff auf Einstellungen",
+      "Виртуальный огонёк": "Aktivitätsserie", "Дни активности подряд в вашем профиле": "Aufeinanderfolgende aktive Tage in deinem Profil",
+      "Открыть профиль": "Profil öffnen", "Безопасность": "Sicherheit", "Оформление": "Darstellung",
+      "Шифрование переписки": "Nachrichtenverschlüsselung",
+      "Сквозное шифрование E2E не используется; HTTPS защищает данные при передаче.": "Ende-zu-Ende-Verschlüsselung ist nicht aktiviert; HTTPS schützt Daten bei der Übertragung.",
+      "Не удалось загрузить ежедневные задания": "Aufgaben konnten nicht geladen werden", "Повторить": "Erneut versuchen"
+    },
+    fr: {
+      "Быстрый переход по настройкам": "Raccourcis des paramètres",
+      "Виртуальный огонёк": "Série d’activité", "Дни активности подряд в вашем профиле": "Jours d’activité consécutifs sur votre profil",
+      "Открыть профиль": "Ouvrir le profil", "Безопасность": "Sécurité", "Оформление": "Apparence",
+      "Шифрование переписки": "Chiffrement des messages",
+      "Сквозное шифрование E2E не используется; HTTPS защищает данные при передаче.": "Le chiffrement de bout en bout n’est pas activé ; HTTPS protège les données pendant leur transfert.",
+      "Не удалось загрузить ежедневные задания": "Impossible de charger les missions", "Повторить": "Réessayer"
+    }
+  };
+  for (const [language, entries] of Object.entries(settingsTranslations)) {
+    Object.assign(translations[language], entries);
+  }
   const localeByLanguage = { ru: "ru-RU", uk: "uk-UA", en: "en", es: "es", de: "de", fr: "fr" };
   const chatCountForms = {
     ru: { one: "чат", few: "чата", many: "чатов", other: "чатов" },
@@ -672,6 +717,8 @@
   let dailyTasksRefreshTimer = null;
   let dailyTasksExpiryTimer = null;
   let dailyTasksLoadPending = false;
+  let dailyTasksLoading = false;
+  let dailyTasksLoadError = "";
   let avatarBgPending = false;
   let avatarFramePending = false;
   let dailyClickRefreshTimer = null;
@@ -1029,6 +1076,16 @@
       expiry.textContent = "";
       return;
     }
+    if (dailyTasksLoading) {
+      list.innerHTML = `<div class="daily-task"><span class="daily-task-title">${escapeHTML(translateText("Загружаем задания…"))}</span></div>`;
+      expiry.textContent = "";
+      return;
+    }
+    if (dailyTasksLoadError) {
+      list.innerHTML = `<div class="daily-task-error">${escapeHTML(translateText("Не удалось загрузить ежедневные задания"))}<br><button class="daily-task-retry" type="button" data-retry-daily-tasks>${escapeHTML(translateText("Повторить"))}</button></div>`;
+      expiry.textContent = "";
+      return;
+    }
     list.innerHTML = dailyTasks.map(task => {
       const title = dailyTaskTitles[task.taskId];
       if (!title) throw new Error(`Неизвестное ежедневное задание: ${task.taskId}`);
@@ -1050,6 +1107,9 @@
     if (!user || dailyTasksLoadPending) return;
     const accountId = String(user.id);
     dailyTasksLoadPending = true;
+    dailyTasksLoading = true;
+    dailyTasksLoadError = "";
+    renderDailyTasks();
     try {
       const result = await api("/api/daily-tasks");
       if (!Array.isArray(result.tasks) || !/^\d+$/.test(String(result.balance))) {
@@ -1075,8 +1135,16 @@
           if (user && String(user.id) === accountId) loadDailyTasks().catch(error => showToast(error.message));
         }, Math.max(1000, nextExpiry - Date.now() + 1000));
       }
+    } catch (error) {
+      if (user && String(user.id) === accountId) {
+        dailyTasksLoadError = error.message;
+        renderDailyTasks();
+      }
+      throw error;
     } finally {
       dailyTasksLoadPending = false;
+      dailyTasksLoading = false;
+      renderDailyTasks();
       if (user && String(user.id) !== accountId) refreshDailyTasksSoon();
     }
   }
@@ -1391,8 +1459,10 @@
     document.getElementById("statusText").value = savedStatus.text;
     document.getElementById("aboutText").value = user.about || "";
     document.getElementById("myAboutView").textContent = user.about || "";
-    document.getElementById("myStreakBadge").textContent =
-      `🔥 ${Number(user.streakDays || 0)} ${streakLabel(Number(user.streakDays || 0))}`;
+    const streakDays = Number(user.streakDays || 0);
+    const streakText = `🔥 ${streakDays} ${streakLabel(streakDays)}`;
+    document.getElementById("myStreakBadge").textContent = streakText;
+    document.getElementById("settingsStreakBadge").textContent = streakText;
     avatarData = user.avatar || "";
     renderStoryAccess();
     renderFloxProStatus();
@@ -2285,6 +2355,8 @@
     storyGroups = [];
     document.getElementById("myStoriesSection").hidden = true;
     dailyTasks = [];
+    dailyTasksLoading = false;
+    dailyTasksLoadError = "";
     renderDailyTasks();
     document.getElementById("peerStoriesSection").hidden = true;
     renderStories();
@@ -2559,6 +2631,14 @@
   document.getElementById("editProfileFromSettings").addEventListener("click", () => {
     document.getElementById("settingsOverlay").hidden = true;
     openProfileEditor("settings");
+  });
+  document.getElementById("openProfileDetailsFromSettings").addEventListener("click", () => {
+    document.getElementById("settingsOverlay").hidden = true;
+    openProfileEditor("about");
+  });
+  document.getElementById("dailyTasksList").addEventListener("click", event => {
+    if (!event.target.closest("[data-retry-daily-tasks]")) return;
+    loadDailyTasks().catch(error => showToast(error.message));
   });
   document.getElementById("privacyBack").addEventListener("click", () => {
     document.getElementById("privacyDetailView").hidden = true;

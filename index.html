@@ -359,7 +359,7 @@
     .search-result-usernames[hidden] { display: none; }
     .profile-strip .icon-button { margin-left: auto; width: 34px; height: 34px; }
 
-    .main { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
+    .main { display: flex; min-width: 0; min-height: 0; flex-direction: column; padding-bottom: 60px; }
     .topbar {
       display: flex;
       height: 78px;
@@ -1001,7 +1001,7 @@
     .avatar-bg-choice[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
     .avatar-bg-choice:disabled { cursor: not-allowed; opacity: .45; }
     .avatar-bg-locked { display: block; margin-top: 6px; color: #f0c77c; font-size: 10px; }
-    .theme-picker { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: rgb(0 0 0 / 12%); }
+    .theme-picker { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: rgb(0 0 0 / 12%); }
     .theme-choice { padding: 7px 10px; border: 0; border-radius: 9px; background: transparent; color: #9daac5; font-size: 10px; cursor: pointer; }
     .theme-choice[aria-pressed="true"] { background: var(--panel-soft); color: var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / 16%); }
     .setting-select { max-width: 160px; min-height: 36px; padding: 0 29px 0 11px; border: 1px solid var(--line); border-radius: 11px; outline: none; background: #10182a; color: #e5ebf7; font: inherit; font-size: 11px; }
@@ -1025,6 +1025,52 @@
     .switch[aria-checked="true"] { background: var(--accent-dark); }
     .switch[aria-checked="true"]::after { background: #fff; transform: translateX(18px); }
     .settings-footer { display: flex; justify-content: flex-end; margin-top: 18px; }
+    .profile-tab-list { display: flex; gap: 5px; overflow-x: auto; margin: 0 0 18px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: rgb(0 0 0 / 12%); }
+    .profile-tab { min-height: 36px; flex: 1 0 auto; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 650; cursor: pointer; }
+    .profile-tab[aria-selected="true"] { background: var(--panel-soft); color: var(--accent); }
+    .profile-tab-panel[hidden] { display: none; }
+    .about-field { width: 100%; min-height: 112px; resize: vertical; padding: 12px; outline: none; border: 1px solid var(--line); border-radius: 12px; background: #10182a; color: var(--text); font: inherit; font-size: 12px; line-height: 1.55; }
+    .about-field:focus { border-color: rgb(136 224 208 / 58%); }
+    .profile-about-view { margin: 16px 0; color: #d4deed; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .profile-about-view:empty::after { color: var(--muted); content: "Пока ничего не указано"; }
+    .streak-badge { display: inline-flex; align-items: center; gap: 7px; margin-top: 13px; padding: 8px 12px; border: 1px solid rgb(240 200 121 / 22%); border-radius: 12px; background: rgb(240 200 121 / 8%); color: #f2cf87; font-size: 12px; font-weight: 700; }
+    .daily-task { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; }
+    .daily-task + .daily-task { border-top: 1px solid var(--line); }
+    .daily-task-copy { display: grid; gap: 5px; }
+    .daily-task-title { color: #edf2ff; font-size: 11px; font-weight: 650; }
+    .daily-task-progress { color: var(--muted); font-size: 10px; }
+    .daily-task-reward { flex: 0 0 auto; color: #f2cf87; font-size: 11px; font-weight: 750; }
+    .daily-task-expiry { margin: 9px 2px 0; color: var(--muted); font-size: 10px; }
+    .floating-nav { position: absolute; z-index: 7; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; display: flex; gap: 5px; padding: 6px; border: 1px solid rgb(255 255 255 / 12%); border-radius: 22px; background: rgb(15 23 37 / 92%); box-shadow: 0 8px 28px rgb(0 0 0 / 32%); backdrop-filter: blur(18px); transform: translateX(-50%); }
+    .floating-nav button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border: 0; border-radius: 16px; background: transparent; color: #c7d2e5; font-size: 11px; font-weight: 650; white-space: nowrap; cursor: pointer; }
+    .floating-nav button:hover, .floating-nav button[aria-current="page"] { background: rgb(255 255 255 / 10%); color: white; }
+    .logout-action { color: #f18d96; }
+    body.mono-theme { color-scheme: dark; --bg: #050505; --panel: #111; --panel-soft: #222; --text: #f5f5f5; --muted: #aaa; --line: rgb(255 255 255 / 14%); --accent: #fff; --accent-dark: #777; --gold: #ddd; }
+    body.mono-theme, body.mono-theme .app-shell, body.mono-theme .sidebar, body.mono-theme .main, body.mono-theme .topbar,
+    body.mono-theme .chat-area, body.mono-theme .composer, body.mono-theme .settings-card, body.mono-theme .setup-card,
+    body.mono-theme .peer-profile-card, body.mono-theme .forward-card, body.mono-theme .floxstars-card,
+    body.mono-theme .wallpaper-sheet, body.mono-theme .story-viewer-card, body.mono-theme .gift-panel,
+    body.mono-theme .sticker-panel, body.mono-theme .search-results { background: #111 !important; color: #f5f5f5; }
+    body.mono-theme { background: #050505; }
+    body.mono-theme .app-shell { border-color: #333; box-shadow: 0 30px 90px #000; }
+    body.mono-theme .sidebar { border-right-color: #333; }
+    body.mono-theme .brand-mark, body.mono-theme .send-button, body.mono-theme .floxstars-emoji { background: #eee; color: #111; box-shadow: none; }
+    body.mono-theme .chat-item.active, body.mono-theme .profile-strip, body.mono-theme .topbar, body.mono-theme .chat-area { background: #181818 !important; box-shadow: none; }
+    body.mono-theme .bubble, body.mono-theme .mine .bubble, body.mono-theme .gift-bubble { border-color: #555; background: #292929; color: #fff; }
+    body.mono-theme .composer-input, body.mono-theme .search, body.mono-theme .field input, body.mono-theme .field select,
+    body.mono-theme .setting-select, body.mono-theme .forward-search, body.mono-theme .about-field { border-color: #444; background: #080808; color: #fff; }
+    body.mono-theme .settings-header { background: rgb(17 17 17 / 96%); }
+    body.mono-theme .settings-group, body.mono-theme .daily-task { border-color: #333; background: #181818; }
+    body.mono-theme .floating-nav { border-color: #444; background: rgb(15 15 15 / 94%); }
+    body.mono-theme .settings-section-heading, body.mono-theme .settings-kicker, body.mono-theme .floxstars-balance,
+    body.mono-theme .gift-option-cost, body.mono-theme .daily-task-reward, body.mono-theme .streak-badge { color: #eee; }
+    body.mono-theme .settings-section-heading::before { border-color: #444; background: #222; }
+    body.mono-theme .gift-panel, body.mono-theme .gift-option, body.mono-theme .gift-bubble { border-color: #444; }
+    body.mono-theme .gift-option { background: #181818; color: #eee; }
+    body.mono-theme .setup-submit { background: #eee; color: #111; box-shadow: none; }
+    body.mono-theme .unread { background: #ddd; color: #111; }
+    body.mono-theme .avatar, body.mono-theme .story-avatar, body.mono-theme .profile-avatar,
+    body.mono-theme .brand-mark, body.mono-theme .send-button, body.mono-theme .floxstars-emoji { filter: grayscale(1); }
     .reset-settings { min-height: 40px; padding: 0 14px; border: 1px solid rgb(240 113 124 / 24%); border-radius: 12px; background: rgb(240 113 124 / 8%); color: #f18d96; font-size: 11px; font-weight: 650; cursor: pointer; }
     .reset-settings:hover { background: rgb(240 113 124 / 15%); }
     .bubble-style-setting { align-items: flex-start; flex-direction: column; gap: 11px; }
@@ -1176,6 +1222,7 @@
       :root { --composer-height: 68px; }
       body { overflow: hidden; }
       .app-shell { width: 100%; height: var(--visual-viewport-height, 100dvh); min-height: 0; margin: 0; border: 0; border-radius: 0; grid-template-columns: 78px minmax(0, 1fr); }
+      .main { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
       .side-top { padding: 16px 10px 10px; }
       .brand-row { justify-content: center; margin-bottom: 16px; }
       .brand-copy, .brand-row > .icon-button, .list-heading, .chat-copy, .profile-copy { display: none; }
@@ -1209,6 +1256,8 @@
       .text-size-control input { width: 94px; }
       .setting-select { max-width: 135px; }
       .wallpaper-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .floating-nav { bottom: calc(8px + env(safe-area-inset-bottom)); }
+      .floating-nav button { min-height: 36px; padding: 0 11px; }
     }
     @media (max-width: 390px) {
       .composer .voice-button { display: none; }
@@ -1232,6 +1281,7 @@
       .theme-choice { flex: 1; }
       .cache-control { justify-content: flex-end; }
       .wallpaper-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .floating-nav button { gap: 5px; padding: 0 9px; font-size: 10px; }
     }
     .message-brightness-control { flex-wrap: wrap; }
     @media (max-width: 700px) {
@@ -1424,6 +1474,8 @@
       font-size: 14px;
     }
     #languageSettingsHeading::before { content: "🌐"; }
+    #profileSettingsHeading::before { content: "👤"; }
+    #dailyTasksHeading::before { content: "✅"; }
     #floxstarsSettingsHeading::before { content: "⭐"; }
     #floxProSettingsHeading::before { content: "💎"; }
     #securitySettingsHeading::before { content: "🔒"; }
@@ -1578,6 +1630,11 @@
         </form>
       </section>
     </main>
+    <nav class="floating-nav" aria-label="Основная навигация">
+      <button type="button" id="floatingChats" aria-current="page">💬 <span>Чаты</span></button>
+      <button type="button" id="floatingProfile">👤 <span>Профиль</span></button>
+      <button type="button" id="floatingSettings">⚙️ <span>Настройки</span></button>
+    </nav>
   </div>
 
   <div class="overlay" id="setupOverlay" hidden>
@@ -1589,6 +1646,13 @@
       <div class="setup-label">Ваш уютный уголок</div>
       <h1 id="setupTitle">Создать аккаунт</h1>
       <p class="setup-description" id="setupDescription">Создайте аккаунт, чтобы найти друзей и общаться в реальном времени.</p>
+      <nav class="profile-tab-list" id="myProfileTabs" role="tablist" aria-label="Разделы профиля" hidden>
+        <button class="profile-tab" type="button" data-profile-tab="gifts" role="tab">Подарки</button>
+        <button class="profile-tab" type="button" data-profile-tab="stories" role="tab">Истории</button>
+        <button class="profile-tab" type="button" data-profile-tab="about" role="tab">О себе</button>
+        <button class="profile-tab" type="button" data-profile-tab="settings" role="tab">Настройки</button>
+      </nav>
+      <section class="profile-tab-panel" id="myProfileSettingsPanel" data-profile-panel="settings">
       <div class="avatar-picker registration-only">
         <div class="profile-avatar" id="largeAvatar">☃️</div>
         <div>
@@ -1615,6 +1679,10 @@
         <input id="username" maxlength="24" autocomplete="username" placeholder="например, winter_friend" pattern="[A-Za-z0-9_]{3,24}" required>
       </label>
       <label class="field registration-only">
+        <span class="field-label">О себе <span style="color:#8290a9;font-weight:400">(до 200 символов)</span></span>
+        <textarea class="about-field" id="aboutText" maxlength="200" placeholder="Расскажите немного о себе"></textarea>
+      </label>
+      <label class="field registration-only">
         <span class="field-label">Статус</span>
         <span class="status-fields">
           <select id="statusEmoji" aria-label="Эмодзи статуса">
@@ -1627,6 +1695,15 @@
           <input id="statusText" maxlength="60" placeholder="Короткий текст (до 30 символов)" autocomplete="off">
         </span>
       </label>
+      <button class="setup-submit" id="setupSubmit" type="submit">Создать аккаунт</button>
+      </section>
+      <section class="profile-tab-panel" data-profile-panel="gifts" hidden>
+        <section class="profile-gifts-section" id="myGiftsSection" aria-labelledby="myGiftsHeading">
+          <h2 class="profile-gifts-heading" id="myGiftsHeading">Мои подарки</h2>
+          <div class="profile-gifts-list" id="myGiftsList" aria-live="polite"></div>
+        </section>
+      </section>
+      <section class="profile-tab-panel" data-profile-panel="stories" hidden>
       <section class="profile-stories-section" id="myStoriesSection" hidden aria-labelledby="myStoriesHeading">
         <h2 class="profile-stories-heading" id="myStoriesHeading">Мои истории</h2>
         <div class="profile-stories-list" id="myStoriesList" aria-live="polite"></div>
@@ -1636,17 +1713,17 @@
           <input id="storyFileInput" type="file" accept="image/*" hidden>
         </div>
       </section>
-      <section class="profile-gifts-section" id="myGiftsSection" hidden aria-labelledby="myGiftsHeading">
-        <h2 class="profile-gifts-heading" id="myGiftsHeading">Мои подарки</h2>
-        <div class="profile-gifts-list" id="myGiftsList" aria-live="polite"></div>
+      </section>
+      <section class="profile-tab-panel" data-profile-panel="about" hidden>
+        <div class="streak-badge" id="myStreakBadge">🔥 0 дней подряд</div>
+        <p class="profile-about-view" id="myAboutView"></p>
       </section>
       <label class="field auth-password">
         <span class="field-label">Пароль</span>
         <input id="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Не менее 8 символов" required>
       </label>
-      <button class="setup-submit" id="setupSubmit" type="submit">Создать аккаунт</button>
       <button class="auth-switch" id="authSwitch" type="button">Уже есть аккаунт? Войти</button>
-      <p class="privacy-note"><strong>Общение между аккаунтами.</strong> Пароль хранится в виде криптографического хеша; переписка передаётся по защищённому соединению.</p>
+      <p class="privacy-note"><strong>Общение между аккаунтами.</strong> Пароль хранится в виде криптографического хеша. E2E-шифрование переписки не используется; при HTTPS данные защищены при передаче.</p>
     </form>
   </div>
   <div class="peer-profile-overlay" id="peerProfileOverlay" hidden>
@@ -1662,13 +1739,26 @@
       <div class="peer-profile-username" id="peerProfileUsername"></div>
       <div class="profile-status" id="peerProfileStatus" hidden></div>
       <div class="peer-profile-aliases" id="peerProfileAliases" hidden></div>
+      <div class="streak-badge" id="peerStreakBadge" hidden></div>
+      <nav class="profile-tab-list" id="peerProfileTabs" role="tablist" aria-label="Разделы профиля">
+        <button class="profile-tab" type="button" data-peer-profile-tab="gifts" role="tab">Подарки</button>
+        <button class="profile-tab" type="button" data-peer-profile-tab="stories" role="tab">Истории</button>
+        <button class="profile-tab" type="button" data-peer-profile-tab="about" role="tab">О себе</button>
+      </nav>
+      <section class="profile-tab-panel" data-peer-profile-panel="about" hidden>
+        <p class="profile-about-view" id="peerProfileAbout"></p>
+      </section>
+      <section class="profile-tab-panel" data-peer-profile-panel="stories" hidden>
       <section class="profile-stories-section peer-profile-gifts" id="peerStoriesSection" hidden aria-labelledby="peerStoriesHeading">
         <h3 class="profile-stories-heading" id="peerStoriesHeading">Истории</h3>
         <div class="profile-stories-list" id="peerStoriesList" aria-live="polite"></div>
       </section>
+      </section>
+      <section class="profile-tab-panel" data-peer-profile-panel="gifts" hidden>
       <section class="peer-profile-gifts" aria-labelledby="peerGiftsHeading">
         <h3 class="profile-gifts-heading" id="peerGiftsHeading">Подарки</h3>
         <div class="profile-gifts-list" id="peerGiftsList" aria-live="polite"></div>
+      </section>
       </section>
     </section>
   </div>
@@ -1730,6 +1820,16 @@
           </div>
         </div>
       </section>
+      <section class="settings-section" aria-labelledby="profileSettingsHeading">
+        <h2 class="settings-section-heading" id="profileSettingsHeading">Профиль</h2>
+        <p class="settings-section-hint">Измените информацию, которую видят другие пользователи.</p>
+        <div class="settings-group">
+          <div class="setting-row">
+            <div class="setting-copy"><span class="setting-label">Информация профиля</span><span class="setting-hint">Имя, username, фото и «О себе»</span></div>
+            <div class="setting-control"><button class="setting-action" id="editProfileFromSettings" type="button">Изменить профиль</button></div>
+          </div>
+        </div>
+      </section>
       <section class="settings-section" aria-labelledby="floxstarsSettingsHeading">
         <h2 class="settings-section-heading" id="floxstarsSettingsHeading">FloxStars</h2>
         <p class="settings-section-hint">Дарите звёзды друзьям и делитесь хорошим настроением.</p>
@@ -1743,6 +1843,14 @@
             <div class="setting-control"><button class="setting-action" id="claimDailyClick" type="button" disabled>Клик ⭐</button></div>
           </div>
         </div>
+      </section>
+      <section class="settings-section" aria-labelledby="dailyTasksHeading">
+        <h2 class="settings-section-heading" id="dailyTasksHeading">Ежедневные задания</h2>
+        <p class="settings-section-hint">Новые задания появляются каждые 12 часов.</p>
+        <div class="settings-group" id="dailyTasksList" aria-live="polite">
+          <div class="daily-task"><span class="daily-task-title">Загружаем задания…</span></div>
+        </div>
+        <p class="daily-task-expiry" id="dailyTasksExpiry"></p>
       </section>
       <section class="settings-section" aria-labelledby="floxProSettingsHeading">
         <h2 class="settings-section-heading" id="floxProSettingsHeading">Flox Pro 💎</h2>
@@ -1795,7 +1903,12 @@
         <div class="settings-group">
           <div class="setting-row"><div class="setting-copy"><span class="setting-label">Облачный пароль</span><span class="setting-hint">Дополнительная защита аккаунта</span></div></div>
           <div class="setting-row"><div class="setting-copy"><span class="setting-label">Чёрный список</span><span class="setting-hint">Заблокированные пользователи</span></div></div>
-          <div class="setting-row"><div class="setting-copy"><span class="setting-label">Устройства</span><span class="setting-hint">Активные сеансы аккаунта</span></div></div>
+          <div class="setting-row"><div class="setting-copy"><span class="setting-label">Соединение</span><span class="setting-hint" id="connectionSecurityStatus">Проверяем защищённое соединение…</span></div></div>
+          <div class="setting-row"><div class="setting-copy"><span class="setting-label">Пароль</span><span class="setting-hint">Хранится в виде криптографического хеша · E2E-шифрование не используется</span></div></div>
+          <div class="setting-row">
+            <div class="setting-copy"><span class="setting-label">Выйти из аккаунта</span><span class="setting-hint">Завершить текущую сессию</span></div>
+            <div class="setting-control"><button class="setting-action logout-action" id="settingsLogoutButton" type="button">Выйти</button></div>
+          </div>
         </div>
       </section>
       <section class="settings-section" aria-labelledby="privacySettingsHeading">
@@ -1815,7 +1928,7 @@
         </div>
       </section>
       <section class="settings-section" aria-labelledby="chatSettingsHeading">
-        <h2 class="settings-section-heading" id="chatSettingsHeading">Настройки чатов</h2>
+        <h2 class="settings-section-heading" id="chatSettingsHeading">Оформление</h2>
         <p class="settings-section-hint">Настройте внешний вид переписки под себя.</p>
         <div class="settings-group">
           <div class="setting-row">
@@ -1887,6 +2000,7 @@
               <button class="theme-choice" type="button" data-theme-choice="light" aria-pressed="false">Светлая</button>
               <button class="theme-choice" type="button" data-theme-choice="dark" aria-pressed="true">Тёмная</button>
               <button class="theme-choice" type="button" data-theme-choice="system" aria-pressed="false">Системная</button>
+              <button class="theme-choice" type="button" data-theme-choice="mono" aria-pressed="false">Mono</button>
             </div>
           </div>
         </div>

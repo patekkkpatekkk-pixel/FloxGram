@@ -4,6 +4,9 @@ CREATE TABLE IF NOT EXISTS public.users (
   first_name VARCHAR(40) NOT NULL,
   last_name VARCHAR(40) NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT '',
+  about VARCHAR(200) NOT NULL DEFAULT '',
+  streak_days INTEGER NOT NULL DEFAULT 0 CHECK (streak_days >= 0),
+  last_login_date DATE,
   avatar TEXT,
   avatar_bg VARCHAR(24),
   avatar_frame VARCHAR(24),
@@ -34,6 +37,11 @@ ALTER TABLE public.users
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT '';
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS about VARCHAR(200) NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS streak_days INTEGER NOT NULL DEFAULT 0 CHECK (streak_days >= 0),
+  ADD COLUMN IF NOT EXISTS last_login_date DATE;
 
 ALTER TABLE public.users
   ADD COLUMN IF NOT EXISTS collectible_usernames TEXT[] NOT NULL DEFAULT '{}';
@@ -81,9 +89,133 @@ CREATE TABLE IF NOT EXISTS public.daily_clicks (
   last_click_date DATE NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS public.daily_tasks (
+  user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  task_id VARCHAR(32) NOT NULL CHECK (task_id IN ('messages', 'reactions', 'profile_visit')),
+  progress INTEGER NOT NULL DEFAULT 0 CHECK (progress >= 0),
+  completed BOOLEAN NOT NULL DEFAULT false,
+  expires_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (user_id, task_id)
+);
+CREATE INDEX IF NOT EXISTS daily_tasks_expiry_idx ON public.daily_tasks (expires_at);
+
 INSERT INTO public.floxstars (user_id, balance)
 SELECT id, 500 FROM public.users
 ON CONFLICT (user_id) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.record_user_activity(p_user_id BIGINT)
+RETURNS VOID
+LANGUAGE SQL
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  UPDATE public.users
+  SET last_seen_at = NOW(),
+      streak_days = CASE
+        WHEN last_login_date = (NOW() AT TIME ZONE 'UTC')::date THEN streak_days
+        WHEN last_login_date = (NOW() AT TIME ZONE 'UTC')::date - 1 THEN streak_days + 1
+        ELSE 1
+      END,
+      last_login_date = (NOW() AT TIME ZONE 'UTC')::date
+  WHERE id = p_user_id;
+$$;
+REVOKE ALL ON FUNCTION public.record_user_activity(BIGINT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_user_activity(BIGINT) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.ensure_daily_tasks(p_user_id BIGINT)
+RETURNS SETOF public.daily_tasks
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  task_expiration TIMESTAMPTZ := (
+    date_trunc('day', NOW() AT TIME ZONE 'UTC') +
+    CASE WHEN EXTRACT(HOUR FROM NOW() AT TIME ZONE 'UTC') < 12
+      THEN INTERVAL '12 hours' ELSE INTERVAL '24 hours' END
+  ) AT TIME ZONE 'UTC';
+BEGIN
+  INSERT INTO public.daily_tasks (user_id, task_id, progress, completed, expires_at)
+  VALUES
+    (p_user_id, 'messages', 0, false, task_expiration),
+    (p_user_id, 'reactions', 0, false, task_expiration),
+    (p_user_id, 'profile_visit', 0, false, task_expiration)
+  ON CONFLICT (user_id, task_id) DO UPDATE
+    SET progress = 0, completed = false, expires_at = EXCLUDED.expires_at
+    WHERE daily_tasks.expires_at <= NOW();
+
+  RETURN QUERY
+    SELECT * FROM public.daily_tasks
+    WHERE user_id = p_user_id AND expires_at > NOW()
+    ORDER BY task_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.record_daily_task_progress(p_user_id BIGINT, p_task_id TEXT)
+RETURNS TABLE (progress INTEGER, completed BOOLEAN, balance BIGINT, reward INTEGER)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  task_target INTEGER;
+  task_reward INTEGER;
+  next_progress INTEGER;
+  task_completed BOOLEAN;
+  task_rewarded BOOLEAN := false;
+  new_balance BIGINT;
+BEGIN
+  CASE p_task_id
+    WHEN 'messages' THEN task_target := 3; task_reward := 15;
+    WHEN 'reactions' THEN task_target := 2; task_reward := 10;
+    WHEN 'profile_visit' THEN task_target := 1; task_reward := 10;
+    ELSE RAISE EXCEPTION 'INVALID_DAILY_TASK' USING ERRCODE = 'P0001';
+  END CASE;
+
+  PERFORM * FROM public.ensure_daily_tasks(p_user_id);
+  UPDATE public.daily_tasks AS task
+  SET progress = LEAST(task.progress + 1, task_target),
+      completed = task.progress + 1 >= task_target
+  WHERE task.user_id = p_user_id
+    AND task.task_id = p_task_id
+    AND NOT task.completed
+    AND task.expires_at > NOW()
+  RETURNING task.progress, task.completed INTO next_progress, task_completed;
+
+  IF NOT FOUND THEN
+    SELECT task.progress, task.completed
+    INTO next_progress, task_completed
+    FROM public.daily_tasks AS task
+    WHERE task.user_id = p_user_id AND task.task_id = p_task_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'DAILY_TASK_NOT_FOUND' USING ERRCODE = 'P0001';
+    END IF;
+  ELSIF task_completed THEN
+    UPDATE public.floxstars
+    SET balance = floxstars.balance + task_reward
+    WHERE user_id = p_user_id
+    RETURNING floxstars.balance INTO new_balance;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'FLOXSTARS_ACCOUNT_NOT_FOUND' USING ERRCODE = 'P0001';
+    END IF;
+    task_rewarded := true;
+  END IF;
+
+  IF NOT task_rewarded THEN
+    SELECT floxstars.balance INTO new_balance
+    FROM public.floxstars WHERE user_id = p_user_id;
+  END IF;
+  IF new_balance IS NULL THEN
+    RAISE EXCEPTION 'FLOXSTARS_ACCOUNT_NOT_FOUND' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN QUERY SELECT next_progress, task_completed, new_balance,
+    CASE WHEN task_rewarded THEN task_reward ELSE 0 END;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.ensure_daily_tasks(BIGINT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.record_daily_task_progress(BIGINT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.ensure_daily_tasks(BIGINT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.record_daily_task_progress(BIGINT, TEXT) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.get_daily_click_status(p_user_id BIGINT)
 RETURNS INTEGER
@@ -361,6 +493,46 @@ CREATE TABLE IF NOT EXISTS public.reactions (
 );
 CREATE INDEX IF NOT EXISTS reactions_message_idx ON public.reactions (message_id);
 
+CREATE OR REPLACE FUNCTION public.track_daily_message_task()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NEW.kind IN ('text', 'sticker', 'image') AND NOT EXISTS (
+    SELECT 1 FROM public.users WHERE id = NEW.sender_id AND is_bot
+  ) THEN
+    PERFORM * FROM public.record_daily_task_progress(NEW.sender_id, 'messages');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS messages_track_daily_task ON public.messages;
+CREATE TRIGGER messages_track_daily_task
+AFTER INSERT ON public.messages
+FOR EACH ROW EXECUTE FUNCTION public.track_daily_message_task();
+
+CREATE OR REPLACE FUNCTION public.track_daily_reaction_task()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  PERFORM * FROM public.record_daily_task_progress(NEW.user_id, 'reactions');
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS reactions_track_daily_task ON public.reactions;
+CREATE TRIGGER reactions_track_daily_task
+AFTER INSERT OR UPDATE ON public.reactions
+FOR EACH ROW EXECUTE FUNCTION public.track_daily_reaction_task();
+REVOKE ALL ON FUNCTION public.track_daily_message_task() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.track_daily_reaction_task() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.track_daily_message_task() TO service_role;
+GRANT EXECUTE ON FUNCTION public.track_daily_reaction_task() TO service_role;
+
 CREATE TABLE IF NOT EXISTS public.gifts (
   id BIGSERIAL PRIMARY KEY,
   sender_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
@@ -491,6 +663,7 @@ ALTER TABLE public.reactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.floxstars ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gifts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.daily_clicks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bot_games ENABLE ROW LEVEL SECURITY;
 
@@ -500,6 +673,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.pinned_messages TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.reactions TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.floxstars, public.gifts TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.daily_clicks TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.daily_tasks TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.stories TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.bot_games TO service_role;
 GRANT SELECT ON public.conversation_last_messages TO service_role;

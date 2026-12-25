@@ -553,6 +553,61 @@
   for (const [language, entries] of Object.entries(avatarFrameTranslations)) {
     Object.assign(translations[language], entries);
   }
+  const featureTranslations = {
+    uk: {
+      "Ежедневные задания": "Щоденні завдання", "Новые задания появляются каждые 12 часов.": "Нові завдання з’являються кожні 12 годин.",
+      "Отправь 3 сообщения": "Надішли 3 повідомлення", "Поставь 2 реакции": "Постав 2 реакції", "Открой профиль друга": "Відкрий профіль друга",
+      "Изменить профиль": "Змінити профіль", "Выйти из аккаунта": "Вийти з облікового запису", "Выйти": "Вийти",
+      "Защищённое HTTPS-соединение": "Захищене HTTPS-з’єднання", "Соединение не использует HTTPS": "З’єднання не використовує HTTPS",
+      "Пароль хранится в виде криптографического хеша · E2E-шифрование не используется": "Пароль зберігається як криптографічний хеш · E2E-шифрування не використовується",
+      "О себе": "Про себе", "Расскажите немного о себе": "Розкажіть трохи про себе", "дней подряд": "днів поспіль",
+      "Задание выполнено": "Завдання виконано", "Обновление": "Оновлення", "Войдите в аккаунт, чтобы увидеть задания": "Увійдіть, щоб побачити завдання",
+      "Выйти из аккаунта?": "Вийти з облікового запису?"
+    },
+    en: {
+      "Ежедневные задания": "Daily tasks", "Новые задания появляются каждые 12 часов.": "New tasks arrive every 12 hours.",
+      "Отправь 3 сообщения": "Send 3 messages", "Поставь 2 реакции": "Add 2 reactions", "Открой профиль друга": "Visit a friend's profile",
+      "Изменить профиль": "Edit profile", "Выйти из аккаунта": "Sign out", "Выйти": "Sign out",
+      "Защищённое HTTPS-соединение": "Secure HTTPS connection", "Соединение не использует HTTPS": "Connection is not using HTTPS",
+      "Пароль хранится в виде криптографического хеша · E2E-шифрование не используется": "Your password is stored as a cryptographic hash · E2E encryption is not used",
+      "О себе": "About", "Расскажите немного о себе": "Tell others about yourself", "дней подряд": "day streak",
+      "Задание выполнено": "Task completed", "Обновление": "Refreshes", "Войдите в аккаунт, чтобы увидеть задания": "Sign in to view tasks",
+      "Выйти из аккаунта?": "Sign out of your account?"
+    },
+    es: {
+      "Ежедневные задания": "Tareas diarias", "Новые задания появляются каждые 12 часов.": "Hay tareas nuevas cada 12 horas.",
+      "Отправь 3 сообщения": "Envía 3 mensajes", "Поставь 2 реакции": "Añade 2 reacciones", "Открой профиль друга": "Visita el perfil de un amigo",
+      "Изменить профиль": "Editar perfil", "Выйти из аккаунта": "Cerrar sesión", "Выйти": "Salir",
+      "Защищённое HTTPS-соединение": "Conexión HTTPS segura", "Соединение не использует HTTPS": "La conexión no usa HTTPS",
+      "Пароль хранится в виде криптографического хеша · E2E-шифрование не используется": "La contraseña se guarda como hash criptográfico · No se usa cifrado E2E",
+      "О себе": "Acerca de", "Расскажите немного о себе": "Cuéntales algo sobre ti", "дней подряд": "días seguidos",
+      "Задание выполнено": "Tarea completada", "Обновление": "Se renueva", "Войдите в аккаунт, чтобы увидеть задания": "Inicia sesión para ver las tareas",
+      "Выйти из аккаунта?": "¿Cerrar sesión?"
+    },
+    de: {
+      "Ежедневные задания": "Tägliche Aufgaben", "Новые задания появляются каждые 12 часов.": "Alle 12 Stunden gibt es neue Aufgaben.",
+      "Отправь 3 сообщения": "Sende 3 Nachrichten", "Поставь 2 реакции": "Vergib 2 Reaktionen", "Открой профиль друга": "Besuche das Profil eines Freundes",
+      "Изменить профиль": "Profil bearbeiten", "Выйти из аккаунта": "Abmelden", "Выйти": "Abmelden",
+      "Защищённое HTTPS-соединение": "Sichere HTTPS-Verbindung", "Соединение не использует HTTPS": "Die Verbindung verwendet kein HTTPS",
+      "Пароль хранится в виде криптографического хеша · E2E-шифрование не используется": "Das Passwort wird kryptografisch gehasht · E2E-Verschlüsselung wird nicht verwendet",
+      "О себе": "Über mich", "Расскажите немного о себе": "Erzähl etwas über dich", "дней подряд": "Tage in Folge",
+      "Задание выполнено": "Aufgabe abgeschlossen", "Обновление": "Erneuert sich", "Войдите в аккаунт, чтобы увидеть задания": "Melde dich an, um Aufgaben zu sehen",
+      "Выйти из аккаунта?": "Möchtest du dich abmelden?"
+    },
+    fr: {
+      "Ежедневные задания": "Missions quotidiennes", "Новые задания появляются каждые 12 часов.": "De nouvelles missions arrivent toutes les 12 heures.",
+      "Отправь 3 сообщения": "Envoyer 3 messages", "Поставь 2 реакции": "Ajouter 2 réactions", "Открой профиль друга": "Visiter le profil d’un ami",
+      "Изменить профиль": "Modifier le profil", "Выйти из аккаунта": "Se déconnecter", "Выйти": "Quitter",
+      "Защищённое HTTPS-соединение": "Connexion HTTPS sécurisée", "Соединение не использует HTTPS": "La connexion n’utilise pas HTTPS",
+      "Пароль хранится в виде криптографического хеша · E2E-шифрование не используется": "Le mot de passe est haché cryptographiquement · Le chiffrement E2E n’est pas utilisé",
+      "О себе": "À propos", "Расскажите немного о себе": "Parlez un peu de vous", "дней подряд": "jours d’affilée",
+      "Задание выполнено": "Mission terminée", "Обновление": "Renouvellement", "Войдите в аккаунт, чтобы увидеть задания": "Connectez-vous pour voir les missions",
+      "Выйти из аккаунта?": "Se déconnecter du compte ?"
+    }
+  };
+  for (const [language, entries] of Object.entries(featureTranslations)) {
+    Object.assign(translations[language], entries);
+  }
   const localeByLanguage = { ru: "ru-RU", uk: "uk-UA", en: "en", es: "es", de: "de", fr: "fr" };
   const chatCountForms = {
     ru: { one: "чат", few: "чата", many: "чатов", other: "чатов" },
@@ -613,6 +668,10 @@
   let floxStarsBalance = "0";
   let dailyClicksToday = 0;
   let dailyClickPending = false;
+  let dailyTasks = [];
+  let dailyTasksRefreshTimer = null;
+  let dailyTasksExpiryTimer = null;
+  let dailyTasksLoadPending = false;
   let avatarBgPending = false;
   let avatarFramePending = false;
   let dailyClickRefreshTimer = null;
@@ -667,6 +726,19 @@
 
   function translateText(value) {
     return translations[currentLanguage]?.[value] || value;
+  }
+
+  function streakLabel(days) {
+    const forms = {
+      ru: { one: "день подряд", few: "дня подряд", many: "дней подряд", other: "дней подряд" },
+      uk: { one: "день поспіль", few: "дні поспіль", many: "днів поспіль", other: "днів поспіль" },
+      en: { one: "day streak", other: "days streak" },
+      es: { one: "día seguido", other: "días seguidos" },
+      de: { one: "Tag in Folge", other: "Tage in Folge" },
+      fr: { one: "jour d’affilée", other: "jours d’affilée" }
+    };
+    const plural = new Intl.PluralRules(localeByLanguage[appSettings.language]).select(days);
+    return forms[appSettings.language][plural] || forms[appSettings.language].other;
   }
 
   function validatePrivacySettings(settings) {
@@ -943,6 +1015,79 @@
     }
   }
 
+  const dailyTaskTitles = {
+    messages: "Отправь 3 сообщения",
+    reactions: "Поставь 2 реакции",
+    profile_visit: "Открой профиль друга"
+  };
+
+  function renderDailyTasks() {
+    const list = document.getElementById("dailyTasksList");
+    const expiry = document.getElementById("dailyTasksExpiry");
+    if (!user) {
+      list.innerHTML = `<div class="daily-task"><span class="daily-task-title">${escapeHTML(translateText("Войдите в аккаунт, чтобы увидеть задания"))}</span></div>`;
+      expiry.textContent = "";
+      return;
+    }
+    list.innerHTML = dailyTasks.map(task => {
+      const title = dailyTaskTitles[task.taskId];
+      if (!title) throw new Error(`Неизвестное ежедневное задание: ${task.taskId}`);
+      const progress = task.completed
+        ? translateText("Задание выполнено")
+        : `${task.progress} / ${task.target}`;
+      return `<div class="daily-task">
+        <span class="daily-task-copy"><span class="daily-task-title">${escapeHTML(translateText(title))}</span><span class="daily-task-progress">${escapeHTML(progress)}</span></span>
+        <span class="daily-task-reward">+${task.reward} ⭐</span>
+      </div>`;
+    }).join("") || '<div class="daily-task"><span class="daily-task-title">Нет активных заданий</span></div>';
+    const nextExpiry = dailyTasks.map(task => Date.parse(task.expiresAt)).filter(Number.isFinite).sort((a, b) => a - b)[0];
+    expiry.textContent = Number.isFinite(nextExpiry)
+      ? `${translateText("Обновление")}: ${new Intl.DateTimeFormat(localeByLanguage[appSettings.language], { hour: "2-digit", minute: "2-digit" }).format(nextExpiry)}`
+      : "";
+  }
+
+  async function loadDailyTasks() {
+    if (!user || dailyTasksLoadPending) return;
+    const accountId = String(user.id);
+    dailyTasksLoadPending = true;
+    try {
+      const result = await api("/api/daily-tasks");
+      if (!Array.isArray(result.tasks) || !/^\d+$/.test(String(result.balance))) {
+        throw new Error("Сервер вернул некорректные ежедневные задания");
+      }
+      if (!user || String(user.id) !== accountId) return;
+      const knownIds = new Set(["messages", "reactions", "profile_visit"]);
+      result.tasks.forEach(task => {
+        if (!knownIds.has(task.taskId) || !Number.isInteger(task.progress) || !Number.isInteger(task.target) ||
+          task.progress < 0 || task.progress > task.target || typeof task.completed !== "boolean" ||
+          !Number.isInteger(task.reward) || !Number.isFinite(Date.parse(task.expiresAt))) {
+          throw new Error("Сервер вернул некорректное ежедневное задание");
+        }
+      });
+      dailyTasks = result.tasks;
+      floxStarsBalance = String(result.balance);
+      renderFloxStarsBalance();
+      renderDailyTasks();
+      clearTimeout(dailyTasksExpiryTimer);
+      const nextExpiry = Math.min(...dailyTasks.map(task => Date.parse(task.expiresAt)));
+      if (Number.isFinite(nextExpiry)) {
+        dailyTasksExpiryTimer = setTimeout(() => {
+          if (user && String(user.id) === accountId) loadDailyTasks().catch(error => showToast(error.message));
+        }, Math.max(1000, nextExpiry - Date.now() + 1000));
+      }
+    } finally {
+      dailyTasksLoadPending = false;
+      if (user && String(user.id) !== accountId) refreshDailyTasksSoon();
+    }
+  }
+
+  function refreshDailyTasksSoon() {
+    clearTimeout(dailyTasksRefreshTimer);
+    dailyTasksRefreshTimer = setTimeout(() => {
+      loadDailyTasks().catch(error => showToast(error.message));
+    }, 350);
+  }
+
   function readSettings() {
     try {
       const parsed = JSON.parse(localStorage.getItem("floxgram-settings") || "{}");
@@ -962,7 +1107,7 @@
         msgBrightnessOther: Number.isInteger(saved.msgBrightnessOther) && saved.msgBrightnessOther >= 50 && saved.msgBrightnessOther <= 150
           ? saved.msgBrightnessOther : defaultSettings.msgBrightnessOther,
         nameColor: /^#[0-9a-f]{6}$/i.test(saved.nameColor || "") ? saved.nameColor : defaultSettings.nameColor,
-        theme: ["light", "dark", "system"].includes(saved.theme) ? saved.theme : defaultSettings.theme,
+        theme: ["light", "dark", "system", "mono"].includes(saved.theme) ? saved.theme : defaultSettings.theme,
         autoCleanup: typeof saved.autoCleanup === "boolean" ? saved.autoCleanup : defaultSettings.autoCleanup,
         cleanupFrequency: ["daily", "weekly"].includes(saved.cleanupFrequency) ? saved.cleanupFrequency : defaultSettings.cleanupFrequency,
         mediaRetention: ["week", "month", "always"].includes(saved.mediaRetention) ? saved.mediaRetention : defaultSettings.mediaRetention,
@@ -1042,9 +1187,11 @@
   }
 
   function applyTheme() {
+    const isMono = appSettings.theme === "mono";
     const isLight = appSettings.theme === "light" ||
       (appSettings.theme === "system" && Boolean(systemThemeQuery?.matches));
     document.body.classList.toggle("light-theme", isLight);
+    document.body.classList.toggle("mono-theme", isMono);
     document.querySelectorAll("[data-theme-choice]").forEach(button => {
       button.setAttribute("aria-pressed", String(button.dataset.themeChoice === appSettings.theme));
     });
@@ -1210,6 +1357,19 @@
     elements.imageButton.hidden = isBotChat;
   }
 
+  function setProfileTab(tab, peer = false) {
+    const tabSelector = peer ? "[data-peer-profile-tab]" : "[data-profile-tab]";
+    const panelSelector = peer ? "[data-peer-profile-panel]" : "[data-profile-panel]";
+    document.querySelectorAll(tabSelector).forEach(button => {
+      const selectedTab = peer ? button.dataset.peerProfileTab : button.dataset.profileTab;
+      button.setAttribute("aria-selected", String(selectedTab === tab));
+    });
+    document.querySelectorAll(panelSelector).forEach(panel => {
+      const panelTab = peer ? panel.dataset.peerProfilePanel : panel.dataset.profilePanel;
+      panel.hidden = panelTab !== tab;
+    });
+  }
+
   function renderProfile() {
     if (!user) return;
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
@@ -1229,6 +1389,10 @@
     const savedStatus = parseUserStatus(user.status);
     document.getElementById("statusEmoji").value = savedStatus.emoji;
     document.getElementById("statusText").value = savedStatus.text;
+    document.getElementById("aboutText").value = user.about || "";
+    document.getElementById("myAboutView").textContent = user.about || "";
+    document.getElementById("myStreakBadge").textContent =
+      `🔥 ${Number(user.streakDays || 0)} ${streakLabel(Number(user.streakDays || 0))}`;
     avatarData = user.avatar || "";
     renderStoryAccess();
     renderFloxProStatus();
@@ -1291,15 +1455,14 @@
 
   function renderPeerStories() {
     const group = storyGroups.find(item => String(item.user.id) === String(selectedPeer?.id));
-    const section = document.getElementById("peerStoriesSection");
+    document.getElementById("peerStoriesSection").hidden = false;
     const container = document.getElementById("peerStoriesList");
-    section.hidden = !group;
     container.innerHTML = group
       ? group.stories.map((story, index) => `
         <button class="profile-story-thumb" type="button" data-story-user="${escapeHTML(group.user.id)}" data-story-index="${index}" aria-label="Открыть историю ${index + 1}">
           <img src="${escapeHTML(story.mediaUrl)}" alt="" loading="lazy">
         </button>`).join("")
-      : "";
+      : '<div class="profile-gifts-empty">Активных историй пока нет</div>';
   }
 
   function openStory(userId, index = 0) {
@@ -1723,6 +1886,7 @@
         message.reactions = result.reactions;
         renderMessages(currentMessages, false);
       }
+      refreshDailyTasksSoon();
     } catch (error) {
       showToast(error.message);
     }
@@ -1939,6 +2103,7 @@
       }
       if (payload.type === "message") {
         updateChatPreview(payload.conversationId, payload.message);
+        if (String(payload.message.senderId) === String(user.id)) refreshDailyTasksSoon();
         if (selectedConversationId === String(payload.conversationId)) {
           if (!currentMessages.some(item => String(item.id) === String(payload.message.id))) {
             currentMessages.push(payload.message);
@@ -2058,7 +2223,10 @@
     editingProfile = false;
     const isLogin = mode === "login";
     document.querySelectorAll(".registration-only").forEach(element => { element.hidden = isLogin; });
+    document.getElementById("myProfileTabs").hidden = true;
+    document.getElementById("myProfileSettingsPanel").hidden = false;
     document.getElementById("myGiftsSection").hidden = true;
+    document.getElementById("myStoriesSection").hidden = true;
     document.getElementById("setupTitle").textContent = isLogin ? "С возвращением" : "Создать аккаунт";
     document.getElementById("setupDescription").textContent = isLogin
       ? "Войдите, чтобы продолжить переписку."
@@ -2076,7 +2244,7 @@
     document.getElementById("largeAvatar").innerHTML = "<span>☃️</span>";
   }
 
-  function openProfileEditor() {
+  function openProfileEditor(initialTab = "settings") {
     editingProfile = true;
     document.querySelectorAll(".registration-only").forEach(element => { element.hidden = false; });
     document.getElementById("setupTitle").textContent = "Ваш профиль";
@@ -2086,17 +2254,24 @@
     document.querySelector(".auth-password").hidden = true;
     document.getElementById("password").required = false;
     document.getElementById("firstName").required = true;
+    document.getElementById("myProfileTabs").hidden = false;
     document.getElementById("myGiftsSection").hidden = false;
     document.getElementById("myStoriesSection").hidden = false;
+    setProfileTab(initialTab);
     renderProfile();
     loadProfileGifts(user.id, "myGiftsList");
     loadStories().catch(error => showToast(error.message));
     elements.overlay.hidden = false;
-    setTimeout(() => document.getElementById("firstName").focus(), 0);
+    setTimeout(() => {
+      if (initialTab === "settings") document.getElementById("firstName").focus();
+      else document.querySelector(`[data-profile-tab="${initialTab}"]`)?.focus();
+    }, 0);
   }
 
   function showAuth(mode = "register") {
     user = null;
+    clearTimeout(dailyTasksRefreshTimer);
+    clearTimeout(dailyTasksExpiryTimer);
     privacySettings = { ...defaultPrivacySettings };
     privacySettingsLoaded = false;
     renderPrivacySettings();
@@ -2109,6 +2284,8 @@
     applySettings();
     storyGroups = [];
     document.getElementById("myStoriesSection").hidden = true;
+    dailyTasks = [];
+    renderDailyTasks();
     document.getElementById("peerStoriesSection").hidden = true;
     renderStories();
     floxStarsBalance = "0";
@@ -2126,6 +2303,8 @@
 
   function applyUser(nextUser) {
     user = nextUser;
+    dailyTasks = [];
+    renderDailyTasks();
     clearInterval(presenceRefreshTimer);
     presenceRefreshTimer = setInterval(() => {
       renderChats();
@@ -2140,6 +2319,7 @@
     loadPrivacySettings().catch(error => showToast(error.message));
     loadFloxStarsBalance().catch(error => showToast(error.message));
     loadDailyClicks().catch(error => showToast(error.message));
+    loadDailyTasks().catch(error => showToast(error.message));
     loadStories().catch(error => showToast(error.message));
     loadChats().then(connectSocket).catch(error => showToast(error.message));
     setComposerEnabled(false);
@@ -2204,6 +2384,7 @@
       payload.firstName = document.getElementById("firstName").value.trim();
       payload.lastName = document.getElementById("lastName").value.trim();
       payload.avatar = avatarData;
+      payload.about = document.getElementById("aboutText").value;
       payload.statusEmoji = document.getElementById("statusEmoji").value;
       payload.statusText = document.getElementById("statusText").value;
     }
@@ -2348,6 +2529,8 @@
     if (currentMessages.length) renderMessages(currentMessages, false);
     renderPinnedMessages();
     if (user) renderFloxProStatus();
+    if (user) renderProfile();
+    renderDailyTasks();
   });
 
   document.getElementById("settingsButton").addEventListener("click", () => {
@@ -2357,8 +2540,12 @@
     document.getElementById("settingsOverlay").hidden = false;
     document.getElementById("closeSettings").focus();
     renderFloxProStatus();
+    document.getElementById("connectionSecurityStatus").textContent = location.protocol === "https:"
+      ? translateText("Защищённое HTTPS-соединение")
+      : translateText("Соединение не использует HTTPS");
     if (user && !privacySettingsLoaded) loadPrivacySettings().catch(error => showToast(error.message));
     if (user) loadDailyClicks().catch(error => showToast(error.message));
+    if (user) loadDailyTasks().catch(error => showToast(error.message));
     else renderDailyClicks();
   });
   document.getElementById("claimDailyClick").addEventListener("click", claimDailyClick);
@@ -2368,6 +2555,10 @@
   });
   document.getElementById("settingsOverlay").addEventListener("click", event => {
     if (event.target.id === "settingsOverlay") document.getElementById("settingsOverlay").hidden = true;
+  });
+  document.getElementById("editProfileFromSettings").addEventListener("click", () => {
+    document.getElementById("settingsOverlay").hidden = true;
+    openProfileEditor("settings");
   });
   document.getElementById("privacyBack").addEventListener("click", () => {
     document.getElementById("privacyDetailView").hidden = true;
@@ -2564,6 +2755,28 @@
     applyTheme();
     saveSettings();
   });
+  document.getElementById("floatingChats").addEventListener("click", event => {
+    document.querySelectorAll(".floating-nav button").forEach(button => button.removeAttribute("aria-current"));
+    event.currentTarget.setAttribute("aria-current", "page");
+    if (selectedConversationId) {
+      selectedConversationId = null;
+      selectedPeer = null;
+      appShell.classList.remove("chat-selected");
+      renderWelcome();
+      setComposerEnabled(false);
+      renderChats();
+    }
+  });
+  document.getElementById("floatingProfile").addEventListener("click", event => {
+    document.querySelectorAll(".floating-nav button").forEach(button => button.removeAttribute("aria-current"));
+    event.currentTarget.setAttribute("aria-current", "page");
+    openProfileEditor("about");
+  });
+  document.getElementById("floatingSettings").addEventListener("click", event => {
+    document.querySelectorAll(".floating-nav button").forEach(button => button.removeAttribute("aria-current"));
+    event.currentTarget.setAttribute("aria-current", "page");
+    document.getElementById("settingsButton").click();
+  });
   document.getElementById("snowToggle").addEventListener("click", event => {
     appSettings.snowEnabled = event.currentTarget.getAttribute("aria-checked") !== "true";
     applySettings();
@@ -2667,7 +2880,11 @@
   });
   document.getElementById("authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "register" : "login"));
   document.getElementById("editProfile").addEventListener("click", openProfileEditor);
-  document.getElementById("profileButton").addEventListener("click", openProfileEditor);
+  document.getElementById("profileButton").addEventListener("click", () => openProfileEditor("about"));
+  document.getElementById("myProfileTabs").addEventListener("click", event => {
+    const button = event.target.closest?.("[data-profile-tab]");
+    if (button) setProfileTab(button.dataset.profileTab);
+  });
   const myGiftsList = document.getElementById("myGiftsList");
   const peerGiftsList = document.getElementById("peerGiftsList");
   [myGiftsList, peerGiftsList].forEach(container => {
@@ -2683,6 +2900,11 @@
     document.getElementById("peerProfileName").textContent = fullName;
     document.getElementById("peerProfileVerified").innerHTML = `${verifiedBadgeMarkup(selectedPeer, true)}${proBadgeMarkup(selectedPeer)}`;
     document.getElementById("peerProfileUsername").textContent = `@${selectedPeer.username}`;
+    document.getElementById("peerProfileAbout").textContent = selectedPeer.about || "";
+    const streakBadge = document.getElementById("peerStreakBadge");
+    streakBadge.textContent =
+      `🔥 ${Number(selectedPeer.streakDays || 0)} ${streakLabel(Number(selectedPeer.streakDays || 0))}`;
+    streakBadge.hidden = false;
     const peerProfileStatus = document.getElementById("peerProfileStatus");
     peerProfileStatus.textContent = selectedPeer.status || "";
     peerProfileStatus.hidden = !selectedPeer.status;
@@ -2694,8 +2916,13 @@
       : "";
     renderPeerStories();
     loadProfileGifts(selectedPeer.id, "peerGiftsList");
+    setProfileTab("about", true);
     document.getElementById("peerProfileOverlay").hidden = false;
     document.getElementById("closePeerProfile").focus();
+    api("/api/daily-tasks/profile-visit", {
+      method: "POST",
+      body: JSON.stringify({ userId: selectedPeer.id })
+    }).then(() => loadDailyTasks()).catch(error => showToast(error.message));
   };
   document.getElementById("contactAvatar").addEventListener("click", openPeerProfile);
   document.getElementById("contactProfileButton").addEventListener("click", openPeerProfile);
@@ -2705,6 +2932,10 @@
   document.getElementById("closePeerProfile").addEventListener("click", closePeerProfile);
   document.getElementById("peerProfileOverlay").addEventListener("click", event => {
     if (event.target.id === "peerProfileOverlay") closePeerProfile();
+  });
+  document.getElementById("peerProfileTabs").addEventListener("click", event => {
+    const button = event.target.closest?.("[data-peer-profile-tab]");
+    if (button) setProfileTab(button.dataset.peerProfileTab, true);
   });
   elements.storiesStrip.addEventListener("click", event => {
     const addStory = event.target.closest?.("[data-add-story]");
@@ -3036,24 +3267,31 @@
     if (button) sendGift(button.dataset.gift, button);
   });
 
-  document.getElementById("logoutButton")?.addEventListener("click", async () => {
+  async function logoutFromAccount() {
+    if (!window.confirm(translateText("Выйти из аккаунта?"))) return;
     try {
       await api("/api/auth/logout", { method: "POST" });
       user = null;
       clearTimeout(dailyClickRefreshTimer);
+      clearTimeout(dailyTasksRefreshTimer);
+      clearTimeout(dailyTasksExpiryTimer);
       clearTimeout(typingTimer);
       clearTimeout(peerTypingTimer);
       clearInterval(presenceRefreshTimer);
       typingTargetId = null;
       dailyClicksToday = 0;
+      dailyTasks = [];
       renderDailyClicks();
+      renderDailyTasks();
       socket?.close();
       socket = null;
       showAuth("login");
     } catch (error) {
       showToast(error.message);
     }
-  });
+  }
+  document.getElementById("logoutButton")?.addEventListener("click", logoutFromAccount);
+  document.getElementById("settingsLogoutButton").addEventListener("click", logoutFromAccount);
 
   elements.fileInput.addEventListener("change", async () => {
     const file = elements.fileInput.files?.[0];

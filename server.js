@@ -20,7 +20,7 @@ const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
 const BOT_USERNAME = "minesweeper_bot";
 const BOT_SEARCH_USERNAMES = new Set([BOT_USERNAME, "minesweeper"]);
-const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, avatar_frame, is_verified, is_bot, collectible_usernames, is_pro, pro_expires_at";
+const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, about, streak_days, last_login_date, avatar, avatar_bg, avatar_frame, is_verified, is_bot, collectible_usernames, is_pro, pro_expires_at";
 const CHAT_SETTINGS_COLUMNS = "msg_color_own, msg_color_other, msg_brightness_own, msg_brightness_other";
 const AUTH_USER_COLUMNS = `${PUBLIC_USER_COLUMNS}, ${CHAT_SETTINGS_COLUMNS}`;
 const PRIVACY_SETTINGS = [
@@ -45,6 +45,11 @@ const FLOXSTARS_GIFTS = new Map([
   ["santa", { starsCost: 60 }],
   ["snowman", { starsCost: 80 }],
   ["reindeer", { starsCost: 90 }]
+]);
+const DAILY_TASKS = new Map([
+  ["messages", { target: 3, reward: 15 }],
+  ["reactions", { target: 2, reward: 10 }],
+  ["profile_visit", { target: 1, reward: 10 }]
 ]);
 const SESSION_COOKIE = "floxgram_session";
 const USERNAME_TAKEN_MESSAGE = "Этот username уже занят";
@@ -89,6 +94,8 @@ function publicUser(row) {
     firstName: row.first_name,
     lastName: row.last_name,
     status: row.status || "",
+    about: row.about || "",
+    streakDays: Number(row.streak_days || 0),
     avatar: row.avatar,
     avatarBg: row.avatar_bg || null,
     avatarFrame: row.avatar_frame || null,
@@ -207,6 +214,7 @@ async function getAuthenticatedUser(request) {
     .lte("pro_expires_at", new Date().toISOString());
   if (expiryError) throw expiryError;
 
+  await recordUserActivity(session.user_id);
   const { data: user, error: userError } = await supabase
     .from("users")
     .select(AUTH_USER_COLUMNS)
@@ -214,15 +222,11 @@ async function getAuthenticatedUser(request) {
     .maybeSingle();
   if (userError) throw userError;
   if (!user) throw new HttpError(401, "Сессия истекла, войдите снова");
-  await recordUserActivity(session.user_id);
   return authenticatedUser(user);
 }
 
 async function recordUserActivity(userId) {
-  const { error } = await supabase
-    .from("users")
-    .update({ last_seen_at: new Date().toISOString() })
-    .eq("id", userId);
+  const { error } = await supabase.rpc("record_user_activity", { p_user_id: userId });
   if (error) throw error;
 }
 
@@ -271,6 +275,7 @@ function validateProfile(input, includePassword = false) {
   const username = normalizeUsername(typeof input.username === "string" ? input.username : "");
   const statusEmoji = input.statusEmoji === undefined ? "" : input.statusEmoji;
   const statusText = typeof input.statusText === "string" ? input.statusText.trim() : "";
+  const about = typeof input.about === "string" ? input.about.trim() : "";
   const avatar = input.avatar === "" || input.avatar == null ? null : input.avatar;
   if (!firstName || firstName.length > 40 || lastName.length > 40) {
     throw new HttpError(400, "Имя обязательно, максимум 40 символов");
@@ -284,6 +289,9 @@ function validateProfile(input, includePassword = false) {
   }
   if ((input.statusText !== undefined && typeof input.statusText !== "string") || Array.from(statusText).length > 30) {
     throw new HttpError(400, "Текст статуса должен содержать не более 30 символов");
+  }
+  if ((input.about !== undefined && typeof input.about !== "string") || Array.from(about).length > 200) {
+    throw new HttpError(400, "Информация «О себе» должна содержать не более 200 символов");
   }
   const status = input.statusEmoji === undefined && input.statusText === undefined
     ? undefined
@@ -300,7 +308,7 @@ function validateProfile(input, includePassword = false) {
       throw new HttpError(400, "Пароль должен содержать от 8 до 128 байт");
     }
   }
-  return { firstName, lastName, username, avatar, status };
+  return { firstName, lastName, username, avatar, status, about };
 }
 
 async function ensureUsernameAvailable(username, excludingUserId) {
@@ -325,6 +333,13 @@ async function createSession(response, userId) {
   });
   if (error) throw error;
   setSessionCookie(response, token);
+  const { data: user, error: userError } = await supabase
+    .from("users")
+    .select(AUTH_USER_COLUMNS)
+    .eq("id", userId)
+    .single();
+  if (userError) throw userError;
+  return authenticatedUser(user);
 }
 
 function sendJson(response, status, value) {
@@ -344,6 +359,8 @@ function safeUserQuery(row) {
     firstName: row.first_name,
     lastName: row.last_name,
     status: row.status || "",
+    about: row.about || "",
+    streakDays: Number(row.streak_days || 0),
     avatar: row.avatar,
     avatarBg: row.avatar_bg || null,
     avatarFrame: row.avatar_frame || null,
@@ -557,6 +574,7 @@ async function handleApi(request, response, url) {
           first_name: profile.firstName,
           last_name: profile.lastName,
           status: profile.status || "",
+          about: profile.about,
           avatar: profile.avatar,
           password_salt: salt,
           password_hash: passwordHash.toString("hex")
@@ -569,8 +587,8 @@ async function handleApi(request, response, url) {
       if (error.code === "23505") throw new HttpError(409, USERNAME_TAKEN_MESSAGE);
       throw error;
     }
-    await createSession(response, data.id);
-    return sendJson(response, 201, { user: authenticatedUser(data) });
+    const signedInUser = await createSession(response, data.id);
+    return sendJson(response, 201, { user: signedInUser });
   }
 
   if (method === "POST" && route === "/api/auth/login") {
@@ -591,8 +609,8 @@ async function handleApi(request, response, url) {
     if (expected.length !== candidate.length || !crypto.timingSafeEqual(expected, candidate)) {
       throw new HttpError(401, "Неверный username или пароль");
     }
-    await createSession(response, row.id);
-    return sendJson(response, 200, { user: authenticatedUser(row) });
+    const signedInUser = await createSession(response, row.id);
+    return sendJson(response, 200, { user: signedInUser });
   }
 
   if (method === "POST" && route === "/api/auth/logout") {
@@ -807,6 +825,56 @@ async function handleApi(request, response, url) {
     return sendJson(response, 200, { clicksToday: Number(data), limit: 100 });
   }
 
+  if (method === "GET" && route === "/api/daily-tasks") {
+    const [tasksResult, balanceResult] = await Promise.all([
+      supabase.rpc("ensure_daily_tasks", { p_user_id: user.id }),
+      supabase.from("floxstars").select("balance").eq("user_id", user.id).single()
+    ]);
+    if (tasksResult.error) throw tasksResult.error;
+    if (balanceResult.error) throw balanceResult.error;
+    if (!Array.isArray(tasksResult.data)) throw new Error("Daily task lookup returned no task list");
+    return sendJson(response, 200, {
+      tasks: tasksResult.data.map(task => {
+        const definition = DAILY_TASKS.get(task.task_id);
+        if (!definition) throw new Error(`Unknown daily task ${task.task_id}`);
+        return {
+          taskId: task.task_id,
+          progress: task.progress,
+          completed: task.completed,
+          expiresAt: task.expires_at,
+          target: definition.target,
+          reward: definition.reward
+        };
+      }),
+      balance: String(balanceResult.data.balance)
+    });
+  }
+
+  if (method === "POST" && route === "/api/daily-tasks/profile-visit") {
+    const input = await readJson(request);
+    const targetId = String(input.userId || "");
+    if (!/^\d{1,19}$/.test(targetId) || BigInt(targetId) > 9_223_372_036_854_775_807n ||
+      BigInt(targetId).toString() === user.id) {
+      throw new HttpError(400, "Выберите профиль другого пользователя");
+    }
+    const { data: target, error: targetError } = await supabase
+      .from("users")
+      .select("id")
+      .eq("id", BigInt(targetId).toString())
+      .maybeSingle();
+    if (targetError) throw targetError;
+    if (!target) throw new HttpError(404, "Пользователь не найден");
+    const { data: progressResult, error } = await supabase.rpc("record_daily_task_progress", {
+      p_user_id: user.id,
+      p_task_id: "profile_visit"
+    });
+    if (error) throw error;
+    if (!Array.isArray(progressResult) || progressResult.length !== 1) {
+      throw new Error("Daily task progress update returned no result");
+    }
+    return sendJson(response, 200, { ok: true });
+  }
+
   if (method === "POST" && route === "/api/daily-clicks/claim") {
     const { data, error } = await supabase.rpc("claim_daily_click", { p_user_id: user.id });
     if (error) throw error;
@@ -984,6 +1052,7 @@ async function handleApi(request, response, url) {
           first_name: profile.firstName,
           last_name: profile.lastName,
           ...(profile.status !== undefined ? { status: profile.status } : {}),
+          ...(input.about !== undefined ? { about: profile.about } : {}),
           avatar: profile.avatar
         })
         .eq("id", user.id)
@@ -1773,7 +1842,7 @@ async function start() {
   let schemaError;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const schemaResults = await Promise.all(
-      ["users", "user_privacy_settings", "sessions", "conversations", "messages", "pinned_messages", "reactions", "floxstars", "daily_clicks", "gifts", "stories", "bot_games", "conversation_last_messages"]
+      ["users", "user_privacy_settings", "sessions", "conversations", "messages", "pinned_messages", "reactions", "floxstars", "daily_clicks", "daily_tasks", "gifts", "stories", "bot_games", "conversation_last_messages"]
         .map(table => supabase.from(table).select("*").limit(0))
     );
     schemaError = schemaResults.find(result => result.error)?.error;

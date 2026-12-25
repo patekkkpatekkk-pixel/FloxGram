@@ -19,6 +19,7 @@ const MAX_STORY_BODY_BYTES = Math.ceil(MAX_STORY_IMAGE_BYTES * 4 / 3) + 4096;
 const MAX_IMAGE_DATA_LENGTH = 800_000;
 const MAX_MESSAGE_BYTES = 900_000;
 const BOT_USERNAME = "minesweeper_bot";
+const BOT_SEARCH_USERNAMES = new Set([BOT_USERNAME, "minesweeper"]);
 const PUBLIC_USER_COLUMNS = "id, username, first_name, last_name, status, avatar, avatar_bg, avatar_frame, is_verified, is_bot, collectible_usernames, is_pro, pro_expires_at";
 const CHAT_SETTINGS_COLUMNS = "msg_color_own, msg_color_other, msg_brightness_own, msg_brightness_other";
 const AUTH_USER_COLUMNS = `${PUBLIC_USER_COLUMNS}, ${CHAT_SETTINGS_COLUMNS}`;
@@ -1005,7 +1006,7 @@ async function handleApi(request, response, url) {
   if (method === "GET" && route === "/api/users") {
     const query = normalizeUsername(url.searchParams.get("q") || "");
     if (!/^[a-z0-9_]{2,24}$/.test(query)) return sendJson(response, 200, { users: [] });
-    if (query === BOT_USERNAME) {
+    if (BOT_SEARCH_USERNAMES.has(query)) {
       const users = minesweeperBot && minesweeperBot.id !== user.id ? [minesweeperBot] : [];
       return sendJson(response, 200, { users });
     }

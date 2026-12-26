@@ -539,11 +539,17 @@ CREATE TABLE IF NOT EXISTS public.gifts (
   recipient_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
   gift_type VARCHAR(24) NOT NULL,
   stars_cost INTEGER NOT NULL,
+  gift_message TEXT NOT NULL DEFAULT '',
+  is_anonymous BOOLEAN NOT NULL DEFAULT false,
+  request_id UUID,
   is_visible BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CHECK (sender_id <> recipient_id)
 );
 ALTER TABLE public.gifts
+  ADD COLUMN IF NOT EXISTS gift_message TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS is_anonymous BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS request_id UUID,
   ADD COLUMN IF NOT EXISTS is_visible BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE public.gifts DROP CONSTRAINT IF EXISTS gifts_check1;
 ALTER TABLE public.gifts DROP CONSTRAINT IF EXISTS gifts_type_cost_check;
@@ -555,6 +561,9 @@ ALTER TABLE public.gifts
     )
   ) NOT VALID;
 CREATE INDEX IF NOT EXISTS gifts_recipient_idx ON public.gifts (recipient_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS gifts_sender_request_idx
+  ON public.gifts (sender_id, request_id)
+  WHERE request_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.stories (
   id BIGSERIAL PRIMARY KEY,
@@ -581,7 +590,10 @@ CREATE OR REPLACE FUNCTION public.send_floxstars_gift(
   p_sender_id BIGINT,
   p_recipient_id BIGINT,
   p_gift_type TEXT,
-  p_stars_cost INTEGER
+  p_stars_cost INTEGER,
+  p_message TEXT,
+  p_hide_sender BOOLEAN,
+  p_request_id UUID
 )
 RETURNS TABLE (
   gift_id BIGINT,
@@ -600,6 +612,11 @@ DECLARE
   new_message_id BIGINT;
   new_created_at TIMESTAMPTZ;
   new_balance BIGINT;
+  existing_recipient_id BIGINT;
+  existing_gift_type TEXT;
+  existing_stars_cost INTEGER;
+  existing_message TEXT;
+  existing_is_anonymous BOOLEAN;
 BEGIN
   IF p_sender_id = p_recipient_id THEN
     RAISE EXCEPTION 'CANNOT_GIFT_SELF' USING ERRCODE = 'P0001';
@@ -612,6 +629,38 @@ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.users WHERE id = p_recipient_id) THEN
     RAISE EXCEPTION 'RECIPIENT_NOT_FOUND' USING ERRCODE = 'P0001';
+  END IF;
+  IF p_request_id IS NULL OR char_length(COALESCE(p_message, '')) > 500 THEN
+    RAISE EXCEPTION 'INVALID_GIFT_REQUEST' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT floxstars.balance INTO new_balance
+  FROM public.floxstars AS floxstars
+  WHERE floxstars.user_id = p_sender_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'INSUFFICIENT_FLOXSTARS' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT gifts.id, gifts.recipient_id, gifts.gift_type, gifts.stars_cost,
+         gifts.gift_message, gifts.is_anonymous, gifts.created_at
+  INTO new_gift_id, existing_recipient_id, existing_gift_type, existing_stars_cost,
+       existing_message, existing_is_anonymous, new_created_at
+  FROM public.gifts AS gifts
+  WHERE gifts.sender_id = p_sender_id AND gifts.request_id = p_request_id;
+  IF FOUND THEN
+    IF existing_recipient_id <> p_recipient_id
+      OR existing_gift_type <> p_gift_type
+      OR existing_stars_cost <> p_stars_cost
+      OR existing_message <> COALESCE(p_message, '')
+      OR existing_is_anonymous <> COALESCE(p_hide_sender, false) THEN
+      RAISE EXCEPTION 'GIFT_REQUEST_ID_CONFLICT' USING ERRCODE = 'P0001';
+    END IF;
+    SELECT messages.conversation_id, messages.id INTO new_conversation_id, new_message_id
+    FROM public.messages AS messages
+    WHERE messages.kind = 'gift' AND messages.body::jsonb ->> 'giftId' = new_gift_id::TEXT;
+    RETURN QUERY SELECT new_gift_id, new_conversation_id, new_message_id, new_created_at, new_balance;
+    RETURN;
   END IF;
 
   UPDATE public.floxstars
@@ -627,8 +676,13 @@ BEGIN
   ON CONFLICT (member_a, member_b) DO UPDATE SET member_a = EXCLUDED.member_a
   RETURNING id INTO new_conversation_id;
 
-  INSERT INTO public.gifts (sender_id, recipient_id, gift_type, stars_cost)
-  VALUES (p_sender_id, p_recipient_id, p_gift_type, p_stars_cost)
+  INSERT INTO public.gifts (
+    sender_id, recipient_id, gift_type, stars_cost, gift_message, is_anonymous, request_id
+  )
+  VALUES (
+    p_sender_id, p_recipient_id, p_gift_type, p_stars_cost, COALESCE(p_message, ''),
+    COALESCE(p_hide_sender, false), p_request_id
+  )
   RETURNING id, gifts.created_at INTO new_gift_id, new_created_at;
 
   INSERT INTO public.messages (conversation_id, sender_id, kind, body, created_at)
@@ -636,7 +690,13 @@ BEGIN
     new_conversation_id,
     p_sender_id,
     'gift',
-    jsonb_build_object('giftId', new_gift_id, 'giftType', p_gift_type, 'starsCost', p_stars_cost)::TEXT,
+    jsonb_build_object(
+      'giftId', new_gift_id,
+      'giftType', p_gift_type,
+      'starsCost', p_stars_cost,
+      'message', COALESCE(p_message, ''),
+      'isAnonymous', COALESCE(p_hide_sender, false)
+    )::TEXT,
     new_created_at
   )
   RETURNING id INTO new_message_id;
@@ -645,8 +705,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.send_floxstars_gift(BIGINT, BIGINT, TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.send_floxstars_gift(BIGINT, BIGINT, TEXT, INTEGER) TO service_role;
+REVOKE ALL ON FUNCTION public.send_floxstars_gift(BIGINT, BIGINT, TEXT, INTEGER, TEXT, BOOLEAN, UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.send_floxstars_gift(BIGINT, BIGINT, TEXT, INTEGER, TEXT, BOOLEAN, UUID) TO service_role;
 
 CREATE OR REPLACE VIEW public.conversation_last_messages WITH (security_invoker = true) AS
 SELECT DISTINCT ON (conversation_id) conversation_id, body, kind, created_at

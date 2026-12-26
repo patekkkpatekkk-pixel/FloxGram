@@ -911,28 +911,50 @@ async function handleApi(request, response, url) {
     const input = await readJson(request);
     const recipientInput = String(input.recipientId || "");
     const giftType = String(input.giftType || "");
+    const giftMessage = typeof input.message === "string" ? input.message.trim() : "";
+    const hideSender = input.hideSender === undefined ? false : input.hideSender;
+    const requestId = String(input.requestId || "");
     const gift = FLOXSTARS_GIFTS.get(giftType);
     if (!/^\d{1,19}$/.test(recipientInput) || BigInt(recipientInput) > 9_223_372_036_854_775_807n) {
       throw new HttpError(400, "Выберите получателя подарка");
     }
     const recipientId = BigInt(recipientInput).toString();
     if (!gift) throw new HttpError(400, "Неизвестный подарок");
+    if (input.message !== undefined && typeof input.message !== "string") {
+      throw new HttpError(400, "Некорректное сообщение к подарку");
+    }
+    if (giftMessage.length > 500) {
+      throw new HttpError(400, "Сообщение к подарку должно быть не длиннее 500 символов");
+    }
+    if (typeof hideSender !== "boolean") throw new HttpError(400, "Некорректная настройка анонимности");
+    if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(requestId)) {
+      throw new HttpError(400, "Некорректный идентификатор отправки");
+    }
 
     const { data, error } = await supabase.rpc("send_floxstars_gift", {
       p_sender_id: user.id,
       p_recipient_id: recipientId,
       p_gift_type: giftType,
-      p_stars_cost: gift.starsCost
+      p_stars_cost: gift.starsCost,
+      p_message: giftMessage,
+      p_hide_sender: hideSender,
+      p_request_id: requestId
     });
     if (error) {
       if (error.message.includes("INSUFFICIENT_FLOXSTARS")) {
-        throw new HttpError(400, "Недостаточно FloxStars для этого подарка");
+        throw new HttpError(400, "Недостаточно floxstars");
       }
       if (error.message.includes("CANNOT_GIFT_SELF")) {
         throw new HttpError(400, "Нельзя отправить подарок себе");
       }
       if (error.message.includes("RECIPIENT_NOT_FOUND")) {
         throw new HttpError(404, "Получатель не найден");
+      }
+      if (error.message.includes("GIFT_REQUEST_ID_CONFLICT")) {
+        throw new HttpError(409, "Этот подарок уже отправлен с другими данными");
+      }
+      if (error.message.includes("INVALID_GIFT_REQUEST")) {
+        throw new HttpError(400, "Некорректные данные подарка");
       }
       if (error.message.includes("INVALID_GIFT")) throw new HttpError(400, "Неизвестный подарок");
       throw error;
@@ -947,7 +969,9 @@ async function handleApi(request, response, url) {
       body: JSON.stringify({
         giftId: String(result.gift_id),
         giftType,
-        starsCost: gift.starsCost
+        starsCost: gift.starsCost,
+        message: giftMessage,
+        isAnonymous: hideSender
       }),
       createdAt: result.created_at
     };
@@ -959,7 +983,12 @@ async function handleApi(request, response, url) {
     for (const userId of [user.id, recipientId]) {
       for (const socket of activeSockets.get(userId) || []) sendSocketJson(socket, notification);
     }
-    return sendJson(response, 201, { balance: String(result.balance), giftId: String(result.gift_id) });
+    return sendJson(response, 201, {
+      balance: String(result.balance),
+      giftId: String(result.gift_id),
+      conversationId: String(result.conversation_id),
+      message
+    });
   }
 
   const profileGiftsMatch = route.match(/^\/api\/users\/(\d+)\/gifts$/);
@@ -978,14 +1007,14 @@ async function handleApi(request, response, url) {
 
     let giftsQuery = supabase
       .from("gifts")
-      .select("id, sender_id, gift_type, stars_cost, is_visible, created_at")
+      .select("id, sender_id, gift_type, stars_cost, gift_message, is_anonymous, is_visible, created_at")
       .eq("recipient_id", recipientId)
       .order("created_at", { ascending: false });
     if (recipientId !== user.id) giftsQuery = giftsQuery.eq("is_visible", true);
     const { data: gifts, error: giftsError } = await giftsQuery;
     if (giftsError) throw giftsError;
 
-    const senderIds = [...new Set(gifts.map(gift => String(gift.sender_id)))];
+    const senderIds = [...new Set(gifts.filter(gift => !gift.is_anonymous).map(gift => String(gift.sender_id)))];
     let sendersById = new Map();
     if (senderIds.length > 0) {
       const { data: senders, error: sendersError } = await supabase
@@ -997,19 +1026,21 @@ async function handleApi(request, response, url) {
     }
     return sendJson(response, 200, {
       gifts: gifts.map(gift => {
-        const sender = sendersById.get(String(gift.sender_id));
-        if (!sender) throw new Error("Gift sender not found");
+        const sender = gift.is_anonymous ? null : sendersById.get(String(gift.sender_id));
+        if (!gift.is_anonymous && !sender) throw new Error("Gift sender not found");
         return {
           id: String(gift.id),
           giftType: gift.gift_type,
           starsCost: gift.stars_cost,
+          message: gift.gift_message,
+          isAnonymous: gift.is_anonymous,
           isVisible: gift.is_visible,
           createdAt: gift.created_at,
-          sender: {
+          sender: sender ? {
             firstName: sender.first_name,
             lastName: sender.last_name,
             username: sender.username
-          }
+          } : null
         };
       })
     });

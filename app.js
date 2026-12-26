@@ -679,6 +679,7 @@
     imageButton: document.getElementById("imageButton"),
     stickerPanel: document.getElementById("stickerPanel"),
     giftPanel: document.getElementById("giftPanel"),
+    giftDetailOverlay: document.getElementById("giftDetailOverlay"),
     messageInput: document.getElementById("messageInput"),
     forwardOverlay: document.getElementById("forwardOverlay"),
     forwardSearch: document.getElementById("forwardSearch"),
@@ -711,6 +712,57 @@
   let forwardSearchRequest = 0;
   let forwardPeopleById = new Map();
   let floxStarsBalance = "0";
+  let giftDetailState = null;
+  const giftTranslations = {
+    uk: {
+      "Подарок": "Подарунок", "Подарок для": "Подарунок для", "Сообщение к подарку": "Повідомлення до подарунка",
+      "Например: «С наступающим!»": "Наприклад: «З прийдешнім!»", "Скрыть моё имя": "Приховати моє ім’я",
+      "Посмотреть": "Переглянути", "Отправить подарок за": "Надіслати подарунок за",
+      "Отправляем подарок…": "Надсилаємо подарунок…", "Недостаточно floxstars": "Недостатньо floxstars",
+      "Анонимный подарок": "Анонімний подарунок", "Анонимный отправитель": "Анонімний відправник",
+      "Вы подарили": "Ви подарували", "Вам подарили": "Вам подарували", "От": "Від",
+      "Закрыть окно подарка": "Закрити вікно подарунка"
+    },
+    en: {
+      "Подарок": "Gift", "Подарок для": "Gift for", "Сообщение к подарку": "Gift message",
+      "Например: «С наступающим!»": "For example: “Happy New Year!”", "Скрыть моё имя": "Hide my name",
+      "Посмотреть": "View", "Отправить подарок за": "Send gift for",
+      "Отправляем подарок…": "Sending gift…", "Недостаточно floxstars": "Not enough floxstars",
+      "Анонимный подарок": "Anonymous gift", "Анонимный отправитель": "Anonymous sender",
+      "Вы подарили": "You sent a gift", "Вам подарили": "You received a gift", "От": "From",
+      "Закрыть окно подарка": "Close gift window"
+    },
+    es: {
+      "Подарок": "Regalo", "Подарок для": "Regalo para", "Сообщение к подарку": "Mensaje del regalo",
+      "Например: «С наступающим!»": "Por ejemplo: «¡Feliz Año Nuevo!»", "Скрыть моё имя": "Ocultar mi nombre",
+      "Посмотреть": "Ver", "Отправить подарок за": "Enviar regalo por",
+      "Отправляем подарок…": "Enviando regalo…", "Недостаточно floxstars": "No tienes suficientes floxstars",
+      "Анонимный подарок": "Regalo anónimo", "Анонимный отправитель": "Remitente anónimo",
+      "Вы подарили": "Enviaste un regalo", "Вам подарили": "Recibiste un regalo", "От": "De",
+      "Закрыть окно подарка": "Cerrar la ventana del regalo"
+    },
+    de: {
+      "Подарок": "Geschenk", "Подарок для": "Geschenk für", "Сообщение к подарку": "Nachricht zum Geschenk",
+      "Например: «С наступающим!»": "Zum Beispiel: „Frohes neues Jahr!“", "Скрыть моё имя": "Meinen Namen verbergen",
+      "Посмотреть": "Ansehen", "Отправить подарок за": "Geschenk senden für",
+      "Отправляем подарок…": "Geschenk wird gesendet…", "Недостаточно floxstars": "Nicht genug floxstars",
+      "Анонимный подарок": "Anonymes Geschenk", "Анонимный отправитель": "Anonymer Absender",
+      "Вы подарили": "Du hast ein Geschenk gesendet", "Вам подарили": "Du hast ein Geschenk erhalten", "От": "Von",
+      "Закрыть окно подарка": "Geschenkfenster schließen"
+    },
+    fr: {
+      "Подарок": "Cadeau", "Подарок для": "Cadeau pour", "Сообщение к подарку": "Message du cadeau",
+      "Например: «С наступающим!»": "Par exemple : « Bonne année ! »", "Скрыть моё имя": "Masquer mon nom",
+      "Посмотреть": "Voir", "Отправить подарок за": "Envoyer le cadeau pour",
+      "Отправляем подарок…": "Envoi du cadeau…", "Недостаточно floxstars": "Pas assez de floxstars",
+      "Анонимный подарок": "Cadeau anonyme", "Анонимный отправитель": "Expéditeur anonyme",
+      "Вы подарили": "Vous avez offert un cadeau", "Вам подарили": "Vous avez reçu un cadeau", "От": "De",
+      "Закрыть окно подарка": "Fermer la fenêtre du cadeau"
+    }
+  };
+  for (const [language, entries] of Object.entries(giftTranslations)) {
+    Object.assign(translations[language], entries);
+  }
   let dailyClicksToday = 0;
   let dailyClickPending = false;
   let dailyTasks = [];
@@ -1599,13 +1651,16 @@
 
   function renderGiftList(container, gifts, isOwner) {
     container.innerHTML = gifts.map(gift => {
-      const senderName = [gift.sender.firstName, gift.sender.lastName].filter(Boolean).join(" ");
+      const senderName = gift.isAnonymous
+        ? translateText("Анонимный отправитель")
+        : [gift.sender.firstName, gift.sender.lastName].filter(Boolean).join(" ");
       return `
         <article class="profile-gift${gift.isVisible ? "" : " hidden-gift"}">
           ${giftIcon(floxStarsGifts.find(item => item.type === gift.giftType), "profile-gift-emoji")}
           <span class="profile-gift-copy">
-            <span class="profile-gift-sender">От ${escapeHTML(senderName)} · @${escapeHTML(gift.sender.username)}</span>
+            <span class="profile-gift-sender">${gift.isAnonymous ? escapeHTML(senderName) : `${escapeHTML(translateText("От"))} ${escapeHTML(senderName)} · @${escapeHTML(gift.sender.username)}`}</span>
             <span class="profile-gift-meta">${escapeHTML(giftName(gift.giftType))} · ${escapeHTML(formatGiftDate(gift.createdAt))} · ${escapeHTML(gift.starsCost)} ⭐ FloxStars${gift.isVisible ? "" : " · Скрыт"}</span>
+            ${gift.message ? `<span class="profile-gift-meta">${escapeHTML(gift.message)}</span>` : ""}
           </span>
           ${isOwner ? `<button class="profile-gift-visibility" type="button" data-gift-visibility="${escapeHTML(gift.id)}" data-visible="${gift.isVisible}">${gift.isVisible ? "Скрыть" : "Показать"}</button>` : ""}
         </article>`;
@@ -1793,9 +1848,10 @@
       const mine = String(message.senderId) === String(user.id);
       const image = message.kind === "image" ? safeMessageImage(message.body) : "";
       const gift = message.kind === "gift" ? parseGift(message.body) : null;
+      const anonymousGift = Boolean(gift?.isAnonymous && !mine);
       const content = message.kind === "gift"
         ? gift
-          ? `<div class="bubble gift-bubble">${giftIcon(gift, "gift-card-emoji")}<span class="gift-card-copy"><span class="gift-card-title">${mine ? "Вы подарили" : "Вам подарили"}: ${escapeHTML(gift.name)}</span>${gift.subtitle ? `<span class="gift-card-subtitle">${escapeHTML(gift.subtitle)}</span>` : ""}<span class="gift-card-cost">${gift.starsCost} ⭐ FloxStars</span></span></div>`
+          ? `<div class="bubble gift-bubble">${giftIcon(gift, "gift-card-emoji")}<span class="gift-card-copy"><span class="gift-card-title">${escapeHTML(translateText(mine ? "Вы подарили" : gift.isAnonymous ? "Анонимный подарок" : "Вам подарили"))}: ${escapeHTML(gift.name)}</span>${gift.subtitle ? `<span class="gift-card-subtitle">${escapeHTML(gift.subtitle)}</span>` : ""}<span class="gift-card-cost">${gift.starsCost} ⭐ floxstars</span>${gift.message ? `<span class="gift-card-message">${escapeHTML(gift.message)}</span>` : ""}</span></div>`
           : `<div class="bubble gift-bubble">🎁 Подарок</div>`
         : message.kind === "sticker"
         ? `<div class="bubble sticker-bubble">${escapeHTML(message.body)}</div>`
@@ -2011,7 +2067,15 @@
   function parseGift(body) {
     try {
       const value = JSON.parse(body);
-      return floxStarsGifts.find(gift => gift.type === value.giftType && gift.starsCost === value.starsCost) || null;
+      const gift = floxStarsGifts.find(item => item.type === value.giftType && item.starsCost === value.starsCost);
+      return gift
+        ? {
+          ...gift,
+          giftId: String(value.giftId || ""),
+          message: typeof value.message === "string" ? value.message : "",
+          isAnonymous: value.isAnonymous === true
+        }
+        : null;
     } catch {
       return null;
     }
@@ -2020,6 +2084,7 @@
   async function selectChat(conversationId) {
     const chat = chats.find(item => String(item.conversationId) === String(conversationId));
     if (!chat) return;
+    closeGiftDetail();
     stopTyping();
     clearTimeout(peerTypingTimer);
     chat.isTyping = false;
@@ -3307,33 +3372,108 @@
       ? [selectedPeer.firstName, selectedPeer.lastName].filter(Boolean).join(" ")
       : "собеседнику";
     elements.giftPanel.innerHTML = `
-      <div class="gift-panel-heading"><span>Подарок для ${escapeHTML(recipient)}</span><span class="gift-panel-balance" id="giftPanelBalance">${escapeHTML(floxStarsBalance)} ⭐</span></div>
+      <div class="gift-panel-heading"><span>${escapeHTML(translateText("Подарок для"))} ${escapeHTML(recipient)}</span><span class="gift-panel-balance" id="giftPanelBalance">${escapeHTML(floxStarsBalance)} ⭐</span></div>
       ${floxStarsGifts.map(gift => `
-        <button class="gift-option" type="button" data-gift="${gift.type}"${Number(floxStarsBalance) < gift.starsCost ? " disabled" : ""}>
+        <button class="gift-option" type="button" data-gift="${gift.type}">
           ${giftIcon(gift, "gift-option-emoji")}
           <span class="gift-option-copy"><span>${escapeHTML(gift.name)}</span>${gift.subtitle ? `<span class="gift-option-subtitle">${escapeHTML(gift.subtitle)}</span>` : ""}${gift.description ? `<span class="gift-option-subtitle">${escapeHTML(gift.description)}</span>` : ""}<span class="gift-option-cost">${gift.starsCost} ⭐</span></span>
         </button>
       `).join("")}`;
   }
 
-  async function sendGift(giftType, button) {
+  function renderGiftDetail() {
+    if (!giftDetailState) return;
+    const { gift, recipient } = giftDetailState;
+    document.getElementById("giftDetailRecipient").textContent =
+      `${translateText("Подарок для")} ${[recipient.firstName, recipient.lastName].filter(Boolean).join(" ") || recipient.username}`;
+    document.getElementById("giftDetailPreview").innerHTML = giftIcon(gift, "gift-detail-preview-emoji");
+    document.getElementById("giftDetailName").textContent = gift.name;
+    document.getElementById("giftDetailPrice").textContent = `${gift.starsCost} ${translateText("floxstars")}`;
+    document.getElementById("giftDetailStatus").textContent = "";
+    document.getElementById("sendGiftButton").textContent = `${translateText("Отправить подарок за")} ${gift.starsCost} ${translateText("floxstars")}`;
+    document.getElementById("giftDetailMessage").value = "";
+    const hideSenderSwitch = document.getElementById("giftDetailHideSender");
+    hideSenderSwitch.checked = false;
+    hideSenderSwitch.setAttribute("aria-checked", "false");
+    const previousGift = currentMessages.find(message =>
+      String(message.senderId) === String(user.id) && parseGift(message.body)?.type === gift.type
+    );
+    const viewButton = document.getElementById("viewSentGift");
+    viewButton.hidden = !previousGift;
+    viewButton.dataset.messageId = previousGift ? String(previousGift.id) : "";
+  }
+
+  function openGiftDetail(giftType) {
     const gift = floxStarsGifts.find(item => item.type === giftType);
-    const peer = selectedPeer;
-    if (!gift || !peer) return;
-    elements.giftPanel.querySelectorAll(".gift-option").forEach(option => { option.disabled = true; });
+    if (!gift || !selectedPeer) return;
+    const requestId = crypto.randomUUID?.();
+    if (!requestId) {
+      showToast("Браузер не поддерживает безопасную отправку подарков");
+      return;
+    }
+    giftDetailState = { gift, recipient: selectedPeer, requestId, pending: false };
+    renderGiftDetail();
+    elements.giftDetailOverlay.hidden = false;
+    document.getElementById("sendGiftButton").focus();
+  }
+
+  function closeGiftDetail() {
+    if (giftDetailState?.pending) return;
+    elements.giftDetailOverlay.hidden = true;
+    giftDetailState = null;
+  }
+
+  async function sendGift() {
+    const detail = giftDetailState;
+    if (!detail || detail.pending) return;
+    if (BigInt(floxStarsBalance) < BigInt(detail.gift.starsCost)) {
+      document.getElementById("giftDetailStatus").textContent = translateText("Недостаточно floxstars");
+      showToast("Недостаточно floxstars");
+      return;
+    }
+
+    const sendButton = document.getElementById("sendGiftButton");
+    const closeButton = document.getElementById("closeGiftDetail");
+    const messageInput = document.getElementById("giftDetailMessage");
+    const hideSender = document.getElementById("giftDetailHideSender").checked;
+    detail.pending = true;
+    sendButton.disabled = true;
+    sendButton.textContent = translateText("Отправляем подарок…");
+    closeButton.disabled = true;
     try {
       const result = await api("/api/gifts", {
         method: "POST",
-        body: JSON.stringify({ recipientId: peer.id, giftType })
+        body: JSON.stringify({
+          recipientId: detail.recipient.id,
+          giftType: detail.gift.type,
+          message: messageInput.value.trim(),
+          hideSender,
+          requestId: detail.requestId
+        })
       });
+      if (!/^\d+$/.test(String(result.balance))) throw new Error("Сервер вернул некорректный баланс FloxStars");
+      if (!result.message || result.message.kind !== "gift") throw new Error("Сервер вернул некорректное сообщение о подарке");
       floxStarsBalance = String(result.balance);
       renderFloxStarsBalance();
-      elements.giftPanel.classList.remove("open");
-      showToast(`${gift.name} отправлен: −${gift.starsCost} ⭐`);
+      if (String(selectedPeer?.id) === String(detail.recipient.id)
+        && !currentMessages.some(message => String(message.id) === String(result.message.id))) {
+        currentMessages.push(result.message);
+        renderMessages(currentMessages);
+        updateChatPreview(result.conversationId, result.message);
+      }
+      detail.pending = false;
+      closeGiftDetail();
+      showToast(`${detail.gift.name} отправлен: −${detail.gift.starsCost} ⭐`);
     } catch (error) {
+      document.getElementById("giftDetailStatus").textContent = translateText(error.message);
       showToast(error.message);
-      elements.giftPanel.querySelectorAll(".gift-option").forEach(option => { option.disabled = false; });
-      button?.focus();
+    } finally {
+      if (giftDetailState === detail) {
+        detail.pending = false;
+        sendButton.disabled = false;
+        sendButton.textContent = `${translateText("Отправить подарок за")} ${detail.gift.starsCost} ${translateText("floxstars")}`;
+        closeButton.disabled = false;
+      }
     }
   }
 
@@ -3344,7 +3484,32 @@
   });
   elements.giftPanel.addEventListener("click", event => {
     const button = event.target.closest("[data-gift]");
-    if (button) sendGift(button.dataset.gift, button);
+    if (button) {
+      elements.giftPanel.classList.remove("open");
+      openGiftDetail(button.dataset.gift);
+    }
+  });
+  document.getElementById("closeGiftDetail").addEventListener("click", closeGiftDetail);
+  elements.giftDetailOverlay.addEventListener("click", event => {
+    if (event.target === elements.giftDetailOverlay) closeGiftDetail();
+  });
+  document.getElementById("sendGiftButton").addEventListener("click", sendGift);
+  document.getElementById("giftDetailHideSender").addEventListener("change", event => {
+    event.currentTarget.setAttribute("aria-checked", String(event.currentTarget.checked));
+  });
+  document.getElementById("viewSentGift").addEventListener("click", event => {
+    const messageId = event.currentTarget.dataset.messageId;
+    closeGiftDetail();
+    requestAnimationFrame(() => {
+      const message = elements.messages.querySelector(`[data-message="${CSS.escape(messageId)}"]`);
+      if (!message) return;
+      message.scrollIntoView({ behavior: "smooth", block: "center" });
+      message.classList.add("gift-view-highlight");
+      setTimeout(() => message.classList.remove("gift-view-highlight"), 1600);
+    });
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !elements.giftDetailOverlay.hidden) closeGiftDetail();
   });
 
   async function logoutFromAccount() {

@@ -548,6 +548,35 @@
     .gift-option-copy { display: grid; gap: 4px; font-size: 12px; font-weight: 700; }
     .gift-option-subtitle { color: var(--muted); font-size: 9px; font-weight: 500; }
     .gift-option-cost { color: var(--gold); font-size: 10px; font-weight: 600; }
+    .gift-detail-overlay { position: fixed; z-index: 17; inset: 0; display: grid; place-items: center; padding: 18px; background: rgb(3 8 18 / 76%); backdrop-filter: blur(10px); }
+    .gift-detail-overlay[hidden] { display: none; }
+    .gift-detail-card { position: relative; display: flex; width: min(420px, 100%); max-height: min(760px, calc(100dvh - 36px)); flex-direction: column; overflow-y: auto; padding: 26px; border: 1px solid rgb(244 203 131 / 26%); border-radius: 24px; background: radial-gradient(ellipse at 50% 0%, rgb(244 203 131 / 13%), transparent 42%), #151e32; color: var(--text); box-shadow: 0 30px 90px rgb(0 0 0 / 55%); animation: gift-detail-in .22s ease-out both; }
+    @keyframes gift-detail-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .gift-detail-close { position: absolute; top: 12px; right: 12px; }
+    .gift-detail-heading { margin: 6px 30px 0; text-align: center; font-size: 19px; }
+    .gift-detail-recipient { margin: 6px 0 0; color: var(--muted); text-align: center; font-size: 11px; }
+    .gift-detail-preview { display: grid; width: 148px; height: 148px; place-items: center; align-self: center; margin: 22px 0 14px; border: 1px solid rgb(244 203 131 / 28%); border-radius: 35px; background: radial-gradient(circle, rgb(244 203 131 / 20%), rgb(244 203 131 / 4%) 68%); box-shadow: 0 12px 35px rgb(0 0 0 / 19%); }
+    .gift-detail-preview-emoji { font-size: 78px; animation: gift-detail-float 2.8s ease-in-out infinite; }
+    .gift-detail-preview-emoji.gift-illustration { width: 112px; height: 112px; }
+    @keyframes gift-detail-float { 50% { transform: translateY(-5px) rotate(2deg); } }
+    .gift-detail-name { margin: 0; text-align: center; font-size: 24px; }
+    .gift-detail-price { margin: 7px 0 19px; color: #f5d48e; text-align: center; font-size: 14px; font-weight: 700; }
+    .gift-detail-label { display: grid; gap: 7px; color: var(--muted); font-size: 11px; }
+    .gift-detail-message { width: 100%; min-height: 78px; resize: vertical; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; outline: none; background: rgb(7 13 25 / 55%); color: var(--text); font: inherit; font-size: 13px; }
+    .gift-detail-message:focus { border-color: rgb(244 203 131 / 60%); }
+    .gift-detail-switch { display: flex; min-height: 46px; align-items: center; justify-content: space-between; gap: 12px; margin-top: 11px; color: var(--text); font-size: 12px; cursor: pointer; }
+    .gift-detail-switch input { width: 40px; height: 22px; flex: 0 0 auto; appearance: none; border: 1px solid var(--line); border-radius: 99px; background: #29344a; cursor: pointer; transition: background .18s ease; }
+    .gift-detail-switch input::before { display: block; width: 16px; height: 16px; margin: 2px; border-radius: 50%; background: white; content: ""; transition: transform .18s ease; }
+    .gift-detail-switch input:checked { border-color: #4c9b7e; background: #4c9b7e; }
+    .gift-detail-switch input:checked::before { transform: translateX(18px); }
+    .gift-detail-view { align-self: center; margin: 2px 0 12px; padding: 7px 16px; border: 1px solid var(--line); border-radius: 99px; background: rgb(255 255 255 / 4%); color: var(--text); font: inherit; font-size: 11px; cursor: pointer; }
+    .gift-detail-view[hidden] { display: none; }
+    .gift-detail-status { min-height: 18px; margin: 1px 0 8px; color: #ffb4a8; text-align: center; font-size: 11px; }
+    .gift-detail-send { width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: linear-gradient(105deg, #dfb76d, #f0d08c); color: #302719; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 9px 25px rgb(223 183 109 / 19%); }
+    .gift-detail-send:disabled { opacity: .65; cursor: wait; }
+    .gift-view-highlight .gift-bubble { animation: gift-view-highlight 1.5s ease-out; }
+    @keyframes gift-view-highlight { 0%, 45% { box-shadow: 0 0 0 4px rgb(244 203 131 / 68%); } 100% { box-shadow: 0 0 0 0 transparent; } }
+    @media (prefers-reduced-motion: reduce) { .gift-detail-preview-emoji, .gift-detail-card { animation: none; } }
     .gift-bubble { display: flex; min-width: 190px; align-items: center; gap: 11px; border-color: rgb(244 203 131 / 28%); background: linear-gradient(135deg, rgb(114 80 46 / 85%), rgb(72 60 60 / 92%)); }
     .gift-card-emoji { font-size: 31px; }
     .gift-card-emoji.gift-illustration { width: 54px; height: 62px; flex: 0 0 auto; border-radius: 12px; }
@@ -555,6 +584,7 @@
     .gift-card-title { font-weight: 750; }
     .gift-card-subtitle { color: #f8d99e; font-size: 10px; }
     .gift-card-cost { color: #f8d99e; font-size: 10px; }
+    .gift-card-message { color: #fff5df; font-size: 11px; overflow-wrap: anywhere; }
     .sticker-option {
       display: grid;
       width: 48px;
@@ -1257,6 +1287,11 @@
       .send-button { width: 38px; height: 38px; }
       .composer > .icon-button { width: 30px; height: 36px; }
       .gift-panel { right: 10px; }
+      .gift-detail-overlay { align-items: end; padding: 0; }
+      .gift-detail-card { width: 100%; max-height: min(92dvh, 760px); padding: 23px 22px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; animation-name: gift-detail-sheet-in; }
+      @keyframes gift-detail-sheet-in { from { opacity: .7; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
+      .gift-detail-preview { width: 132px; height: 132px; margin-top: 17px; border-radius: 31px; }
+      .gift-detail-preview-emoji { font-size: 70px; }
       .setup-card { padding: 24px 21px; }
       .setup-card h1 { font-size: 24px; }
       .settings-card { max-height: calc(100dvh - 24px); padding: 22px 18px; border-radius: 20px; }
@@ -1510,7 +1545,7 @@
         radial-gradient(ellipse at 100% 0%, rgb(57 125 105 / 14%), transparent 38%),
         #142235;
     }
-    .settings-overlay, .peer-profile-overlay, .overlay, .floxstars-overlay, .forward-overlay {
+    .settings-overlay, .peer-profile-overlay, .overlay, .floxstars-overlay, .forward-overlay, .gift-detail-overlay {
       background: rgb(3 9 18 / 78%);
     }
     .icon-button { border-radius: 50%; }
@@ -1622,6 +1657,27 @@
         </div>
         <div class="sticker-panel" id="stickerPanel" aria-label="Панель стикеров"></div>
         <div class="gift-panel" id="giftPanel" aria-label="Подарки"></div>
+        <div class="gift-detail-overlay" id="giftDetailOverlay" hidden>
+          <section class="gift-detail-card" role="dialog" aria-modal="true" aria-labelledby="giftDetailName">
+            <button class="icon-button gift-detail-close" id="closeGiftDetail" type="button" aria-label="Закрыть окно подарка">×</button>
+            <h2 class="gift-detail-heading">Подарок</h2>
+            <p class="gift-detail-recipient" id="giftDetailRecipient"></p>
+            <div class="gift-detail-preview" id="giftDetailPreview" aria-hidden="true"></div>
+            <h3 class="gift-detail-name" id="giftDetailName"></h3>
+            <p class="gift-detail-price" id="giftDetailPrice"></p>
+            <label class="gift-detail-label" for="giftDetailMessage">
+              Сообщение к подарку
+              <textarea class="gift-detail-message" id="giftDetailMessage" maxlength="500" placeholder="Например: «С наступающим!»"></textarea>
+            </label>
+            <label class="gift-detail-switch" for="giftDetailHideSender">
+              <span>Скрыть моё имя</span>
+              <input id="giftDetailHideSender" type="checkbox" role="switch" aria-checked="false">
+            </label>
+            <button class="gift-detail-view" id="viewSentGift" type="button" hidden>Посмотреть</button>
+            <p class="gift-detail-status" id="giftDetailStatus" role="status" aria-live="polite"></p>
+            <button class="gift-detail-send" id="sendGiftButton" type="button"></button>
+          </section>
+        </div>
         <div class="bot-command-hint" id="botCommandHint" hidden>Команды: /start · /game · /move A1</div>
         <form class="composer" id="messageForm">
           <input id="imageInput" type="file" accept="image/*" hidden>
